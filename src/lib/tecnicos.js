@@ -11,13 +11,19 @@ import { TECNICOS_BASE } from '../config/tecnicos.js'
  * @param {string} tecnico - Cadena con uno o más técnicos
  * @returns {string[]} Array con los nombres limpios e individuales de cada técnico
  */
+const SIN_TECNICO = /^(sin asignar|por asignar)$/i
+
 export const parseTecnicos = (tecnico) => {
   if (!tecnico || typeof tecnico !== 'string') return []
   return tecnico
     .split(/[/;]/)
     .map((t) => t.trim())
-    .filter(Boolean)
+    // "Sin asignar" es un marcador, no una persona: no puede quedar mezclado con técnicos reales
+    .filter((t) => t && !SIN_TECNICO.test(t))
 }
+
+/** Texto para mostrar: los técnicos reales separados por " / ", o "Sin asignar" si no hay ninguno. */
+export const formatTecnicos = (tecnico) => parseTecnicos(tecnico).join(' / ') || 'Sin asignar'
 
 /**
  * Normaliza una cadena de texto de técnico eliminando tildes, minúsculas y espacios extra.

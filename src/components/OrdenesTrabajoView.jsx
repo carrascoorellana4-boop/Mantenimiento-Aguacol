@@ -2,7 +2,7 @@ import Icon from './Icon'
 import Select from './Select'
 import { useState, useEffect, useMemo, useRef } from 'react'
 import { TECNICOS_BASE } from '../config/tecnicos'
-import { parseTecnicos } from '../lib/tecnicos'
+import { parseTecnicos, formatTecnicos } from '../lib/tecnicos'
 import { getUserAllowedArea, isOtInAllowedArea, isAreaMatching, getUserRole } from '../lib/authRoles'
 import {
   ESTADOS_OT,
@@ -183,7 +183,7 @@ export default function OrdenesTrabajoView({
     if (selectedOt) {
       setFichaSolucion(selectedOt.solucion_definitiva || '')
       setFichaTrabajoPendiente(selectedOt.trabajo_pendiente || '')
-      setFichaTecnico(selectedOt.tecnico || '')
+      setFichaTecnico(parseTecnicos(selectedOt.tecnico).join(' / '))
       setFichaTrabajo(selectedOt.trabajo || '')
       setFichaPrioridad(selectedOt.prioridad || 'Media')
       setFichaEquipoId(selectedOt.equipo_id || '')
@@ -533,8 +533,8 @@ export default function OrdenesTrabajoView({
 
     // Pendiente -> En curso
     if (ot.estado === 'Pendiente' && targetStatus === 'En curso') {
-      const tec = (ot.tecnico || '').trim()
-      if (!tec || tec === 'Sin asignar' || tec === 'Por asignar') {
+      const tec = parseTecnicos(ot.tecnico).join(' / ')
+      if (!tec) {
         showToast('Debe asignar un mecánico antes de iniciar el trabajo.', 'error')
         setSelectedOtId(ot.id)
         return
@@ -573,7 +573,7 @@ export default function OrdenesTrabajoView({
         source === 'ficha' ? fichaTrabajoPendiente : ot.trabajo_pendiente || ''
       )
       setFinalizarTecnico(
-        source === 'ficha' && fichaTecnico.trim() ? fichaTecnico : ot.tecnico || ''
+        source === 'ficha' && fichaTecnico.trim() ? fichaTecnico : parseTecnicos(ot.tecnico).join(' / ')
       )
       const condL = source === 'ficha' && fichaCondicionLinea ? fichaCondicionLinea : ot.condicion_linea || ''
       setFinalizarCondicionLinea(condL)
@@ -635,7 +635,7 @@ export default function OrdenesTrabajoView({
     if (!finalizarModalOt || finalizarSubmitting) return
 
     const trimmedTecnico = (finalizarTecnico || '').trim()
-    if (!trimmedTecnico || trimmedTecnico === 'Sin asignar' || trimmedTecnico === 'Por asignar') {
+    if (parseTecnicos(trimmedTecnico).length === 0) {
       setFinalizarError('Debe indicar el mecánico asignado antes de finalizar.')
       return
     }
@@ -810,7 +810,7 @@ export default function OrdenesTrabajoView({
 
       if (shouldFinalize && selectedOt.estado !== 'Finalizada') {
         const trimmedTec = (fichaTecnico || '').trim()
-        if (!trimmedTec || trimmedTec === 'Sin asignar' || trimmedTec === 'Por asignar') {
+        if (parseTecnicos(trimmedTec).length === 0) {
           setFichaValidationError('Debe asignar un mecánico antes de finalizar el trabajo.')
           return
         }
@@ -1148,7 +1148,7 @@ export default function OrdenesTrabajoView({
 
         {/* Técnico(s) */}
         <div className="ot-card-tecnico-row">
-          <span className="ot-card-tecnico-name">{ot.tecnico || 'Sin asignar'}</span>
+          <span className="ot-card-tecnico-name">{formatTecnicos(ot.tecnico)}</span>
         </div>
 
         {/* Fecha y Origen */}
