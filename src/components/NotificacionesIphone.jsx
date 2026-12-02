@@ -10,6 +10,7 @@ const asU8 = (base64url) => {
 
 export default function NotificacionesIphone({ session }) {
   const [config, setConfig] = useState(null)
+  const [loadingConfig, setLoadingConfig] = useState(true)
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState('')
   const [error, setError] = useState('')
@@ -17,6 +18,7 @@ export default function NotificacionesIphone({ session }) {
   const supported = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window
 
   const api = async (route, options = {}) => {
+    if (!session?.access_token) throw Error('Sesión no disponible. Vuelve a iniciar sesión.')
     const response = await fetch('/api/push/' + route, {
       ...options,
       headers: { Authorization: 'Bearer ' + session.access_token, 'Content-Type': 'application/json', ...(options.headers || {}) }
@@ -27,8 +29,11 @@ export default function NotificacionesIphone({ session }) {
   }
 
   const refresh = async () => {
+    setLoadingConfig(true)
+    setError('')
     try { setConfig(await api('config')) }
     catch (e) { setError(e.message) }
+    finally { setLoadingConfig(false) }
   }
 
   useEffect(() => { refresh() }, [session?.user?.id])
@@ -38,10 +43,13 @@ export default function NotificacionesIphone({ session }) {
     try {
       if (!supported) throw Error('Este navegador no permite notificaciones push.')
       if (ios && !standalone()) throw Error('En iPhone debes abrir el sistema desde el ícono agregado a la pantalla de inicio.')
+      if (Notification.permission === 'denied') {
+        throw Error('Las notificaciones están bloqueadas en este navegador. Habilítalas en los permisos del sitio y vuelve a intentarlo.')
+      }
       const registration = await navigator.serviceWorker.register('/push-sw.js', { scope: '/' })
       await navigator.serviceWorker.ready
       const permission = await Notification.requestPermission()
-      if (permission !== 'granted') throw Error('Debes permitir las notificaciones en iOS para continuar.')
+      if (permission !== 'granted') throw Error('Debes permitir las notificaciones en tu navegador para continuar.')
       const existing = await registration.pushManager.getSubscription()
       const subscription = existing || await registration.pushManager.subscribe({
         userVisibleOnly: true, applicationServerKey: asU8(config.publicKey)
@@ -67,7 +75,9 @@ export default function NotificacionesIphone({ session }) {
   const disable = async () => {
     setError(''); setNotice(''); setBusy(true)
     try {
-      const registration = await navigator.serviceWorker.getRegistration('/push-sw.js')
+      const registration =
+        (await navigator.serviceWorker.getRegistration('/')) ||
+        (await navigator.serviceWorker.getRegistration('/push-sw.js'))
       const sub = await registration?.pushManager.getSubscription()
       await api('disable', { method: 'POST', body: JSON.stringify({ endpoint: sub?.endpoint }) })
       await sub?.unsubscribe()
@@ -91,7 +101,8 @@ export default function NotificacionesIphone({ session }) {
             <strong> «Añadir a pantalla de inicio»</strong>. Después abre el ERP desde el nuevo ícono e inicia sesión.
           </div>
         )}
-        {!supported && <p style={{ color: '#fbbf24' }}>Este navegador no admite Web Push. En iPhone se necesita iOS 16.4 o superior.</p>}
+        {!supported && <p style={{ color: '#fbbf24' }}>Este navegador no admite Web Push. En iPhone se necesita iOS 16.4 o superior y en Android usar Chrome actualizado.</p>}
+        {loadingConfig && <p style={{ color: '#94a3b8' }}>Cargando configuración de notificaciones…</p>}
         {config?.enabled && (
           <p style={{ color: '#86efac', fontWeight: 700 }}>● Tu cuenta tiene {config.devices} dispositivo(s) con avisos activos.</p>
         )}

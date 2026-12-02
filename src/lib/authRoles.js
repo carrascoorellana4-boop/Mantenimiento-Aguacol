@@ -185,6 +185,9 @@ export function getUserAllowedViews(user) {
   if (isOperatorRole(role)) {
     return ['mantenimiento-preventivo']
   }
+  if (role === 'tecnico') {
+    return ['home', 'ordenes-trabajo', 'solicitud-mantenimiento', 'mantenimiento-preventivo', 'disponibilidad', 'dashboard', 'bitacora', 'arbol-activos', 'dashboard-inventario', 'repuestos', 'compras', 'push-iphone']
+  }
   return ['home', 'ordenes-trabajo', 'solicitud-mantenimiento', 'mantenimiento-preventivo', 'disponibilidad', 'dashboard', 'bitacora', 'arbol-activos', 'dashboard-inventario', 'repuestos', 'compras']
 }
 
