@@ -529,7 +529,7 @@ export const createOrdenTrabajo = async (payload, equiposList = [], session = nu
     ubicacion: (payload.ubicacion || matchedEq?.ubicacion || matchedEq?.area || '').trim() || null,
     area: (payload.area || matchedEq?.area || '').trim() || null,
     trabajo,
-    tecnico: parseTecnicos(payload.tecnico).join(' / ') || 'Sin asignar',
+    tecnico: parseTecnicos(payload.tecnico).join(' / ') || null,
     estado: estadoInicial,
     origen,
     prioridad: PRIORIDADES_OT.includes(payload.prioridad) ? payload.prioridad : 'Media',
@@ -938,7 +938,7 @@ export const updateOrdenTrabajoDetails = async (
   const cleanUpdates = { updated_at: nowIso }
 
   if (updates.trabajo !== undefined) cleanUpdates.trabajo = String(updates.trabajo).trim()
-  if (updates.tecnico !== undefined) cleanUpdates.tecnico = parseTecnicos(updates.tecnico).join(' / ') || 'Sin asignar'
+  if (updates.tecnico !== undefined) cleanUpdates.tecnico = parseTecnicos(updates.tecnico).join(' / ') || null
   if (updates.prioridad !== undefined) cleanUpdates.prioridad = updates.prioridad
   if (updates.ubicacion !== undefined) cleanUpdates.ubicacion = String(updates.ubicacion).trim() || null
   if (updates.area !== undefined) cleanUpdates.area = String(updates.area).trim() || null

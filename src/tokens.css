@@ -1,0 +1,37 @@
+/* Colores semánticos de la app. App.css los usa con var(--c-*): un solo lugar para cambiar el tono de estados (peligro, éxito, aviso, info). */
+:root {
+  --c-amber-12: rgba(245, 158, 11, 0.12);
+  --c-amber-25: rgba(245, 158, 11, 0.25);
+  --c-amber-30: rgba(245, 158, 11, 0.3);
+  --c-blue-10: rgba(37, 99, 235, 0.1);
+  --c-blue-25: rgba(37, 99, 235, 0.25);
+  --c-blue-600: #2563eb;
+  --c-danger-15: rgba(248, 113, 113, 0.15);
+  --c-danger-45: rgba(248, 113, 113, 0.45);
+  --c-danger-text: #fca5a5;
+  --c-green-12: rgba(16, 185, 129, 0.12);
+  --c-green-15: rgba(16, 185, 129, 0.15);
+  --c-green-25: rgba(16, 185, 129, 0.25);
+  --c-green-30: rgba(16, 185, 129, 0.3);
+  --c-green-300: #86efac;
+  --c-green-500: #10b981;
+  --c-info-16: rgba(96, 165, 250, 0.16);
+  --c-info-45: rgba(96, 165, 250, 0.45);
+  --c-info-text: #93c5fd;
+  --c-red-12: rgba(239, 68, 68, 0.12);
+  --c-red-25: rgba(239, 68, 68, 0.25);
+  --c-red-30: rgba(239, 68, 68, 0.3);
+  --c-red-500: #ef4444;
+  --c-sky-300: #7dd3fc;
+  --c-sky-400: #38bdf8;
+  --c-sky-500: #0ea5e9;
+  --c-sky-600: #0284c7;
+  --c-slate-900: #0f172a;
+  --c-success-14: rgba(52, 211, 153, 0.14);
+  --c-success-text: #6ee7b7;
+  --c-violet-300: #c4b5fd;
+  --c-warning-14: rgba(251, 191, 36, 0.14);
+  --c-warning-45: rgba(251, 191, 36, 0.45);
+  --c-warning-text: #fcd34d;
+  --c-white: #ffffff;
+}
