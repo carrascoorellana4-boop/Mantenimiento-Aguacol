@@ -453,6 +453,7 @@ function App() {
   // Filtros de Bitácora
   const [filterSearch, setFilterSearch] = useState('')
   const [filterEquipo, setFilterEquipo] = useState('')
+  const [bitMas, setBitMas] = useState({ clave: '', limite: 50 })
   const [filterArea, setFilterArea] = useState('')
   const [filterTipoIntervencion, setFilterTipoIntervencion] = useState('')
   const [filterTipoFalla, setFilterTipoFalla] = useState('')
@@ -2632,6 +2633,10 @@ function App() {
     return true
   })
 
+  // Se dibujan de a 50 filas: con cientos de filas el teléfono se traba. La clave reinicia el límite al cambiar la lista o los filtros.
+  const bitClave = `${bitacoraList.length}|${filteredBitacora.length}`
+  const bitLimite = bitMas.clave === bitClave ? bitMas.limite : 50
+
   // Áreas únicas para el selector de filtros
   const distinctAreas = Array.from(
     new Set(
@@ -4305,7 +4310,7 @@ function App() {
                                   </p>
                                 </div>
                               ) : errorFichaMantenimiento ? (
-                                <div className="empty-state-callout" style={{ marginTop: '1rem', borderLeft: '4px solid #ef4444' }}>
+                                <div className="empty-state-callout" style={{ marginTop: '1rem', outline: '1px solid rgba(239, 68, 68, .5)', outlineOffset: '-1px' }}>
                                   <p className="empty-state-text" style={{ margin: 0, fontWeight: 500, color: '#f87171' }}>
                                     {errorFichaMantenimiento}
                                   </p>
@@ -5843,7 +5848,7 @@ function App() {
                             </tr>
                           </thead>
                           <tbody>
-                            {filteredBitacora.map((item) => {
+                            {filteredBitacora.slice(0, bitLimite).map((item) => {
                               const estadoNorm = (item.estado_final || '').toLowerCase().replace(/\s+/g, '')
                               let estadoClase = 'badge-estado-operativo'
                               if (estadoNorm.includes('temporal')) estadoClase = 'badge-estado-temporal'
@@ -5923,6 +5928,14 @@ function App() {
                           </tbody>
                         </table>
                       </div>
+                      {filteredBitacora.length > bitLimite && (
+                        <div className="bitacora-mas">
+                          <span>Mostrando {bitLimite} de {filteredBitacora.length}</span>
+                          <button type="button" className="btn-secondary" onClick={() => setBitMas({ clave: bitClave, limite: bitLimite + 50 })}>
+                            Mostrar 50 más
+                          </button>
+                        </div>
+                      )}
                     </div>
                   )}
                 </>

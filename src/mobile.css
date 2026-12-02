@@ -76,3 +76,47 @@
   .upd-btn { min-height: 40px; padding-inline: 1.1rem; }
   .upd-x { width: 40px; height: 40px; }
 }
+
+/* Auditoría: filas de pestañas y de filtros que se desplazan de lado en vez de ensanchar la página */
+@media (max-width: 768px) {
+  .mp-tabs-bar, .disp-tabs-bar, .mp-family-bar { overflow-x: auto; flex-wrap: nowrap; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  .mp-tabs-bar::-webkit-scrollbar, .disp-tabs-bar::-webkit-scrollbar, .mp-family-bar::-webkit-scrollbar { display: none; }
+  .mp-tabs-bar > *, .disp-tabs-bar > *, .mp-family-bar > * { flex: none; }
+
+  /* Objetivos táctiles de al menos 44 px en los controles que quedaban más chicos */
+  .app-layout .selector-pill, .app-layout .fracttal-btn-action, .app-layout .btn-action-edit, .app-layout .btn-action-delete, .app-layout .usr-del,
+  .app-layout .ot-card-btn, .app-layout .ficha-relacion-pill, .app-layout .disp-btn-secondary, .app-layout .disp-btn-primary, .app-layout .btn-tree-toggle,
+  .app-layout .fracttal-refresh-btn, .app-layout .fracttal-kpi-disp-btn, .app-layout .mp-btn-back, .app-layout .disp-tab-btn, .app-layout .mp-tab-btn,
+  .app-layout .mp-family-pill, .app-layout .nav-item, .app-layout .btn-sidebar-auth, .lg-shortcut-pill {
+    min-height: 44px; min-width: 44px; display: inline-flex; align-items: center; justify-content: center;
+  }
+  .app-layout .nav-item { display: flex; justify-content: flex-start; }
+}
+
+/* Texto: nada por debajo de 12 px */
+.app-layout .fracttal-axis-label,
+  .app-layout .mp-badge-tag,
+  .app-layout .mp-resp-badge,
+  .app-layout .tree-has-children-badge,
+  .app-layout .ficha-info-label,
+  .app-layout .operador-item-badge,
+  .app-layout .fracttal-nivel-badge,
+  .app-layout .fracttal-filter-label,
+  .app-layout .fracttal-bar-col-label,
+  .app-layout .tree-area-badge,
+  .app-layout .selector-sub-label,
+  .app-layout .ot-kpi-label,
+  .app-layout .ot-status-pill,
+  .app-layout .ot-status-badge,
+  .app-layout .ot-card-origin-badge,
+  .app-layout .tree-hijo-badge,
+  .app-layout .btn-tag-soon,
+  .app-layout .fracttal-badge-aguacol,
+  .app-layout .fracttal-kpi-disp-badge,
+  .app-layout .fracttal-drill-hint,
+  .app-layout .fracttal-badge-info,
+  .app-layout .badge-relacion-funcional,
+.app-layout th, .app-layout .usr-yo, .app-layout .bar-tooltip { font-size: max(12px, .75rem); }
+.app-layout .mp-badge-tag, .app-layout .mp-resp-badge { font-size: max(12px, .75rem) !important; }
+
+.bitacora-mas { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; padding: .9rem 1rem; color: var(--text-secondary, #b6cde0); }

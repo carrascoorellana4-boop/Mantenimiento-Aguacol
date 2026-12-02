@@ -99,7 +99,6 @@ export default function LoginView({ email, setEmail, password, setPassword, load
         <span className="lg-blob lg-b1" />
         <span className="lg-blob lg-b2" />
         <span className="lg-blob lg-b3" />
-        <span className="lg-grid" />
       </div>
 
       <section className="lg-stage" aria-hidden="true">

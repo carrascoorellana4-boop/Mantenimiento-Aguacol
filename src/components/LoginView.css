@@ -22,15 +22,6 @@
 .lg-b1 { width: 46vw; height: 46vw; left: -12vw; top: -14vw; background: #0e7490; animation: lg-drift-1 26s ease-in-out infinite alternate; }
 .lg-b2 { width: 38vw; height: 38vw; right: -10vw; bottom: -12vw; background: #1d4ed8; animation: lg-drift-2 30s ease-in-out infinite alternate; }
 .lg-b3 { width: 24vw; height: 24vw; left: 38vw; top: 52vh; background: #0f766e; opacity: .4; animation: lg-drift-3 22s ease-in-out infinite alternate; }
-.lg-grid {
-  position: absolute; inset: 0; opacity: .5;
-  background-image:
-    linear-gradient(rgba(255,255,255,.045) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255,255,255,.045) 1px, transparent 1px);
-  background-size: 56px 56px;
-  mask-image: radial-gradient(ellipse at 40% 50%, #000 20%, transparent 75%);
-  -webkit-mask-image: radial-gradient(ellipse at 40% 50%, #000 20%, transparent 75%);
-}
 @keyframes lg-drift-1 { to { transform: translate3d(8vw, 6vh, 0) scale(1.15); } }
 @keyframes lg-drift-2 { to { transform: translate3d(-9vw, -5vh, 0) scale(1.1); } }
 @keyframes lg-drift-3 { to { transform: translate3d(-12vw, -10vh, 0) scale(1.25); } }
@@ -211,7 +202,7 @@
       radial-gradient(70vw 40vh at 100% 100%, rgba(29, 78, 216, .4), transparent 70%),
       var(--lg-ink);
   }
-  .lg-grid { display: none; }
+
   .lg-panel { padding-top: 6vh; }
   .lg-card { box-shadow: 0 12px 30px rgba(0, 0, 0, .4); animation: lg-rise .25s ease-out both; }
   .lg-card > *, .lg-form > * { animation: none; }
