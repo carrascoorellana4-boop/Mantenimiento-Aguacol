@@ -1,5 +1,5 @@
 import { supabase } from '../lib/supabase.js'
-import { parseTecnicos } from '../lib/tecnicos.js'
+import { parseTecnicos, formatTecnicos } from '../lib/tecnicos.js'
 
 export const ESTADOS_OT = ['Pendiente', 'En curso', 'Finalizada']
 export const SET_ESTADOS_OT = new Set(ESTADOS_OT)
@@ -178,7 +178,7 @@ export const prepareBitacoraPayloadFromOt = (ot, equiposList = []) => {
     ot_id: ot.id,
     fecha_hora: ot.fecha_finalizacion || new Date().toISOString(),
     equipo_id: ot.equipo_id || null,
-    tecnico: ot.tecnico || 'Por asignar',
+    tecnico: formatTecnicos(ot.tecnico),
     es_falla: ot.es_falla !== undefined ? Boolean(ot.es_falla) : true,
     tipo_intervencion: ot.tipo_intervencion || 'Correctiva',
     falla_motivo: ot.trabajo || null,
