@@ -1,0 +1,65 @@
+/* Teléfono: lo que más se usa queda a la vista y al alcance del pulgar.
+   Se carga al final; solo actúa en pantallas angostas. */
+.m-bottomnav, .ot-filtros-toggle { display: none; }
+
+@media (max-width: 768px) {
+  /* Espacio para la barra inferior y la muesca del teléfono */
+  .main-content { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
+  .content-header { padding: 1rem; gap: .75rem; }
+  .content-body { padding: 1rem; gap: 1rem; }
+  .page-title { font-size: 1.4rem; line-height: 1.2; }
+  .page-subtitle { font-size: .9rem; }
+
+  /* Táctil: objetivos de 44 px y 16 px en campos (evita el zoom automático de iOS) */
+  .app-layout input:not([type='checkbox']):not([type='radio']), .app-layout select, .app-layout textarea { font-size: 16px; min-height: 44px; }
+  .app-layout .btn-primary, .app-layout .btn-secondary { min-height: 44px; }
+
+  /* Barra inferior */
+  .m-bottomnav {
+    display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: .25rem; position: fixed; left: 0; right: 0; bottom: 0; z-index: 100;
+    padding: .35rem .4rem calc(.35rem + env(safe-area-inset-bottom)); background: #031222; border-top: 1px solid var(--g-edge);
+  }
+  .m-bottomnav-item {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .2rem; min-height: 56px; border: 0; border-radius: 14px;
+    background: transparent; color: var(--text-muted); font: inherit; font-size: .72rem; font-weight: 600; cursor: pointer;
+  }
+  .m-bottomnav-item.active { color: #fff; background: var(--sidebar-active-bg); }
+  .m-bottomnav-item.active .ico { color: var(--g-aqua); }
+
+  /* Inicio: rejilla de accesos compactos en lugar de tarjetas de pantalla completa */
+  .home-header .page-subtitle, .home-header-badge, .home-card-desc, .home-card-footer, .home-card-badge { display: none; }
+  .home-modules-grid { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; }
+  .home-module-card { padding: .9rem; min-height: 0; gap: .6rem; border-radius: 16px; }
+  .home-module-card:hover { transform: none; }
+  .home-card-header { margin: 0; }
+  .home-card-icon-wrap { width: 46px; height: 46px; }
+  .home-card-title { margin: 0; font-size: 1rem; line-height: 1.25; }
+
+  /* Órdenes de trabajo: acción principal grande, métricas en una fila, filtros plegados */
+  .ot-clean-header { padding: 1rem; flex-direction: column; align-items: stretch; gap: .75rem; }
+  .ot-clean-title { font-size: 1.4rem; }
+  .ot-clean-subtitle { font-size: .85rem; }
+  .ot-clean-header-actions { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
+  .ot-clean-header-actions .btn-secondary { justify-content: center; padding-inline: .5rem; font-size: .9rem; }
+  .ot-btn-header-new { grid-column: 1 / -1; order: -1; min-height: 50px; font-size: 1.05rem; }
+  .ot-kpi-cards-grid { grid-template-columns: repeat(4, 1fr); gap: .4rem; }
+  .ot-kpi-card { padding: .55rem .2rem; min-height: 0; text-align: center; align-items: center; border-radius: 12px; }
+  .ot-kpi-number { font-size: 1.45rem; line-height: 1.1; }
+  .ot-kpi-label { font-size: .68rem; line-height: 1.15; }
+
+  .ot-compact-filters-bar { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; padding: .6rem; }
+  .ot-filter-input-wrap { grid-column: auto; flex: 1 1 55%; min-width: 0; }
+  .ot-filtros-toggle {
+    display: inline-flex; align-items: center; gap: .4rem; min-height: 44px; padding: 0 .9rem; border-radius: 12px; border: 1px solid var(--g-edge);
+    background: var(--sidebar-active-bg); color: var(--text-primary); font: inherit; font-weight: 600; cursor: pointer;
+  }
+  .ot-compact-filters-bar:not(.ot-filtros-abiertos) .ot-filter-select-item,
+  .ot-compact-filters-bar:not(.ot-filtros-abiertos) .ot-filter-clear-btn { display: none; }
+  .ot-compact-filters-bar.ot-filtros-abiertos .ot-filter-select-item, .ot-compact-filters-bar.ot-filtros-abiertos .ot-filter-clear-btn { flex: 1 1 100%; }
+
+  .ot-module-wrapper { padding-inline: .75rem; }
+  .home-header { margin-bottom: 0; }
+
+  /* Las pestañas de estado quedan pegadas bajo la barra superior mientras se baja por las tarjetas */
+  .ot-mobile-tabs-bar { position: sticky; top: 64px; z-index: 30; background: #031222; border-radius: 14px; }
+}

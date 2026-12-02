@@ -3304,6 +3304,28 @@ function App() {
         </div>
       </aside>
 
+      {/* Teléfono: barra inferior con lo que más se usa, al alcance del pulgar */}
+      {!isOperator && (
+        <nav className="m-bottomnav" aria-label="Accesos rápidos">
+          {[
+            ['home', 'Inicio', 'home'],
+            ['ordenes-trabajo', 'Órdenes', 'list'],
+            ['mantenimiento-preventivo', 'Preventivo', 'calendar-check'],
+            ['solicitud-mantenimiento', 'Solicitar', 'tools'],
+          ].filter(([v]) => isViewAllowed(v)).map(([v, label, ico]) => (
+            <button key={v} type="button" className={`m-bottomnav-item ${activeView === v ? 'active' : ''}`}
+              aria-current={activeView === v ? 'page' : undefined} onClick={() => setActiveView(v)}>
+              <Icon n={ico} size="1.45em" />
+              <span>{label}</span>
+            </button>
+          ))}
+          <button type="button" className="m-bottomnav-item" onClick={() => setMenuAbierto(true)}>
+            <Icon n="menu" size="1.45em" />
+            <span>Menú</span>
+          </button>
+        </nav>
+      )}
+
       {/* Área principal */}
       <main className="main-content">
         {isOperator ? (

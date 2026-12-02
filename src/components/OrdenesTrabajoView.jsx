@@ -103,6 +103,7 @@ export default function OrdenesTrabajoView({
 
   // Filtros del tablero Kanban
   const [searchQuery, setSearchQuery] = useState('')
+  const [filtrosAbiertos, setFiltrosAbiertos] = useState(false)
   const [filterArea, setFilterArea] = useState('')
   const [filterEquipoId, setFilterEquipoId] = useState('')
   const [filterTecnico, setFilterTecnico] = useState('')
@@ -1294,7 +1295,7 @@ export default function OrdenesTrabajoView({
             onClick={() => setIsQrPlantModalOpen(true)}
             style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}
           >
-            <span>📱</span> Código QR Planta
+            <Icon n="doc" size="1.1em" /> Código QR Planta
           </button>
           <button
             type="button"
@@ -1391,7 +1392,7 @@ export default function OrdenesTrabajoView({
       </div>
 
       {/* 3. FILTROS EN UNA SOLA BARRA HORIZONTAL (#5) */}
-      <div className="ot-compact-filters-bar">
+      <div className={`ot-compact-filters-bar ${filtrosAbiertos ? 'ot-filtros-abiertos' : ''}`}>
         <div className="ot-filter-input-wrap">
           <input
             type="text"
@@ -1402,6 +1403,16 @@ export default function OrdenesTrabajoView({
             aria-label="Buscar OT"
           />
         </div>
+        {/* Solo teléfono: los filtros se pliegan para que el tablero se vea de inmediato */}
+        <button
+          type="button"
+          className="ot-filtros-toggle"
+          aria-expanded={filtrosAbiertos}
+          onClick={() => setFiltrosAbiertos((v) => !v)}
+        >
+          Filtros{(filterArea || filterEquipoId || filterTecnico || filterOrigen) ? ' (activos)' : ''}
+          <Icon n={filtrosAbiertos ? 'x' : 'down'} size="1em" />
+        </button>
 
         <select
           className="ot-filter-select-item"
