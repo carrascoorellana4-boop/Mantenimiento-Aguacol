@@ -453,8 +453,9 @@ export const fetchOrdenesTrabajo = async (equiposList = []) => {
   try {
     const { data, error } = await supabase
       .from('orden_trabajo')
+      // Sin foto_url: es una imagen en base64 (~70 KB por solicitud) que la lista nunca muestra y alentaba la carga en el teléfono.
       .select(`
-        *,
+        id,numero_ot,codigo_ot,equipo_id,ubicacion,area,trabajo,tecnico,estado,origen,prioridad,tipo_intervencion,es_falla,tipo_falla,solucion_definitiva,trabajo_pendiente,fecha_reporte,fecha_inicio,fecha_finalizacion,created_by,created_at,updated_at,solicitante_nombre,solicitante_area,fecha_hora_inicio_trabajo,fecha_hora_fin_trabajo,condicion_linea,utilizo_repuestos,equipo_solicitado,tiempo_detencion_minutos,kpi_validado,kpi_validado_el,kpi_validado_por,kpi_omitido,kpi_horas_aprobadas,kpi_registro_id,
         equipo:equipo_id (
           id,
           codigo,
