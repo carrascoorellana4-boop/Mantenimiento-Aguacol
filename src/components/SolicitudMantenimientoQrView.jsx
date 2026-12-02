@@ -274,12 +274,12 @@ export default function SolicitudMantenimientoQrView({ onBackToApp = null }) {
             </button>
           )}
           <div className="solicitud-brand-badge">
-            <span className="solicitud-brand-dot"></span>
-            <span>AGUACOL • PLANTA PRODUCTIVA</span>
+            <img src="/logo-96.webp" width="44" height="44" alt="" className="solicitud-brand-logo" />
+            <span>AGUACOL · Planta productiva</span>
           </div>
-          <h1 className="solicitud-main-title">SOLICITUD DE MANTENIMIENTO</h1>
+          <h1 className="solicitud-main-title">Solicitud de mantenimiento</h1>
           <p className="solicitud-subtitle">
-            Ingreso directo de fallas, requerimientos y paradas operacionales
+            Cuéntanos qué ocurre. El equipo de mantenimiento recibe tu aviso al instante.
           </p>
         </header>
 
@@ -290,7 +290,7 @@ export default function SolicitudMantenimientoQrView({ onBackToApp = null }) {
               <Icon n={createdOt?.ya_existia ? 'check' : 'check'} size="2.5rem" />
             </div>
             <h2 className="solicitud-success-heading">
-              {createdOt?.ya_existia ? 'Solicitud Ya Registrada en Sistema' : '¡Solicitud Ingresada Exitosamente!'}
+              {createdOt?.ya_existia ? 'Esta solicitud ya estaba registrada' : 'Solicitud enviada'}
             </h2>
             <p className="solicitud-success-subtext">
               {createdOt?.ya_existia
@@ -300,13 +300,13 @@ export default function SolicitudMantenimientoQrView({ onBackToApp = null }) {
 
             <div className="solicitud-folio-card">
               <span className="solicitud-folio-label">
-                {createdOt?.ya_existia ? 'Orden de Trabajo Activa en Curso' : 'Orden de Trabajo Generada'}
+                {createdOt?.ya_existia ? 'Orden de trabajo activa' : 'Número de tu orden de trabajo'}
               </span>
               <div className="solicitud-folio-code">
                 {createdOt?.codigo_ot || (createdOt?.numero_ot ? `OT N° ${createdOt.numero_ot}` : 'OT GENERADA')}
               </div>
               <span className="solicitud-folio-status">
-                <span className="status-dot"></span> Estado: Pendiente de Atención
+                <span className="status-dot"></span> Pendiente de atención
                 {createdOt?.ya_existia && (
                   <span style={{ color: '#38bdf8', marginLeft: '0.5rem', fontWeight: 700 }}>
                     • Sin duplicar
@@ -317,32 +317,32 @@ export default function SolicitudMantenimientoQrView({ onBackToApp = null }) {
 
             <div className="solicitud-summary-list">
               <div className="summary-item">
-                <span className="summary-label">Solicitante:</span>
+                <span className="summary-label">Solicitante</span>
                 <span className="summary-val">{nombre}</span>
               </div>
               <div className="summary-item">
-                <span className="summary-label">Área:</span>
+                <span className="summary-label">Área</span>
                 <span className="summary-val">{area}</span>
               </div>
               <div className="summary-item">
-                <span className="summary-label">Línea / Sector:</span>
+                <span className="summary-label">Línea / sector</span>
                 <span className="summary-val">{linea}</span>
               </div>
               {equipo && (
                 <div className="summary-item">
-                  <span className="summary-label">Equipo:</span>
+                  <span className="summary-label">Equipo</span>
                   <span className="summary-val">{equipo}</span>
                 </div>
               )}
               <div className="summary-item">
-                <span className="summary-label">¿Línea detenida?:</span>
+                <span className="summary-label">¿Línea detenida?</span>
                 <span className={`summary-val ${lineaDetenida === 'si' ? 'text-red' : 'text-green'}`}>
-                  {lineaDetenida === 'si' ? 'Sí (Prioridad Alta • Línea Detenida)' : 'No (Línea produciendo)'}
+                  {lineaDetenida === 'si' ? 'Sí, prioridad alta' : 'No, la línea sigue produciendo'}
                 </span>
               </div>
               {fotoPreview && (
                 <div className="summary-item">
-                  <span className="summary-label">Fotografía:</span>
+                  <span className="summary-label">Fotografía</span>
                   <span className="summary-val">Adjunta <Icon n="check" size="1em" /></span>
                 </div>
               )}
@@ -368,6 +368,8 @@ export default function SolicitudMantenimientoQrView({ onBackToApp = null }) {
               </div>
             )}
 
+            <section className="sol-section" aria-labelledby="sol-s1">
+            <h2 className="sol-section-title" id="sol-s1">Quién reporta</h2>
             {/* 1. Área * */}
             <div className="solicitud-field-group">
               <label className="solicitud-label" htmlFor="sol-area">
@@ -403,7 +405,7 @@ export default function SolicitudMantenimientoQrView({ onBackToApp = null }) {
                 id="sol-nombre"
                 type="text"
                 className={`solicitud-input ${errors.nombre ? 'is-invalid' : ''}`}
-                placeholder="Nombre y apellido de quien reporta"
+                placeholder="Nombre y apellido"
                 value={nombre}
                 onChange={(e) => {
                   setNombre(e.target.value)
@@ -415,10 +417,14 @@ export default function SolicitudMantenimientoQrView({ onBackToApp = null }) {
               {errors.nombre && <span className="solicitud-error-text">{errors.nombre}</span>}
             </div>
 
+            </section>
+
+            <section className="sol-section" aria-labelledby="sol-s2">
+            <h2 className="sol-section-title" id="sol-s2">Dónde ocurre</h2>
             {/* 3. Línea / Sector * */}
             <div className="solicitud-field-group">
               <label className="solicitud-label" htmlFor="sol-linea">
-                Línea / Sector <span className="req">*</span>
+                Línea o sector <span className="req">*</span>
               </label>
               <div className="solicitud-select-wrap">
                 <Select
@@ -431,7 +437,7 @@ export default function SolicitudMantenimientoQrView({ onBackToApp = null }) {
                   }}
                   disabled={loading}
                 >
-                  <option value="">-- Seleccionar Línea / Sector --</option>
+                  <option value="">Seleccione línea o sector</option>
                   {activeAreaObj?.lineas.map((l) => (
                     <option key={l} value={l}>
                       {l}
@@ -451,13 +457,17 @@ export default function SolicitudMantenimientoQrView({ onBackToApp = null }) {
                 id="sol-equipo"
                 type="text"
                 className="solicitud-input"
-                placeholder="Ej: Horno, Selladora, Bomba 2, Cinta transportadora..."
+                placeholder="Ej.: horno, bomba 2, cinta"
                 value={equipo}
                 onChange={(e) => setEquipo(e.target.value)}
                 disabled={loading}
               />
             </div>
 
+            </section>
+
+            <section className="sol-section" aria-labelledby="sol-s3">
+            <h2 className="sol-section-title" id="sol-s3">Qué ocurre</h2>
             {/* 5. Descripción del problema * */}
             <div className="solicitud-field-group">
               <label className="solicitud-label" htmlFor="sol-descripcion">
@@ -467,7 +477,7 @@ export default function SolicitudMantenimientoQrView({ onBackToApp = null }) {
                 id="sol-descripcion"
                 className={`solicitud-textarea ${errors.descripcion ? 'is-invalid' : ''}`}
                 rows={4}
-                placeholder="Indica qué ocurre: ruido anormal, fuga de agua/aceite, atasco de material, motor no enciende, etc."
+                placeholder="Qué ocurre, desde cuándo y qué se observa. Ej.: ruido anormal, fuga de aceite, el motor no enciende"
                 value={descripcion}
                 onChange={(e) => {
                   setDescripcion(e.target.value)
@@ -569,7 +579,7 @@ export default function SolicitudMantenimientoQrView({ onBackToApp = null }) {
                     title="Seleccionar foto de galería o archivos"
                   >
                     <Icon n="upload" />
-                    <span>Subir de archivos</span>
+                    <span>Galería</span>
                   </button>
                 </div>
               ) : (
@@ -598,6 +608,8 @@ export default function SolicitudMantenimientoQrView({ onBackToApp = null }) {
               {errors.foto && <span className="solicitud-error-text">{errors.foto}</span>}
             </div>
 
+            </section>
+
             {/* 8. Botón ENVIAR SOLICITUD */}
             <div className="solicitud-submit-wrap">
               <button
@@ -608,12 +620,12 @@ export default function SolicitudMantenimientoQrView({ onBackToApp = null }) {
                 {loading ? (
                   <>
                     <span className="solicitud-spinner" aria-hidden="true" />
-                    <span>Enviando solicitud...</span>
+                    <span>Enviando…</span>
                   </>
                 ) : (
                   <>
                     <Icon n="check" />
-                    <span>ENVIAR SOLICITUD</span>
+                    <span>Enviar solicitud</span>
                   </>
                 )}
               </button>

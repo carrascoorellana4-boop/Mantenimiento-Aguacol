@@ -1,637 +1,159 @@
 /* ==========================================================================
-   SOLICITUD DE MANTENIMIENTO — VENTANA PÚBLICA / QR AGUACOL
+   Solicitud de mantenimiento: formulario público (QR de planta).
+   Pensado para el teléfono: campos grandes, secciones claras y el botón de envío siempre a la vista.
    ========================================================================== */
 
 .solicitud-page-wrapper {
+  --s-bg: #031526;
+  --s-panel: #072a43;
+  --s-field: #041d31;
+  --s-edge: #1c4a68;
+  --s-ink: #eaf4fb;
+  --s-soft: #a9c4d8;
+  --s-accent: #22d3ee;
+  --s-danger: #f87171;
+  --s-ok: #34d399;
   min-height: 100vh;
   min-height: 100dvh;
   width: 100%;
-  background: radial-gradient(circle at 50% 10%, #0c2340 0%, #030d1a 80%, #01060e 100%);
   display: flex;
-  align-items: center;
   justify-content: center;
-  padding: 1.5rem 1rem 3rem 1rem;
+  align-items: flex-start;
+  padding: 2rem 1rem 3rem;
   box-sizing: border-box;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  color: #f1f5f9;
+  background: radial-gradient(70vw 40vh at 50% 0%, rgba(14, 116, 144, .45), transparent 70%), var(--s-bg);
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  color: var(--s-ink);
 }
 
-/* Tarjeta / Ventana Principal */
 .solicitud-card-window {
   width: 100%;
-  max-width: 540px;
-  background: rgba(13, 27, 46, 0.88);
-  border: 1px solid rgba(56, 189, 248, 0.28);
-  border-radius: 20px;
-  box-shadow: 0 25px 60px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.05);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  padding: 2rem 1.75rem;
+  max-width: 560px;
   box-sizing: border-box;
-  animation: solFadeUp 0.35s ease-out;
-}
-
-@keyframes solFadeUp {
-  from {
-    opacity: 0;
-    transform: translateY(12px) scale(0.98);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
 }
 
 /* Cabecera */
-.solicitud-window-header {
-  text-align: center;
-  margin-bottom: 1.75rem;
-  position: relative;
-}
-
+.solicitud-window-header { display: flex; flex-direction: column; align-items: flex-start; gap: .35rem; margin-bottom: 1.25rem; }
 .solicitud-back-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  color: #94a3b8;
-  font-size: 0.8rem;
-  font-weight: 500;
-  padding: 0.35rem 0.75rem;
-  border-radius: 6px;
-  cursor: pointer;
-  margin-bottom: 1rem;
-  transition: all 0.2s ease;
+  display: inline-flex; align-items: center; gap: .35rem; min-height: 40px; margin: 0 0 .5rem -.5rem; padding: 0 .6rem; border: 0; border-radius: 10px;
+  background: transparent; color: var(--s-soft); font: inherit; font-size: .9rem; font-weight: 600; cursor: pointer;
 }
+.solicitud-back-link:hover { color: #fff; background: rgba(255, 255, 255, .08); }
+.solicitud-brand-badge { display: flex; align-items: center; gap: .65rem; margin-bottom: .6rem; font-size: .95rem; font-weight: 700; color: var(--s-ink); }
+.solicitud-brand-logo { width: 44px; height: 44px; border-radius: 12px; padding: 3px; background: #fff; object-fit: contain; }
+.solicitud-brand-dot { display: none; }
+.solicitud-main-title { margin: 0; font-size: 1.75rem; font-weight: 750; line-height: 1.15; letter-spacing: -.01em; text-transform: none; color: #fff; }
+.solicitud-subtitle { margin: .2rem 0 0; font-size: 1rem; line-height: 1.5; color: var(--s-soft); }
 
-.solicitud-back-link:hover {
-  background: rgba(255, 255, 255, 0.12);
-  color: #f1f5f9;
+/* Formulario por secciones */
+.solicitud-form { display: flex; flex-direction: column; gap: 1rem; }
+.sol-section { margin: 0; padding: 1.1rem 1rem 1.2rem; min-width: 0; border: 0; border-radius: 18px; background: var(--s-panel); display: flex; flex-direction: column; gap: 1rem; }
+.sol-section-title { margin: 0; font-size: 1.05rem; font-weight: 700; color: #fff; }
+.sol-section-hint { margin: -.6rem 0 0; font-size: .88rem; color: var(--s-soft); }
+
+.solicitud-field-group { display: flex; flex-direction: column; gap: .45rem; }
+.solicitud-label { font-size: .92rem; font-weight: 600; color: var(--s-ink); }
+.solicitud-label .req { color: var(--s-danger); margin-left: .15rem; }
+.solicitud-label .optional-tag { font-weight: 400; color: var(--s-soft); font-size: .85rem; margin-left: .25rem; }
+
+.solicitud-input, .solicitud-textarea, .solicitud-select {
+  width: 100%; box-sizing: border-box; min-height: 52px; padding: .75rem .95rem; border: 1px solid var(--s-edge); border-radius: 12px;
+  background: var(--s-field); color: var(--s-ink); font: inherit; font-size: 16px; line-height: 1.4; outline: none;
+  transition: border-color .2s, box-shadow .2s;
 }
-
-.solicitud-brand-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.45rem;
-  background: rgba(14, 165, 233, 0.12);
-  border: 1px solid rgba(56, 189, 248, 0.35);
-  color: #38bdf8;
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  padding: 0.3rem 0.85rem;
-  border-radius: 9999px;
-  margin-bottom: 0.65rem;
+.solicitud-textarea { min-height: 120px; resize: vertical; }
+.solicitud-input::placeholder, .solicitud-textarea::placeholder { color: #7f9db3; }
+.solicitud-input:focus, .solicitud-textarea:focus, .solicitud-select:focus-visible, .solicitud-select[aria-expanded='true'] {
+  border-color: var(--s-accent); box-shadow: 0 0 0 4px rgba(34, 211, 238, .2);
 }
+.solicitud-input.is-invalid, .solicitud-textarea.is-invalid, .solicitud-select.is-invalid { border-color: var(--s-danger); box-shadow: 0 0 0 3px rgba(248, 113, 113, .18); }
+.solicitud-input:disabled, .solicitud-textarea:disabled { opacity: .6; }
+.solicitud-error-text { display: flex; align-items: center; gap: .4rem; font-size: .88rem; font-weight: 600; color: #fecaca; }
+.solicitud-error-text::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--s-danger); flex: none; }
+.solicitud-select-wrap { position: relative; }
 
-.solicitud-brand-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: #38bdf8;
-  box-shadow: 0 0 8px #38bdf8;
-}
-
-.solicitud-main-title {
-  font-size: 1.45rem;
-  font-weight: 800;
-  color: #ffffff;
-  margin: 0;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
-}
-
-.solicitud-subtitle {
-  font-size: 0.85rem;
-  color: #94a3b8;
-  margin: 0.4rem 0 0 0;
-  line-height: 1.4;
-}
-
-/* Formulario y Grupos */
-.solicitud-form {
-  display: flex;
-  flex-direction: column;
-  gap: 1.25rem;
-}
-
-.solicitud-field-group {
-  display: flex;
-  flex-direction: column;
-  gap: 0.4rem;
-}
-
-.solicitud-label {
-  font-size: 0.875rem;
-  font-weight: 600;
-  color: #e2e8f0;
-  display: flex;
-  align-items: center;
-  gap: 0.3rem;
-}
-
-.solicitud-label .req {
-  color: #f87171;
-  font-weight: 700;
-}
-
-.solicitud-label .optional-tag {
-  color: #64748b;
-  font-size: 0.775rem;
-  font-weight: 400;
-}
-
-/* Inputs y Selects */
-.solicitud-input,
-.solicitud-select,
-.solicitud-textarea {
-  width: 100%;
-  box-sizing: border-box;
-  background: rgba(15, 23, 42, 0.75);
-  border: 1px solid rgba(255, 255, 255, 0.15);
-  border-radius: 10px;
-  padding: 0.75rem 0.95rem;
-  color: #ffffff;
-  font-size: 0.95rem;
-  font-family: inherit;
-  transition: all 0.2s ease;
-  outline: none;
-}
-
-.solicitud-input:focus,
-.solicitud-select:focus,
-.solicitud-textarea:focus {
-  border-color: #38bdf8;
-  background: rgba(15, 23, 42, 0.95);
-  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.2);
-}
-
-.solicitud-input.is-invalid,
-.solicitud-select.is-invalid,
-.solicitud-textarea.is-invalid {
-  border-color: #ef4444;
-  background: rgba(239, 68, 68, 0.08);
-}
-
-.solicitud-select-wrap {
-  position: relative;
-  width: 100%;
-}
-
-.solicitud-select {
-  appearance: none;
-  background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2338bdf8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e");
-  background-repeat: no-repeat;
-  background-position: right 0.85rem center;
-  background-size: 1.1rem;
-  padding-right: 2.5rem;
-  cursor: pointer;
-}
-
-.solicitud-select option {
-  background: #0f172a;
-  color: #ffffff;
-  padding: 0.5rem;
-}
-
-.solicitud-textarea {
-  resize: vertical;
-  min-height: 90px;
-  line-height: 1.45;
-}
-
-/* Errores */
-.solicitud-error-text {
-  font-size: 0.775rem;
-  color: #fca5a5;
-  font-weight: 500;
-  margin-top: 0.15rem;
-}
-
-.solicitud-alert-box {
-  display: flex;
-  align-items: center;
-  gap: 0.65rem;
-  padding: 0.75rem 1rem;
-  border-radius: 8px;
-  font-size: 0.85rem;
-}
-
-.solicitud-alert-box.error {
-  background: rgba(239, 68, 68, 0.15);
-  border: 1px solid rgba(239, 68, 68, 0.35);
-  color: #fca5a5;
-}
-
-/* Radios para ¿La línea está detenida? */
-.solicitud-radios-row {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0.85rem;
-  margin-top: 0.15rem;
-}
-
+/* ¿Línea detenida? */
+.solicitud-radios-row { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; }
 .solicitud-radio-card {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 0.65rem;
-  padding: 0.75rem 0.85rem;
-  border-radius: 10px;
-  background: rgba(15, 23, 42, 0.6);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  cursor: pointer;
-  transition: all 0.2s ease;
-  user-select: none;
+  position: relative; display: flex; align-items: flex-start; gap: .65rem; min-height: 72px; padding: .85rem; box-sizing: border-box; cursor: pointer;
+  border: 1px solid var(--s-edge); border-radius: 14px; background: var(--s-field); transition: border-color .2s, background .2s;
 }
+.solicitud-radio-card input { position: absolute; opacity: 0; pointer-events: none; }
+.radio-indicator { flex: none; width: 22px; height: 22px; margin-top: 2px; border: 2px solid #5f8aa5; border-radius: 50%; display: grid; place-items: center; }
+.solicitud-radio-card input:focus-visible ~ .radio-indicator { box-shadow: 0 0 0 4px rgba(34, 211, 238, .3); }
+.radio-text { display: flex; flex-direction: column; gap: .15rem; min-width: 0; }
+.radio-title { font-weight: 700; font-size: 1rem; color: #fff; }
+.radio-desc { font-size: .82rem; line-height: 1.35; color: var(--s-soft); }
+.solicitud-radio-card.selected-danger { border-color: var(--s-danger); background: rgba(248, 113, 113, .12); }
+.solicitud-radio-card.selected-danger .radio-indicator { border-color: var(--s-danger); }
+.solicitud-radio-card.selected-danger .radio-indicator::after { content: ''; width: 10px; height: 10px; border-radius: 50%; background: var(--s-danger); }
+.solicitud-radio-card.selected-normal { border-color: var(--s-ok); background: rgba(52, 211, 153, .1); }
+.solicitud-radio-card.selected-normal .radio-indicator { border-color: var(--s-ok); }
+.solicitud-radio-card.selected-normal .radio-indicator::after { content: ''; width: 10px; height: 10px; border-radius: 50%; background: var(--s-ok); }
 
-.solicitud-radio-card input[type="radio"] {
-  position: absolute;
-  opacity: 0;
-  pointer-events: none;
-}
-
-.radio-indicator {
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  border: 2px solid rgba(255, 255, 255, 0.3);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  transition: all 0.2s ease;
-}
-
-.radio-indicator::after {
-  content: '';
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: transparent;
-  transition: all 0.2s ease;
-}
-
-.solicitud-radio-card:hover {
-  border-color: rgba(255, 255, 255, 0.25);
-  background: rgba(15, 23, 42, 0.85);
-}
-
-.solicitud-radio-card.selected-danger {
-  border-color: #ef4444;
-  background: rgba(239, 68, 68, 0.12);
-}
-
-.solicitud-radio-card.selected-danger .radio-indicator {
-  border-color: #ef4444;
-}
-
-.solicitud-radio-card.selected-danger .radio-indicator::after {
-  background: #ef4444;
-}
-
-.solicitud-radio-card.selected-normal {
-  border-color: #10b981;
-  background: rgba(16, 185, 129, 0.12);
-}
-
-.solicitud-radio-card.selected-normal .radio-indicator {
-  border-color: #10b981;
-}
-
-.solicitud-radio-card.selected-normal .radio-indicator::after {
-  background: #10b981;
-}
-
-.radio-text {
-  display: flex;
-  flex-direction: column;
-}
-
-.radio-title {
-  font-size: 0.95rem;
-  font-weight: 700;
-  color: #ffffff;
-}
-
-.radio-desc {
-  font-size: 0.72rem;
-  color: #94a3b8;
-  margin-top: 0.1rem;
-}
-
-/* Botón y Preview de Foto */
-.solicitud-foto-buttons-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0.75rem;
-}
-
-@media (max-width: 480px) {
-  .solicitud-foto-buttons-grid {
-    grid-template-columns: 1fr;
-  }
-}
-
+/* Foto */
+.solicitud-foto-buttons-grid { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; }
 .solicitud-btn-foto {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  background: rgba(30, 41, 59, 0.8);
-  border: 1px dashed rgba(56, 189, 248, 0.4);
-  color: #38bdf8;
-  padding: 0.75rem 1rem;
-  border-radius: 10px;
-  font-size: 0.9rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.2s ease;
+  display: inline-flex; align-items: center; justify-content: center; gap: .55rem; min-height: 56px; padding: 0 .75rem; border: 1px dashed #4b87aa; border-radius: 14px;
+  background: var(--s-field); color: var(--s-accent); font: inherit; font-weight: 700; cursor: pointer; transition: background .2s, border-color .2s;
 }
+.solicitud-btn-foto:hover:not(:disabled) { background: #062640; border-color: var(--s-accent); }
+.solicitud-btn-archivo { color: var(--s-ink); }
+.solicitud-foto-preview-wrap { display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding: .6rem; border: 1px solid var(--s-edge); border-radius: 14px; background: var(--s-field); }
+.foto-thumbnail-box { display: flex; align-items: center; gap: .75rem; min-width: 0; }
+.foto-thumbnail { width: 64px; height: 64px; object-fit: cover; border-radius: 10px; flex: none; }
+.foto-info { display: flex; flex-direction: column; min-width: 0; }
+.foto-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.foto-size { font-size: .82rem; color: var(--s-soft); }
+.solicitud-btn-quitar-foto { display: inline-flex; align-items: center; gap: .35rem; min-height: 44px; padding: 0 .85rem; border: 0; border-radius: 12px; background: rgba(248, 113, 113, .14); color: #fecaca; font: inherit; font-weight: 600; cursor: pointer; }
 
-.solicitud-btn-foto:hover {
-  background: rgba(14, 165, 233, 0.15);
-  border-color: #38bdf8;
-  color: #7dd3fc;
-}
+/* Aviso de error del servidor */
+.solicitud-alert-box { display: flex; align-items: flex-start; gap: .6rem; padding: .85rem 1rem; border-radius: 14px; font-size: .95rem; line-height: 1.4; }
+.solicitud-alert-box.error { background: rgba(248, 113, 113, .14); border: 1px solid rgba(248, 113, 113, .5); color: #fecaca; }
 
-.solicitud-btn-archivo {
-  border-color: rgba(148, 163, 184, 0.45);
-  color: #cbd5e1;
-}
-
-.solicitud-btn-archivo:hover {
-  background: rgba(148, 163, 184, 0.15);
-  border-color: #38bdf8;
-  color: #38bdf8;
-}
-
-.solicitud-foto-preview-wrap {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.85rem;
-  padding: 0.65rem 0.85rem;
-  border-radius: 10px;
-  background: rgba(15, 23, 42, 0.8);
-  border: 1px solid rgba(56, 189, 248, 0.3);
-}
-
-.foto-thumbnail-box {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  min-width: 0;
-}
-
-.foto-thumbnail {
-  width: 48px;
-  height: 48px;
-  border-radius: 6px;
-  object-fit: cover;
-  border: 1px solid rgba(255, 255, 255, 0.15);
-  flex-shrink: 0;
-}
-
-.foto-info {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.foto-name {
-  font-size: 0.825rem;
-  font-weight: 600;
-  color: #f1f5f9;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.foto-size {
-  font-size: 0.725rem;
-  color: #94a3b8;
-}
-
-.solicitud-btn-quitar-foto {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.3rem;
-  background: rgba(239, 68, 68, 0.15);
-  border: 1px solid rgba(239, 68, 68, 0.35);
-  color: #fca5a5;
-  padding: 0.4rem 0.7rem;
-  border-radius: 6px;
-  font-size: 0.775rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.2s ease;
-  flex-shrink: 0;
-}
-
-.solicitud-btn-quitar-foto:hover {
-  background: rgba(239, 68, 68, 0.3);
-}
-
-/* Botón Principal ENVIAR SOLICITUD */
+/* Barra de envío: queda pegada al borde inferior mientras se completa el formulario */
 .solicitud-submit-wrap {
-  margin-top: 0.5rem;
+  position: sticky; bottom: 0; z-index: 5; margin: 0 -1rem; padding: .75rem 1rem calc(.75rem + env(safe-area-inset-bottom));
+  background: var(--s-bg); border-top: 1px solid var(--s-edge);
 }
-
 .solicitud-submit-btn {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.65rem;
-  padding: 0.95rem 1.5rem;
-  border-radius: 12px;
-  background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
-  border: 1px solid rgba(56, 189, 248, 0.5);
-  color: #ffffff;
-  font-size: 1.05rem;
-  font-weight: 800;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  cursor: pointer;
-  box-shadow: 0 10px 25px rgba(2, 132, 199, 0.4);
-  transition: all 0.2s ease;
+  width: 100%; min-height: 56px; display: inline-flex; align-items: center; justify-content: center; gap: .6rem; border: 0; border-radius: 14px;
+  background: var(--s-accent); color: #032230; font: inherit; font-size: 1.05rem; font-weight: 800; cursor: pointer; transition: transform .15s, filter .2s;
 }
+.solicitud-submit-btn:hover:not(:disabled) { filter: brightness(1.06); }
+.solicitud-submit-btn:active:not(:disabled) { transform: scale(.985); }
+.solicitud-submit-btn:disabled { cursor: progress; filter: saturate(.7); }
+.solicitud-spinner { width: 20px; height: 20px; border: 3px solid rgba(3, 34, 48, .3); border-top-color: #032230; border-radius: 50%; animation: sol-giro .8s linear infinite; }
+@keyframes sol-giro { to { transform: rotate(360deg); } }
 
-.solicitud-submit-btn:hover:not(:disabled) {
-  background: linear-gradient(135deg, #0369a1 0%, #075985 100%);
-  border-color: #38bdf8;
-  transform: translateY(-2px);
-  box-shadow: 0 14px 30px rgba(2, 132, 199, 0.55);
-}
+/* Confirmación */
+.solicitud-success-box { display: flex; flex-direction: column; align-items: center; text-align: center; gap: .9rem; padding: 1.5rem 1rem 1.25rem; border-radius: 18px; background: var(--s-panel); }
+.solicitud-success-icon-wrap { display: grid; place-items: center; width: 76px; height: 76px; border-radius: 50%; background: rgba(52, 211, 153, .16); color: var(--s-ok); }
+.solicitud-success-icon-wrap.icon-existing { background: rgba(34, 211, 238, .16); color: var(--s-accent); }
+.solicitud-success-heading { margin: 0; font-size: 1.5rem; font-weight: 750; color: #fff; }
+.solicitud-success-subtext { margin: 0; max-width: 40ch; line-height: 1.5; color: var(--s-soft); }
+.solicitud-folio-card { width: 100%; box-sizing: border-box; padding: 1rem; border-radius: 14px; background: var(--s-field); border: 1px solid var(--s-edge); display: flex; flex-direction: column; gap: .35rem; }
+.solicitud-folio-label { font-size: .88rem; color: var(--s-soft); }
+.solicitud-folio-code { font-size: 1.9rem; font-weight: 800; letter-spacing: .02em; font-variant-numeric: tabular-nums; color: var(--s-accent); }
+.solicitud-folio-status { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; font-size: .92rem; color: var(--s-ink); }
+.status-dot { width: 9px; height: 9px; border-radius: 50%; background: #fbbf24; }
+.solicitud-summary-list { width: 100%; display: flex; flex-direction: column; text-align: left; }
+.summary-item { display: flex; justify-content: space-between; gap: 1rem; padding: .7rem 0; }
+.summary-item + .summary-item { margin-top: 0; box-shadow: inset 0 1px 0 rgba(148, 210, 240, .12); }
+.summary-label { color: var(--s-soft); font-size: .92rem; }
+.summary-val { font-weight: 600; text-align: right; display: inline-flex; align-items: center; gap: .3rem; }
+.text-red { color: #fecaca; }
+.text-green { color: #a7f3d0; }
 
-.solicitud-submit-btn:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-  transform: none;
-}
-
-.solicitud-spinner {
-  width: 20px;
-  height: 20px;
-  border: 2px solid rgba(255, 255, 255, 0.3);
-  border-top-color: #ffffff;
-  border-radius: 50%;
-  animation: solSpin 0.7s linear infinite;
-}
-
-@keyframes solSpin {
-  to { transform: rotate(360deg); }
-}
-
-/* Pantalla de Éxito */
-.solicitud-success-box {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-  padding: 1rem 0;
-}
-
-.solicitud-success-icon-wrap {
-  width: 64px;
-  height: 64px;
-  border-radius: 50%;
-  background: rgba(16, 185, 129, 0.18);
-  border: 2px solid #10b981;
-  color: #34d399;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  margin-bottom: 1.25rem;
-  box-shadow: 0 0 25px rgba(16, 185, 129, 0.35);
-}
-
-.solicitud-success-heading {
-  font-size: 1.35rem;
-  font-weight: 800;
-  color: #ffffff;
-  margin: 0 0 0.5rem 0;
-}
-
-.solicitud-success-subtext {
-  font-size: 0.88rem;
-  color: #94a3b8;
-  margin: 0 0 1.5rem 0;
-  max-width: 400px;
-  line-height: 1.45;
-}
-
-.solicitud-folio-card {
-  width: 100%;
-  background: rgba(15, 23, 42, 0.85);
-  border: 1px solid rgba(56, 189, 248, 0.35);
-  border-radius: 12px;
-  padding: 1.15rem;
-  box-sizing: border-box;
-  margin-bottom: 1.5rem;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
-}
-
-.solicitud-folio-label {
-  font-size: 0.75rem;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: #94a3b8;
-  font-weight: 600;
-}
-
-.solicitud-folio-code {
-  font-size: 1.85rem;
-  font-weight: 800;
-  color: #38bdf8;
-  letter-spacing: 0.04em;
-  margin: 0.3rem 0;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-}
-
-.solicitud-folio-status {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  font-size: 0.8rem;
-  color: #fbbf24;
-  font-weight: 600;
-}
-
-.status-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: #fbbf24;
-  box-shadow: 0 0 6px #fbbf24;
-}
-
-.solicitud-summary-list {
-  width: 100%;
-  background: rgba(15, 23, 42, 0.5);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 10px;
-  padding: 0.85rem 1rem;
-  box-sizing: border-box;
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  text-align: left;
-}
-
-.summary-item {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  font-size: 0.85rem;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
-  padding-bottom: 0.4rem;
-}
-
-.summary-item:last-child {
-  border-bottom: none;
-  padding-bottom: 0;
-}
-
-.summary-label {
-  color: #94a3b8;
-  font-weight: 500;
-}
-
-.summary-val {
-  color: #f1f5f9;
-  font-weight: 700;
-}
-
-.text-red { color: #f87171 !important; }
-.text-green { color: #34d399 !important; }
-
-/* Pie de ventana */
-.solicitud-window-footer {
-  margin-top: 1.75rem;
-  padding-top: 1rem;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.65rem;
-  font-size: 0.775rem;
-  color: #64748b;
-  flex-wrap: wrap;
-}
+.solicitud-window-footer { display: flex; justify-content: center; flex-wrap: wrap; gap: .5rem; margin-top: 1.5rem; font-size: .82rem; color: #7f9db3; }
 
 @media (max-width: 480px) {
-  .solicitud-card-window {
-    padding: 1.5rem 1.15rem;
-    border-radius: 16px;
-  }
-  .solicitud-main-title {
-    font-size: 1.25rem;
-  }
-  .solicitud-radios-row {
-    grid-template-columns: 1fr;
-  }
+  .solicitud-page-wrapper { padding: 1rem .75rem 0; }
+  .solicitud-main-title { font-size: 1.55rem; }
+  .solicitud-submit-wrap { margin: 0 -.75rem; padding-inline: .75rem; }
+  .solicitud-window-footer { padding-bottom: 1.5rem; }
 }
+@media (max-width: 380px) {
+  .solicitud-radios-row, .solicitud-foto-buttons-grid { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) { .solicitud-spinner { animation-duration: 2s; } }
