@@ -1089,7 +1089,7 @@ export default function OrdenesTrabajoView({
         {/* Solicitante si proviene de Solicitud QR */}
         {ot.solicitante_nombre && (
           <div className="ot-card-solicitante-row">
-            <span>👤 Solicitante:</span>
+            <span><Icon n="user" size="1em" /> Solicitante:</span>
             <strong className="ot-card-solicitante-name">
               {ot.solicitante_nombre} ({ot.solicitante_area || ot.area || 'Planta'})
             </strong>
@@ -1104,7 +1104,7 @@ export default function OrdenesTrabajoView({
                 ot.condicion_linea === 'Línea detenida' ? 'detenida' : 'produciendo'
               }`}
             >
-              {ot.condicion_linea === 'Línea detenida' ? '🛑 Línea detenida' : '⚡ Línea produciendo'}
+              {ot.condicion_linea === 'Línea detenida' ? <><Icon n="stop" size="1em" /> Línea detenida</> : <><Icon n="zap" size="1em" /> Línea produciendo</>}
             </span>
           </div>
         )}
@@ -1113,7 +1113,7 @@ export default function OrdenesTrabajoView({
         {ot.tiempo_detencion_minutos > 0 ? (
           <div>
             <span className="ot-card-duracion-badge ot-badge-detencion">
-              🛑 Detenida: {formatMinutosLegible(ot.tiempo_detencion_minutos)}
+              <Icon n="stop" size="1em" /> Detenida: {formatMinutosLegible(ot.tiempo_detencion_minutos)}
             </span>
           </div>
         ) : (
@@ -1122,7 +1122,7 @@ export default function OrdenesTrabajoView({
           (ot.fecha_hora_fin_trabajo || ot.fecha_finalizacion) && (
             <div>
               <span className="ot-card-duracion-badge">
-                ⏱️ {formatDuracionTrabajo(
+                <Icon n="timer" size="1em" /> {formatDuracionTrabajo(
                   ot.fecha_hora_inicio_trabajo || ot.fecha_inicio,
                   ot.fecha_hora_fin_trabajo || ot.fecha_finalizacion
                 )}
@@ -1134,7 +1134,7 @@ export default function OrdenesTrabajoView({
         {/* Indicador de repuestos utilizados */}
         {ot.utilizo_repuestos && (
           <div style={{ fontSize: '0.74rem', color: '#38bdf8', fontWeight: 600 }}>
-            ⚙️ Con repuestos de inventario
+            <Icon n="gear" size="1em" /> Con repuestos de inventario
           </div>
         )}
 
@@ -1518,7 +1518,7 @@ export default function OrdenesTrabajoView({
       {/* Aviso de error de conexión */}
       {storageMode === 'error' && (
         <div className="alert-error" role="alert" style={{ marginBottom: '1rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.8rem' }}>
-          <span>⚠️ Hubo un problema al conectar con el servidor de órdenes de trabajo.</span>
+          <span><Icon n="warn" size="1em" /> Hubo un problema al conectar con el servidor de órdenes de trabajo.</span>
           <button type="button" className="btn-secondary" style={{ fontSize: '0.8rem', padding: '0.3rem 0.75rem', whiteSpace: 'nowrap' }} onClick={onRefresh}>
             Reintentar
           </button>
@@ -1544,7 +1544,7 @@ export default function OrdenesTrabajoView({
           }}
         >
           <span style={{ color: '#e2e8f0' }}>
-            ℹ️ No hay órdenes registradas con los filtros seleccionados
+            <Icon n="info" size="1em" /> No hay órdenes registradas con los filtros seleccionados
             {filterArea ? ` (Área: ${filterArea})` : ''}.
           </span>
           <button
@@ -1687,14 +1687,14 @@ export default function OrdenesTrabajoView({
                         )}
                         {selectedOt.tiempo_detencion_minutos > 0 ? (
                           <span className="ot-card-duracion-badge ot-badge-detencion">
-                            🛑 Línea detenida: {formatMinutosLegible(selectedOt.tiempo_detencion_minutos)}
+                            <Icon n="stop" size="1em" /> Línea detenida: {formatMinutosLegible(selectedOt.tiempo_detencion_minutos)}
                           </span>
                         ) : (
                           selectedOt.estado === 'Finalizada' &&
                           (selectedOt.fecha_hora_inicio_trabajo || selectedOt.fecha_inicio) &&
                           (selectedOt.fecha_hora_fin_trabajo || selectedOt.fecha_finalizacion) && (
                             <span className="ot-card-duracion-badge">
-                              ⏱️ Duración: {formatDuracionTrabajo(
+                              <Icon n="timer" size="1em" /> Duración: {formatDuracionTrabajo(
                                 selectedOt.fecha_hora_inicio_trabajo || selectedOt.fecha_inicio,
                                 selectedOt.fecha_hora_fin_trabajo || selectedOt.fecha_finalizacion
                               )}
@@ -1899,7 +1899,7 @@ export default function OrdenesTrabajoView({
                         </span>
                         <strong className="ot-date-val">
                           {selectedOt.tiempo_detencion_minutos > 0
-                            ? `🛑 ${formatMinutosLegible(selectedOt.tiempo_detencion_minutos)}`
+                            ? <><Icon n="stop" size="1em" /> {formatMinutosLegible(selectedOt.tiempo_detencion_minutos)}</>
                             : formatDuracionTrabajo(
                                 selectedOt.fecha_hora_inicio_trabajo || selectedOt.fecha_inicio,
                                 selectedOt.fecha_hora_fin_trabajo || selectedOt.fecha_finalizacion
@@ -1916,7 +1916,7 @@ export default function OrdenesTrabajoView({
                             Equipo
                             {isUserAdmin && (
                               <span style={{ fontSize: '0.75rem', color: '#38bdf8', fontWeight: 600, marginLeft: '0.5rem' }}>
-                                ⚙️ Modificar equipo (Admin)
+                                <Icon n="gear" size="1em" /> Modificar equipo (Admin)
                               </span>
                             )}
                           </label>
@@ -2039,7 +2039,7 @@ export default function OrdenesTrabajoView({
                                 onChange={(e) => setFichaCondicionLinea(e.target.value)}
                               />
                               <div>
-                                <div className="ot-condicion-opt-title">🛑 Línea detenida</div>
+                                <div className="ot-condicion-opt-title"><Icon n="stop" size="1em" /> Línea detenida</div>
                                 <div className="ot-condicion-opt-subtitle">
                                   La línea estuvo paralizada (suma a indisponibilidad productiva)
                                 </div>
@@ -2059,7 +2059,7 @@ export default function OrdenesTrabajoView({
                                 onChange={(e) => setFichaCondicionLinea(e.target.value)}
                               />
                               <div>
-                                <div className="ot-condicion-opt-title">⚡ Línea produciendo</div>
+                                <div className="ot-condicion-opt-title"><Icon n="zap" size="1em" /> Línea produciendo</div>
                                 <div className="ot-condicion-opt-subtitle">
                                   Trabajo en marcha (no genera indisponibilidad productiva)
                                 </div>
@@ -2070,7 +2070,7 @@ export default function OrdenesTrabajoView({
                           {fichaCondicionLinea === 'Línea detenida' && (
                             <div className="ot-tiempo-detencion-box">
                               <div className="ot-tiempo-detencion-header">
-                                <span className="ot-tiempo-detencion-icon">⏱️</span>
+                                <span className="ot-tiempo-detencion-icon"><Icon n="timer" size="1em" /></span>
                                 <div>
                                   <label className="form-label" style={{ marginBottom: 0 }}>
                                     Tiempo que estuvo detenida la línea <span className="required-mark">*</span>
@@ -2120,7 +2120,7 @@ export default function OrdenesTrabajoView({
                           <div className="ot-repuestos-section">
                             <div className="ot-repuestos-title-row">
                               <h4 className="ot-repuestos-title">
-                                <span>⚙️</span> Control de repuestos de inventario
+                                <span><Icon n="gear" size="1em" /></span> Control de repuestos de inventario
                               </h4>
                             </div>
 
@@ -2242,7 +2242,7 @@ export default function OrdenesTrabajoView({
 
                                 {consumoError && (
                                   <div className="alert-error" style={{ marginBottom: '0.6rem', fontSize: '0.8rem' }}>
-                                    <span>⚠️</span> <span>{consumoError}</span>
+                                    <span><Icon n="warn" size="1em" /></span> <span>{consumoError}</span>
                                   </div>
                                 )}
 
@@ -2499,7 +2499,7 @@ export default function OrdenesTrabajoView({
                               onChange={(e) => setFinalizarCondicionLinea(e.target.value)}
                             />
                             <div>
-                              <div className="ot-condicion-opt-title">🛑 Línea detenida</div>
+                              <div className="ot-condicion-opt-title"><Icon n="stop" size="1em" /> Línea detenida</div>
                               <div className="ot-condicion-opt-subtitle">Parada productiva</div>
                             </div>
                           </label>
@@ -2517,7 +2517,7 @@ export default function OrdenesTrabajoView({
                               onChange={(e) => setFinalizarCondicionLinea(e.target.value)}
                             />
                             <div>
-                              <div className="ot-condicion-opt-title">⚡ Línea produciendo</div>
+                              <div className="ot-condicion-opt-title"><Icon n="zap" size="1em" /> Línea produciendo</div>
                               <div className="ot-condicion-opt-subtitle">Equipo en marcha</div>
                             </div>
                           </label>
@@ -2526,7 +2526,7 @@ export default function OrdenesTrabajoView({
                         {finalizarCondicionLinea === 'Línea detenida' && (
                           <div className="ot-tiempo-detencion-box">
                             <div className="ot-tiempo-detencion-header">
-                              <span className="ot-tiempo-detencion-icon">⏱️</span>
+                              <span className="ot-tiempo-detencion-icon"><Icon n="timer" size="1em" /></span>
                               <div>
                                 <label className="form-label" style={{ marginBottom: 0 }}>
                                   Tiempo que estuvo detenida la línea <span className="required-mark">*</span>
@@ -2964,7 +2964,7 @@ export default function OrdenesTrabajoView({
                           }
                         />
                         <div>
-                          <div className="ot-condicion-opt-title">⚡ Línea produciendo</div>
+                          <div className="ot-condicion-opt-title"><Icon n="zap" size="1em" /> Línea produciendo</div>
                           <div className="ot-condicion-opt-subtitle">Equipo en marcha</div>
                         </div>
                       </label>
@@ -2984,7 +2984,7 @@ export default function OrdenesTrabajoView({
                           }
                         />
                         <div>
-                          <div className="ot-condicion-opt-title">🛑 Línea detenida</div>
+                          <div className="ot-condicion-opt-title"><Icon n="stop" size="1em" /> Línea detenida</div>
                           <div className="ot-condicion-opt-subtitle">Parada productiva</div>
                         </div>
                       </label>
@@ -2993,7 +2993,7 @@ export default function OrdenesTrabajoView({
                     {nuevaOtForm.condicion_linea === 'Línea detenida' && (
                       <div className="ot-tiempo-detencion-box">
                         <div className="ot-tiempo-detencion-header">
-                          <span className="ot-tiempo-detencion-icon">⏱️</span>
+                          <span className="ot-tiempo-detencion-icon"><Icon n="timer" size="1em" /></span>
                           <div>
                             <label className="form-label" style={{ marginBottom: 0 }}>
                               Tiempo que estuvo detenida la línea (Opcional)
@@ -3115,7 +3115,7 @@ export default function OrdenesTrabajoView({
                   className="btn-primary"
                   style={{ textAlign: 'center', textDecoration: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.4rem' }}
                 >
-                  <span>⬇️</span> PNG Alta Resolución
+                  <span><Icon n="download" size="1em" /></span> PNG Alta Resolución
                 </a>
                 <a
                   href="/assets/qr/qr-solicitud-mantenimiento.svg"
@@ -3123,7 +3123,7 @@ export default function OrdenesTrabajoView({
                   className="btn-secondary"
                   style={{ textAlign: 'center', textDecoration: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.4rem' }}
                 >
-                  <span>⬇️</span> Formato Vector SVG
+                  <span><Icon n="download" size="1em" /></span> Formato Vector SVG
                 </a>
                 <a
                   href="/assets/qr/afiche-solicitud-qr-planta.svg"
@@ -3131,7 +3131,7 @@ export default function OrdenesTrabajoView({
                   className="btn-secondary"
                   style={{ textAlign: 'center', textDecoration: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.4rem', gridColumn: '1 / -1' }}
                 >
-                  <span>📄</span> Descargar Afiche Completo Imprimible (SVG)
+                  <span><Icon n="doc" size="1em" /></span> Descargar Afiche Completo Imprimible (SVG)
                 </a>
                 <a
                   href="/solicitud-mantenimiento"
@@ -3140,7 +3140,7 @@ export default function OrdenesTrabajoView({
                   className="btn-secondary"
                   style={{ textAlign: 'center', textDecoration: 'none', gridColumn: '1 / -1' }}
                 >
-                  🔗 Abrir formulario en nueva pestaña
+                  <Icon n="external" size="1em" /> Abrir formulario en nueva pestaña
                 </a>
               </div>
             </div>

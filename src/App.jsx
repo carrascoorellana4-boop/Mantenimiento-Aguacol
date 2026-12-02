@@ -3311,7 +3311,7 @@ function App() {
             ['home', 'Inicio', 'home'],
             ['ordenes-trabajo', 'Órdenes', 'list'],
             ['mantenimiento-preventivo', 'Preventivo', 'calendar-check'],
-            ['solicitud-mantenimiento', 'Solicitar', 'tools'],
+            ['solicitud-mantenimiento', 'Solicitar', 'plus'],
           ].filter(([v]) => isViewAllowed(v)).map(([v, label, ico]) => (
             <button key={v} type="button" className={`m-bottomnav-item ${activeView === v ? 'active' : ''}`}
               aria-current={activeView === v ? 'page' : undefined} onClick={() => setActiveView(v)}>
@@ -4116,7 +4116,7 @@ function App() {
 
                                   {selectedActivo.notasFormato && (
                                     <p className="ficha-formato-nota">
-                                      ℹ {selectedActivo.notasFormato}
+                                      <Icon n="info" size="1em" /> {selectedActivo.notasFormato}
                                     </p>
                                   )}
                                 </div>
@@ -6059,7 +6059,7 @@ function App() {
                         ))}
                         {!TECNICOS_BASE.some((t) => t.nombre === tecnicoSelectValue) && tecnicoSelectValue && (
                           <option value={tecnicoSelectValue} disabled>
-                            {tecnicoSelectValue} (⚠️ Fuera de catálogo oficial - Reasignar)
+                            {tecnicoSelectValue} (Fuera de catálogo oficial - Reasignar)
                           </option>
                         )}
                       </select>

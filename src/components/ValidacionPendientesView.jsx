@@ -744,7 +744,7 @@ export default function ValidacionPendientesView({
                             </select>
                             {(!isTecnicoOficial(selectedTecnicosMap[item.id] !== undefined ? selectedTecnicosMap[item.id] : item.tecnico) && item.tecnico) && (
                               <span style={{ fontSize: '0.72rem', color: '#f59e0b' }} title={`Técnico detectado fuera de listado: ${item.tecnico}`}>
-                                ⚠️ Origen: <em>{item.tecnico}</em>
+                                <Icon n="warn" size="1em" /> Origen: <em>{item.tecnico}</em>
                               </span>
                             )}
                           </div>

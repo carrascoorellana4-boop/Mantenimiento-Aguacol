@@ -1801,7 +1801,7 @@ export default function DashboardMantenimiento({
             </table>
           </div>
           <div className="fracttal-card-footer-note">
-            ℹ Los niveles de criticidad operacional reciente son una ayuda visual dinámica basada en la tasa de eventos recientes y no alteran la criticidad maestra del activo en base de datos.
+            <Icon n="info" size="1em" /> Los niveles de criticidad operacional reciente son una ayuda visual dinámica basada en la tasa de eventos recientes y no alteran la criticidad maestra del activo en base de datos.
           </div>
         </div>
       </div>

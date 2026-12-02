@@ -719,7 +719,7 @@ export default function MantenimientoPreventivoView({
                                   )}
                                   {item.validacion_requerida && item.validacion_requerida !== 'Propuesta' && (
                                     <div style={{ fontSize: '0.75rem', color: '#fbbf24', marginTop: '2px' }}>
-                                      ⚡ {item.validacion_requerida}
+                                      <Icon n="zap" size="1em" /> {item.validacion_requerida}
                                     </div>
                                   )}
                                 </td>
@@ -920,7 +920,7 @@ export default function MantenimientoPreventivoView({
                                   {ev.tipo === 'Video' ? (
                                     <>
                                       <video src={ev.url} preload="metadata" />
-                                      <div className="mp-video-thumb-overlay">▶</div>
+                                      <div className="mp-video-thumb-overlay"><Icon n="play" size="1em" /></div>
                                     </>
                                   ) : (
                                     <img src={ev.url} alt="Evidencia" />
@@ -967,7 +967,7 @@ export default function MantenimientoPreventivoView({
                 disabled={savingEjecucion}
                 aria-label="Cerrar modal"
               >
-                ✕
+                <Icon n="x" size="1em" />
               </button>
             </div>
 
@@ -1043,7 +1043,7 @@ export default function MantenimientoPreventivoView({
                     <div className="mp-detail-row">
                       <span className="mp-detail-label">Validación:</span>
                       <span className="mp-detail-value" style={{ color: '#fbbf24' }}>
-                        ⚡ {ejecutarModalTarea.validacion_requerida}
+                        <Icon n="zap" size="1em" /> {ejecutarModalTarea.validacion_requerida}
                       </span>
                     </div>
                   )}
@@ -1099,7 +1099,7 @@ export default function MantenimientoPreventivoView({
                     <span className="mp-timer-label">{activeEjecucion?.estado === 'En curso' ? 'Cronómetro en Vivo' : 'Tiempo Computable en Turno'}</span>
                     <span className="mp-timer-val" style={{ color: activeEjecucion?.estado === 'En curso' ? '#38bdf8' : '#34d399', fontFamily: activeEjecucion?.estado === 'En curso' ? 'monospace' : 'inherit' }}>
                       {activeEjecucion?.estado === 'En curso' ? (
-                        <>⏱️ {formatCronometroEnVivo(activeEjecucion.fecha_hora_inicio)}</>
+                        <><Icon n="timer" size="1em" /> {formatCronometroEnVivo(activeEjecucion.fecha_hora_inicio)}</>
                       ) : activeEjecucion?.fecha_hora_inicio ? (
                         formatHorasTurno(
                           activeEjecucion.horas_efectivas_turno ||
@@ -1170,7 +1170,7 @@ export default function MantenimientoPreventivoView({
                         </p>
                         {condicionEquipo === 'sin_observaciones' && (
                           <span className="mp-condicion-selected-tag tag-conforme">
-                            ✓ Conforme: Listo para cerrar tarea
+                            <Icon n="check" size="1em" /> Conforme: Listo para cerrar tarea
                           </span>
                         )}
                       </button>
@@ -1191,7 +1191,7 @@ export default function MantenimientoPreventivoView({
                         </p>
                         {condicionEquipo === 'con_observaciones' && (
                           <span className="mp-condicion-selected-tag tag-alerta">
-                            ⚠️ Con hallazgo: Requiere comentario y OT
+                            <Icon n="warn" size="1em" /> Con hallazgo: Requiere comentario y OT
                           </span>
                         )}
                       </button>
@@ -1331,7 +1331,7 @@ export default function MantenimientoPreventivoView({
                                   onClick={() => handleRemoveEvidencia(item.id)}
                                   title="Eliminar evidencia"
                                 >
-                                  ✕
+                                  <Icon n="x" size="1em" />
                                 </button>
                               </div>
                             ))}
@@ -1502,7 +1502,7 @@ export default function MantenimientoPreventivoView({
               onClick={() => setLightboxItem(null)}
               aria-label="Cerrar visor"
             >
-              ✕
+              <Icon n="x" size="1em" />
             </button>
             {lightboxItem.tipo === 'Video' ? (
               <video src={lightboxItem.url} controls autoPlay style={{ maxWidth: '100%', maxHeight: '80vh' }} />

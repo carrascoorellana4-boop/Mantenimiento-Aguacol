@@ -342,7 +342,7 @@ export default function SolicitudMantenimientoQrView({ onBackToApp = null }) {
               {fotoPreview && (
                 <div className="summary-item">
                   <span className="summary-label">Fotografía:</span>
-                  <span className="summary-val">Adjunta ✓</span>
+                  <span className="summary-val">Adjunta <Icon n="check" size="1em" /></span>
                 </div>
               )}
             </div>

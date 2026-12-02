@@ -1455,7 +1455,7 @@ export default function DisponibilidadKpiView({ session = null, _session, isAdmi
                 onClick={() => !importing && setImportModalOpen(false)}
                 aria-label="Cerrar modal"
               >
-                ✕
+                <Icon n="x" size="1em" />
               </button>
             </div>
 
