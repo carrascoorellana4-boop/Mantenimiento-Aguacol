@@ -200,3 +200,20 @@
   color: #ffffff;
   transform: translateY(-1px);
 }
+
+/* Teléfono y pantallas táctiles: sin engranajes ni manchas desenfocadas animadas (lo más pesado de pintar) y sin entrada escalonada:
+   el formulario aparece al instante. */
+@media (max-width: 900px), (pointer: coarse) {
+  .lg-stage, .lg-blob { display: none; }
+  .lg-root {
+    background:
+      radial-gradient(70vw 40vh at 0% 0%, rgba(14, 116, 144, .55), transparent 70%),
+      radial-gradient(70vw 40vh at 100% 100%, rgba(29, 78, 216, .4), transparent 70%),
+      var(--lg-ink);
+  }
+  .lg-grid { display: none; }
+  .lg-panel { padding-top: 6vh; }
+  .lg-card { box-shadow: 0 12px 30px rgba(0, 0, 0, .4); animation: lg-rise .25s ease-out both; }
+  .lg-card > *, .lg-form > * { animation: none; }
+  .lg-mark { animation: none; }
+}

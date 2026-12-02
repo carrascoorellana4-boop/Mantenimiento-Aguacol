@@ -8,7 +8,11 @@ self.addEventListener('push', (event) => {
   event.waitUntil(self.registration.showNotification(title, {
     body,
     icon: '/icon-192.png',
-    badge: '/Mantenimiento.ico',
+    badge: '/badge-96.png',
+    // El sonido lo pone el sistema; lo único que la web controla es la vibración y que vuelva a sonar si llega otro aviso
+    vibrate: data.urgent ? [300, 120, 300, 120, 300] : [200, 100, 200],
+    renotify: true,
+    silent: false,
     tag: String(data.tag || 'aguacol-notificacion'),
     data: { url },
     requireInteraction: Boolean(data.urgent)
