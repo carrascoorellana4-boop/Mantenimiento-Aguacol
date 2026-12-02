@@ -1,10 +1,11 @@
-import { useState, useEffect, useRef, useCallback, useMemo } from 'react'
+import { useState, useEffect, useRef, useCallback, useMemo, useId } from 'react'
 import Select from './components/Select'
 import { supabase } from './lib/supabase'
 import { CLASIFICACIONES_APROBADAS_REGISTRO } from './config/maestroJerarquia'
 import { buildActivosTree, findActivoInTree, ESTADOS_ACTIVO, PLANTA_NOMBRE, JERARQUIA_APROBADA } from './config/activosTree'
 import { TECNICOS_BASE } from './config/tecnicos'
 import { areTecnicosOficiales, isTecnicoOficial, normalizarCadenaTecnicosOficiales } from './lib/tecnicos'
+import { isWorksheetRowHighlightedYellow } from './lib/excelYellowFilter'
 import { fetchOrdenesTrabajo, subscribeToOrdenesTrabajoRealtime } from './services/ordenesTrabajoService'
 import './App.css'
 import lazyView from './lib/lazyView'
@@ -472,6 +473,9 @@ function App() {
   // Modal Importador Excel y Clasificación Progresiva de Equipos
   const [isImportModalOpen, setIsImportModalOpen] = useState(false)
   const [importFileName, setImportFileName] = useState('')
+  const [importOnlyYellow, setImportOnlyYellow] = useState(true)
+  const [importAllRows, setImportAllRows] = useState([])
+  const [importYellowMeta, setImportYellowMeta] = useState(null)
   const [importRows, setImportRows] = useState([])
   const [importSummary, setImportSummary] = useState(null)
   const [importLoading, setImportLoading] = useState(false)
@@ -483,6 +487,27 @@ function App() {
   const [clasifSearchText, setClasifSearchText] = useState('')
   const [importActiveTab, setImportActiveTab] = useState('todos') // 'todos' | 'resueltos' | 'pendientes' | 'duplicados' | 'errores'
   const [importCompletedSummary, setImportCompletedSummary] = useState(null)
+
+  // Selección masiva para ignorar / sacar trabajos de Bitácora registrada (solo admin)
+  const [selectedBitacoraIds, setSelectedBitacoraIds] = useState([])
+  const [isBitacoraDeleteDialogOpen, setIsBitacoraDeleteDialogOpen] = useState(false)
+  const [bitacoraDeleteLoading, setBitacoraDeleteLoading] = useState(false)
+  const bitacoraDeleteDialogRef = useRef(null)
+  const bitacoraDeleteTitleId = useId()
+  const bitacoraDeletePressedOutsideRef = useRef(false)
+
+  useEffect(() => {
+    const dialog = bitacoraDeleteDialogRef.current
+    if (!dialog) return
+    if (isBitacoraDeleteDialogOpen) {
+      if (!dialog.open) {
+        dialog.showModal()
+      }
+    } else if (dialog.open) {
+      dialog.returnValue = ''
+      dialog.close()
+    }
+  }, [isBitacoraDeleteDialogOpen])
 
   // Estados para el módulo Árbol de Activos (Base V1)
   const [selectedActivoId, setSelectedActivoId] = useState('act-m3')
@@ -1457,6 +1482,139 @@ function App() {
     }
   }
 
+  // Aplica el filtro de filas destacadas en amarillo (trabajos nuevos de la semana) sobre las filas analizadas del Excel
+  const applyImportYellowFilter = (allRows = [], onlyYellow = true, currentEquipos = equiposList) => {
+    const totalPlanilla = allRows.length
+    const amarillas = allRows.filter((r) => r.isHighlightedYellow).length
+    const omitidasSinColor = totalPlanilla - amarillas
+
+    const candidateRows = onlyYellow ? allRows.filter((r) => r.isHighlightedYellow) : allRows
+
+    // Recomputar duplicados dentro del lote filtrado y el catálogo de equipos de revisión
+    const seenHashes = new Set()
+    const machinesMap = new Map()
+
+    const finalRows = candidateRows.map((row) => {
+      const isBatchDup = Boolean(row.batchHash && seenHashes.has(row.batchHash))
+      if (row.batchHash) seenHashes.add(row.batchHash)
+
+      const isDuplicate = Boolean(row.isDuplicateInDb || isBatchDup)
+      let estadoRow = row.baseEstadoRow
+      const issues = Array.isArray(row.baseIssues) ? [...row.baseIssues] : []
+
+      if (estadoRow !== 'Rutina preventiva / excluida' && isDuplicate) {
+        estadoRow = 'Duplicado'
+        if (!issues.includes('Duplicado / ya existente')) {
+          issues.push('Duplicado / ya existente')
+        }
+      }
+
+      if (row.maquina) {
+        const normKey = normalizarNombre(row.maquina)
+        if (!machinesMap.has(normKey)) {
+          let initialAccion = 'pendiente'
+          let initialEstado = 'Pendiente'
+          let initialPadre = '-'
+          let initialHijo = '-'
+          let initialEquipoId = ''
+
+          if (row.approvedPreset) {
+            initialAccion = row.approvedPreset.accion
+            initialEstado = row.approvedPreset.estado
+            initialPadre = row.approvedPreset.equipoPadre
+            initialHijo = row.approvedPreset.equipoHijo
+            const parentInDb = currentEquipos.find(
+              (e) =>
+                normalizarNombre(e.codigo) === normalizarNombre(row.approvedPreset.equipoPadre) ||
+                normalizarNombre(e.nombre) === normalizarNombre(row.approvedPreset.equipoPadre)
+            )
+            if (parentInDb) {
+              initialEquipoId = parentInDb.id
+            }
+          } else if (row.matchedEquipo) {
+            initialAccion = 'existente'
+            initialEstado = 'Asociado a equipo existente'
+            initialPadre = `[${row.matchedEquipo.codigo}] ${row.matchedEquipo.nombre}`
+            initialHijo = '-'
+            initialEquipoId = row.matchedEquipo.id
+          }
+
+          machinesMap.set(normKey, {
+            id: `maq-${row.rowNumber}-${normKey.slice(0, 12)}`,
+            nombreOriginal: row.maquina,
+            apariciones: 1,
+            areas: row.area ? [row.area] : [],
+            primerRegistro: row.parsedDate || row.rawFecha,
+            ultimoRegistro: row.parsedDate || row.rawFecha,
+            primerRegistroTs: row.parsedDate ? row.parsedDate.getTime() : 0,
+            ultimoRegistroTs: row.parsedDate ? row.parsedDate.getTime() : 0,
+            accion: initialAccion,
+            estado: initialEstado,
+            equipoPadreAsignado: initialPadre,
+            equipoHijoAsignado: initialHijo,
+            equipoAsignadoId: initialEquipoId,
+            propuestoNombrePadre: row.approvedPreset ? row.approvedPreset.equipoPadre : row.maquina,
+            propuestoNombreHijo: row.approvedPreset ? row.approvedPreset.equipoHijo : row.maquina,
+            exactMatch: row.matchedEquipo || null,
+            isApprovedPreset: Boolean(row.approvedPreset)
+          })
+        } else {
+          const entry = machinesMap.get(normKey)
+          entry.apariciones += 1
+          if (row.area && !entry.areas.includes(row.area)) {
+            entry.areas.push(row.area)
+          }
+          if (row.parsedDate) {
+            const ts = row.parsedDate.getTime()
+            if (!entry.primerRegistroTs || ts < entry.primerRegistroTs) {
+              entry.primerRegistroTs = ts
+              entry.primerRegistro = row.parsedDate
+            }
+            if (!entry.ultimoRegistroTs || ts > entry.ultimoRegistroTs) {
+              entry.ultimoRegistroTs = ts
+              entry.ultimoRegistro = row.parsedDate
+            }
+          }
+        }
+      }
+
+      return {
+        ...row,
+        estadoRow,
+        issues,
+        isValid: estadoRow === 'Resuelto',
+        isDuplicate
+      }
+    })
+
+    const resueltosCount = finalRows.filter((r) => r.estadoRow === 'Resuelto').length
+    const pendientesCount = finalRows.filter((r) => r.estadoRow === 'Pendiente').length
+    const excluidosCount = finalRows.filter((r) => r.estadoRow === 'Rutina preventiva / excluida').length
+    const duplicatesCount = finalRows.filter((r) => r.estadoRow === 'Duplicado').length
+    const errorsCount = finalRows.filter((r) => r.estadoRow === 'Error').length
+
+    const reviewList = Array.from(machinesMap.values()).sort((a, b) => {
+      if (a.estado === 'Pendiente' && b.estado !== 'Pendiente') return -1
+      if (a.estado !== 'Pendiente' && b.estado === 'Pendiente') return 1
+      return b.apariciones - a.apariciones
+    })
+
+    setPendingEquiposReview(reviewList)
+    setImportRows(finalRows)
+    setImportYellowMeta({ totalPlanilla, amarillas, omitidasSinColor })
+    setImportSummary({
+      total: finalRows.length,
+      resueltos: resueltosCount,
+      pendientes: pendientesCount,
+      excluidos: excluidosCount,
+      duplicados: duplicatesCount,
+      errores: errorsCount,
+      totalMaquinasUnicas: reviewList.length,
+      pendientesClasificacion: reviewList.filter((m) => m.estado === 'Pendiente').length,
+      aprobadosOAsociados: reviewList.filter((m) => m.estado !== 'Pendiente').length
+    })
+  }
+
   // Procesamiento y análisis del archivo Excel para importación con resolución estricta
   const handleExcelFileSelect = async (e) => {
     const file = e.target.files?.[0]
@@ -1465,6 +1623,8 @@ function App() {
     setImportFileName(file.name)
     setImportLoading(true)
     setImportError('')
+    setImportAllRows([])
+    setImportYellowMeta(null)
     setImportRows([])
     setPendingEquiposReview([])
     setImportSummary(null)
@@ -1472,7 +1632,8 @@ function App() {
     try {
       const XLSX = await import('xlsx')
       const data = await file.arrayBuffer()
-      const wb = XLSX.read(data, { type: 'array' })
+      // cellStyles: true permite leer el resaltado amarillo de las filas nuevas de la semana
+      const wb = XLSX.read(data, { type: 'array', cellStyles: true })
 
       // Precargar listas maestras si no estuvieran aún cargadas
       let currentResList = resolucionEquiposList
@@ -1589,8 +1750,9 @@ function App() {
         }
       }
 
-      // 3. Procesar filas de la hoja principal
-      const rows = XLSX.utils.sheet_to_json(mainSheet, { header: 1 })
+      // 3. Procesar filas de la hoja principal conservando correspondencia 1-a-1 con filas reales del Excel
+      const mainSheetRange = XLSX.utils.decode_range(mainSheet['!ref'] || 'A1')
+      const rows = XLSX.utils.sheet_to_json(mainSheet, { header: 1, blankrows: true })
       if (rows.length < 2) {
         setImportError('La hoja seleccionada no contiene filas de datos.')
         setImportLoading(false)
@@ -1834,14 +1996,20 @@ function App() {
       }
 
       const analyzedRows = []
-      const seenHashes = new Set()
-      const machinesMap = new Map()
 
       for (let i = startDataRow; i < rows.length; i++) {
         const row = rows[i]
         if (!row || row.length === 0 || row.every((c) => c === undefined || c === null || c === '')) {
           continue
         }
+
+        const wsRowIdx = mainSheetRange.s.r + i
+        const isHighlightedYellow = isWorksheetRowHighlightedYellow(
+          mainSheet,
+          wsRowIdx,
+          mainSheetRange.s.c,
+          mainSheetRange.e.c
+        )
 
         const rawFecha = row[colIndices.fecha]
         const rawTecnico = (row[colIndices.tecnico] || '').toString().trim()
@@ -2061,8 +2229,6 @@ function App() {
           for (const subMaq of maquinasGrupales) {
             const subMatchedEq = findEquipoCanonical(subMaq)
             const subBatchHash = `${dateKey}|${subMatchedEq?.id || subMaq}|${normTec}|${normalizarNombre(rawComentario)}`
-            const subIsBatchDuplicate = seenHashes.has(subBatchHash)
-            if (subBatchHash) seenHashes.add(subBatchHash)
 
             const subIsDuplicateInDb = Boolean(
               subMatchedEq?.id &&
@@ -2082,13 +2248,15 @@ function App() {
               })
             )
 
-            const subIsDuplicate = subIsDuplicateInDb || subIsBatchDuplicate
             const subHasTecnico = rawTecnico.length > 0
             const subIsTecnicoValido = areTecnicosOficiales(rawTecnico)
-            const subEstadoRow = subIsDuplicate ? 'Duplicado' : (dateValid && subHasTecnico && subIsTecnicoValido && subMatchedEq ? 'Resuelto' : 'Pendiente')
+            const subBaseEstadoRow = subIsDuplicateInDb
+              ? 'Duplicado'
+              : (dateValid && subHasTecnico && subIsTecnicoValido && subMatchedEq ? 'Resuelto' : 'Pendiente')
 
             analyzedRows.push({
               rowNumber: i + 1,
+              isHighlightedYellow,
               rawFecha,
               parsedDate,
               tecnico: rawTecnico,
@@ -2102,13 +2270,17 @@ function App() {
               tipo_falla: null,
               falla_motivo: null,
               estado_final: estadoFinal || 'Operativo',
-              estadoRow: subEstadoRow,
-              motivoPendiente: subEstadoRow === 'Pendiente' ? 'Expansión grupal preventiva' : null,
+              batchHash: subBatchHash,
+              isDuplicateInDb: subIsDuplicateInDb,
+              baseEstadoRow: subBaseEstadoRow,
+              baseIssues: subIsDuplicateInDb ? ['Duplicado / ya existente'] : [],
+              estadoRow: subBaseEstadoRow,
+              motivoPendiente: subBaseEstadoRow === 'Pendiente' ? 'Expansión grupal preventiva' : null,
               motivoResolucion: `Expansión grupal preventiva a ${subMaq}`,
-              issues: subIsDuplicate ? ['Duplicado / ya existente'] : [],
-              isValid: subEstadoRow === 'Resuelto',
+              issues: subIsDuplicateInDb ? ['Duplicado / ya existente'] : [],
+              isValid: subBaseEstadoRow === 'Resuelto',
               isMatched: Boolean(subMatchedEq),
-              isDuplicate: subIsDuplicate
+              isDuplicate: subIsDuplicateInDb
             })
           }
           continue
@@ -2147,48 +2319,44 @@ function App() {
           })
         )
 
-        // Detección de duplicados dentro del mismo lote/archivo Excel
+        // Hash para detección de duplicados dentro del lote filtrado
         const batchHash = `${dateKey}|${matchedEquipo?.id || normMaq}|${normTec}|${normalizarNombre(rawComentario)}`
-        const isBatchDuplicate = seenHashes.has(batchHash)
-        if (batchHash) seenHashes.add(batchHash)
-
-        const isDuplicate = isDuplicateInDb || isBatchDuplicate
 
         // Clasificación de los 5 estados oficiales de importación (Sección 15)
-        let estadoRow = 'Pendiente'
+        let baseEstadoRow = 'Pendiente'
         let motivoPendiente = null
-        const issues = []
+        const baseIssues = []
 
         const isTecnicoValido = areTecnicosOficiales(rawTecnico)
 
-        if (!dateValid) issues.push('Fecha inválida')
+        if (!dateValid) baseIssues.push('Fecha inválida')
         if (!hasTecnico) {
-          issues.push('Técnico vacío')
+          baseIssues.push('Técnico vacío')
         } else if (!isTecnicoValido) {
-          issues.push(`Técnico fuera del catálogo oficial (${rawTecnico})`)
+          baseIssues.push(`Técnico fuera del catálogo oficial (${rawTecnico})`)
         }
 
         if (isDespicheRutinario) {
-          estadoRow = 'Rutina preventiva / excluida'
+          baseEstadoRow = 'Rutina preventiva / excluida'
           motivoPendiente = 'Rutina preventiva diaria de despiche sin anomalías'
-          issues.push('Rutina diaria de despiche (excluida de bitácora)')
-        } else if (isDuplicate) {
-          estadoRow = 'Duplicado'
-          issues.push('Duplicado / ya existente')
+          baseIssues.push('Rutina diaria de despiche (excluida de bitácora)')
+        } else if (isDuplicateInDb) {
+          baseEstadoRow = 'Duplicado'
+          baseIssues.push('Duplicado / ya existente')
         } else if (!dateValid || !hasTecnico) {
-          estadoRow = 'Error'
+          baseEstadoRow = 'Error'
         } else if (!isTecnicoValido) {
-          estadoRow = 'Pendiente'
+          baseEstadoRow = 'Pendiente'
           motivoPendiente = `Técnico "${rawTecnico}" no pertenece al listado oficial`
         } else if (isMatched && matchedEquipo) {
-          estadoRow = 'Resuelto'
+          baseEstadoRow = 'Resuelto'
         } else {
-          estadoRow = 'Pendiente'
+          baseEstadoRow = 'Pendiente'
           motivoPendiente = esAmbiguo ? 'Término general o ambiguo no resuelto' : 'Activo no resuelto'
-          issues.push(motivoPendiente)
+          baseIssues.push(motivoPendiente)
         }
 
-        const isValid = estadoRow === 'Resuelto'
+        const isValid = baseEstadoRow === 'Resuelto'
 
         let tipoIntervencion = normalizarTipoIntervencion({
           esFalla,
@@ -2205,6 +2373,7 @@ function App() {
 
         analyzedRows.push({
           rowNumber: i + 1,
+          isHighlightedYellow,
           rawFecha,
           parsedDate,
           tecnico: rawTecnico,
@@ -2218,114 +2387,24 @@ function App() {
           tipo_falla: tipoFalla,
           falla_motivo: fallaMotivo,
           estado_final: estadoFinal,
-          estadoRow,
+          batchHash,
+          isDuplicateInDb,
+          baseEstadoRow,
+          baseIssues,
+          estadoRow: baseEstadoRow,
           motivoPendiente,
           motivoResolucion,
-          issues,
+          issues: baseIssues,
           isValid,
           isMatched,
-          isDuplicate
+          isDuplicate: isDuplicateInDb
         })
-
-        // Agrupación progresiva para revisión del maestro de equipos
-        if (rawMaquina) {
-          const normKey = normalizarNombre(rawMaquina)
-          if (!machinesMap.has(normKey)) {
-            let initialAccion = 'pendiente'
-            let initialEstado = 'Pendiente'
-            let initialPadre = '-'
-            let initialHijo = '-'
-            let initialEquipoId = ''
-
-            if (approvedPreset) {
-              initialAccion = approvedPreset.accion
-              initialEstado = approvedPreset.estado
-              initialPadre = approvedPreset.equipoPadre
-              initialHijo = approvedPreset.equipoHijo
-              const parentInDb = equiposList.find(
-                (e) =>
-                  normalizarNombre(e.codigo) === normalizarNombre(approvedPreset.equipoPadre) ||
-                  normalizarNombre(e.nombre) === normalizarNombre(approvedPreset.equipoPadre)
-              )
-              if (parentInDb) {
-                initialEquipoId = parentInDb.id
-              }
-            } else if (matchedEquipo) {
-              initialAccion = 'existente'
-              initialEstado = 'Asociado a equipo existente'
-              initialPadre = `[${matchedEquipo.codigo}] ${matchedEquipo.nombre}`
-              initialHijo = '-'
-              initialEquipoId = matchedEquipo.id
-            }
-
-            machinesMap.set(normKey, {
-              id: `maq-${i}-${Math.random().toString(36).substr(2, 6)}`,
-              nombreOriginal: rawMaquina,
-              apariciones: 1,
-              areas: rawArea ? [rawArea] : [],
-              primerRegistro: parsedDate || rawFecha,
-              ultimoRegistro: parsedDate || rawFecha,
-              primerRegistroTs: parsedDate ? parsedDate.getTime() : 0,
-              ultimoRegistroTs: parsedDate ? parsedDate.getTime() : 0,
-              accion: initialAccion,
-              estado: initialEstado,
-              equipoPadreAsignado: initialPadre,
-              equipoHijoAsignado: initialHijo,
-              equipoAsignadoId: initialEquipoId,
-              propuestoNombrePadre: approvedPreset ? approvedPreset.equipoPadre : rawMaquina,
-              propuestoNombreHijo: approvedPreset ? approvedPreset.equipoHijo : rawMaquina,
-              exactMatch: matchedEquipo || null,
-              isApprovedPreset: Boolean(approvedPreset)
-            })
-          } else {
-            const entry = machinesMap.get(normKey)
-            entry.apariciones += 1
-            if (rawArea && !entry.areas.includes(rawArea)) {
-              entry.areas.push(rawArea)
-            }
-            if (parsedDate) {
-              const ts = parsedDate.getTime()
-              if (!entry.primerRegistroTs || ts < entry.primerRegistroTs) {
-                entry.primerRegistroTs = ts
-                entry.primerRegistro = parsedDate
-              }
-              if (!entry.ultimoRegistroTs || ts > entry.ultimoRegistroTs) {
-                entry.ultimoRegistroTs = ts
-                entry.ultimoRegistro = parsedDate
-              }
-            }
-          }
-        }
       }
 
-      // Conteo oficial de métricas de importación (Sección 15)
-      const resueltosCount = analyzedRows.filter((r) => r.estadoRow === 'Resuelto').length
-      const pendientesCount = analyzedRows.filter((r) => r.estadoRow === 'Pendiente').length
-      const excluidosCount = analyzedRows.filter((r) => r.estadoRow === 'Rutina preventiva / excluida').length
-      const duplicatesCount = analyzedRows.filter((r) => r.estadoRow === 'Duplicado').length
-      const errorsCount = analyzedRows.filter((r) => r.estadoRow === 'Error').length
-
-      // Ordenar: primero los Pendientes de clasificación, luego por mayor cantidad de apariciones
-      const reviewList = Array.from(machinesMap.values()).sort((a, b) => {
-        if (a.estado === 'Pendiente' && b.estado !== 'Pendiente') return -1
-        if (a.estado !== 'Pendiente' && b.estado === 'Pendiente') return 1
-        return b.apariciones - a.apariciones
-      })
-
-      setPendingEquiposReview(reviewList)
-      setImportRows(analyzedRows)
+      setImportAllRows(analyzedRows)
       setImportModalTab('filas')
-      setImportSummary({
-        total: analyzedRows.length,
-        resueltos: resueltosCount,
-        pendientes: pendientesCount,
-        excluidos: excluidosCount,
-        duplicados: duplicatesCount,
-        errores: errorsCount,
-        totalMaquinasUnicas: reviewList.length,
-        pendientesClasificacion: reviewList.filter((m) => m.estado === 'Pendiente').length,
-        aprobadosOAsociados: reviewList.filter((m) => m.estado !== 'Pendiente').length
-      })
+      setImportActiveTab('todos')
+      applyImportYellowFilter(analyzedRows, importOnlyYellow, currentEquiposList)
     } catch (err) {
       setImportError(`Error al procesar el archivo Excel: ${err.message || 'Formato no soportado'}`)
     } finally {
@@ -2559,6 +2638,87 @@ function App() {
       setImportError(`Error durante la importación: ${err.message || 'Error de conexión'}`)
     } finally {
       setImportSubmitting(false)
+    }
+  }
+
+  // Alternar filtro de solo filas destacadas en amarillo en el importador Excel
+  const handleToggleImportOnlyYellow = (nextOnlyYellow) => {
+    setImportOnlyYellow(nextOnlyYellow)
+    if (importAllRows.length > 0) {
+      applyImportYellowFilter(importAllRows, nextOnlyYellow, equiposList)
+      setImportActiveTab('todos')
+    }
+  }
+
+  // Selección masiva y retiro/eliminación de trabajos en Bitácora registrada (solo admin)
+  const handleToggleSelectBitacoraRow = (id) => {
+    setSelectedBitacoraIds((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+    )
+  }
+
+  const handleCloseBitacoraDeleteDialog = () => {
+    if (bitacoraDeleteLoading) return
+    setIsBitacoraDeleteDialogOpen(false)
+  }
+
+  const handleBitacoraDeletePointerDown = (e) => {
+    const dialog = bitacoraDeleteDialogRef.current
+    if (!dialog || bitacoraDeleteLoading) return
+    if (!('closedBy' in HTMLDialogElement.prototype)) {
+      const r = dialog.getBoundingClientRect()
+      bitacoraDeletePressedOutsideRef.current =
+        e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom
+    }
+  }
+
+  const handleBitacoraDeletePointerUp = (e) => {
+    const dialog = bitacoraDeleteDialogRef.current
+    if (!dialog || bitacoraDeleteLoading) return
+    if (!('closedBy' in HTMLDialogElement.prototype)) {
+      const r = dialog.getBoundingClientRect()
+      const outside =
+        e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom
+      if (bitacoraDeletePressedOutsideRef.current && outside) {
+        handleCloseBitacoraDeleteDialog()
+      }
+      bitacoraDeletePressedOutsideRef.current = false
+    }
+  }
+
+  const handleConfirmDeleteSelectedBitacora = async () => {
+    if (!isAdmin || selectedBitacoraIds.length === 0) return
+    const idsToDelete = [...selectedBitacoraIds]
+    setBitacoraDeleteLoading(true)
+    setBitacoraError('')
+
+    try {
+      const { data: rpcData, error: rpcErr } = await supabase.rpc('eliminar_bitacora_masivo', {
+        p_ids: idsToDelete
+      })
+
+      if (rpcErr) {
+        console.warn('RPC eliminar_bitacora_masivo falló, intentando fallback directo:', rpcErr)
+        const { error: delErr } = await supabase
+          .from('bitacora_mantenimiento')
+          .delete()
+          .in('id', idsToDelete)
+
+        if (delErr) throw new Error(delErr.message)
+      } else if (rpcData && !rpcData.ok) {
+        throw new Error(rpcData.error || 'No se pudieron retirar los registros seleccionados.')
+      }
+
+      setSelectedBitacoraIds([])
+      setIsBitacoraDeleteDialogOpen(false)
+      setBitacoraSuccessMessage(
+        `Se retiraron ${idsToDelete.length} trabajo${idsToDelete.length === 1 ? '' : 's'} seleccionado${idsToDelete.length === 1 ? '' : 's'} de la bitácora.`
+      )
+      await fetchBitacora()
+    } catch (err) {
+      setBitacoraError(`Error al sacar trabajos de la bitácora: ${err.message || 'Error de conexión'}`)
+    } finally {
+      setBitacoraDeleteLoading(false)
     }
   }
 
@@ -5556,6 +5716,9 @@ function App() {
                     type="button"
                     className="btn-secondary"
                     onClick={() => {
+                      setImportAllRows([])
+                      setImportYellowMeta(null)
+                      setImportOnlyYellow(true)
                       setImportRows([])
                       setImportSummary(null)
                       setImportFileName('')
@@ -5827,6 +5990,39 @@ function App() {
                     </div>
                   )}
 
+                  {/* Barra sticky de acción masiva en Bitácora registrada (solo admin) */}
+                  {isAdmin && selectedBitacoraIds.length > 0 && (
+                    <div className="validacion-batch-bar" style={{ marginBottom: '1rem' }}>
+                      <div className="batch-info">
+                        <span className="batch-count-badge">{selectedBitacoraIds.length}</span>
+                        <span>
+                          {selectedBitacoraIds.length === 1
+                            ? 'trabajo seleccionado en la bitácora'
+                            : 'trabajos seleccionados en la bitácora'}
+                        </span>
+                      </div>
+                      <div className="batch-actions">
+                        <button
+                          type="button"
+                          className="btn-danger"
+                          disabled={bitacoraDeleteLoading}
+                          onClick={() => setIsBitacoraDeleteDialogOpen(true)}
+                          title="Ignorar y sacar los trabajos seleccionados de la bitácora de mantenimiento"
+                        >
+                          <Icon n="ban" /> Ignorar / sacar de bitácora ({selectedBitacoraIds.length})
+                        </button>
+                        <button
+                          type="button"
+                          className="btn-secondary"
+                          disabled={bitacoraDeleteLoading}
+                          onClick={() => setSelectedBitacoraIds([])}
+                        >
+                          Cancelar selección
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
                   {/* Tabla de Intervenciones */}
                   {!loadingBitacora && filteredBitacora.length > 0 && (
                     <div className="table-card">
@@ -5834,6 +6030,28 @@ function App() {
                         <table className="data-table">
                           <thead>
                             <tr>
+                              {isAdmin && (
+                                <th style={{ width: '40px', textAlign: 'center' }}>
+                                  <input
+                                    type="checkbox"
+                                    aria-label="Seleccionar todos los trabajos visibles de la bitácora"
+                                    title="Seleccionar todos los trabajos visibles"
+                                    checked={
+                                      filteredBitacora.length > 0 &&
+                                      filteredBitacora.every((it) => selectedBitacoraIds.includes(it.id))
+                                    }
+                                    onChange={() => {
+                                      const visibleIds = filteredBitacora.map((it) => it.id)
+                                      const allChecked = visibleIds.every((id) => selectedBitacoraIds.includes(id))
+                                      if (allChecked) {
+                                        setSelectedBitacoraIds((prev) => prev.filter((id) => !visibleIds.includes(id)))
+                                      } else {
+                                        setSelectedBitacoraIds((prev) => Array.from(new Set([...prev, ...visibleIds])))
+                                      }
+                                    }}
+                                  />
+                                </th>
+                              )}
                               <th>Fecha / Hora</th>
                               <th>Técnico</th>
                               <th>Equipo</th>
@@ -5854,9 +6072,20 @@ function App() {
                               if (estadoNorm.includes('temporal')) estadoClase = 'badge-estado-temporal'
                               else if (estadoNorm.includes('pendiente')) estadoClase = 'badge-estado-pendiente'
                               else if (estadoNorm.includes('fuera') || estadoNorm.includes('servicio')) estadoClase = 'badge-estado-fueraservicio'
+                              const isRowSelected = selectedBitacoraIds.includes(item.id)
 
                               return (
-                                <tr key={item.id}>
+                                <tr key={item.id} className={isRowSelected ? 'tr-selected' : ''}>
+                                  {isAdmin && (
+                                    <td className="text-center">
+                                      <input
+                                        type="checkbox"
+                                        aria-label={`Seleccionar trabajo ${item.trabajo_realizado || item.id}`}
+                                        checked={isRowSelected}
+                                        onChange={() => handleToggleSelectBitacoraRow(item.id)}
+                                      />
+                                    </td>
+                                  )}
                                   <td className="font-mono" style={{ whiteSpace: 'nowrap' }}>
                                     {formatDateTime(item.fecha_hora)}
                                   </td>
@@ -6362,6 +6591,45 @@ function App() {
                   </div>
                 </div>
 
+                {/* Filtro semanal: solo trabajos nuevos destacados en amarillo */}
+                <div className="import-yellow-filter-bar">
+                  <label className="import-yellow-toggle">
+                    <input
+                      type="checkbox"
+                      checked={importOnlyYellow}
+                      disabled={importLoading || importSubmitting}
+                      onChange={(e) => handleToggleImportOnlyYellow(e.target.checked)}
+                    />
+                    <span className="import-yellow-swatch" aria-hidden="true" />
+                    <span>
+                      <strong>Solo importar trabajos nuevos destacados en amarillo</strong>
+                      <small style={{ display: 'block', color: 'var(--text-muted)', fontWeight: 400 }}>
+                        Filtra automáticamente las filas resaltadas en amarillo de la semana y omite las filas históricas sin destacar.
+                      </small>
+                    </span>
+                  </label>
+
+                  {importYellowMeta && (
+                    <div className={`import-yellow-status ${importOnlyYellow && importYellowMeta.amarillas === 0 ? 'status-empty' : 'status-active'}`}>
+                      {importOnlyYellow ? (
+                        importYellowMeta.amarillas > 0 ? (
+                          <span>
+                            <strong>{importYellowMeta.amarillas}</strong> fila{importYellowMeta.amarillas === 1 ? '' : 's'} en amarillo detectada{importYellowMeta.amarillas === 1 ? '' : 's'} • <strong>{importYellowMeta.omitidasSinColor}</strong> sin destacar omitidas
+                          </span>
+                        ) : (
+                          <span>
+                            No se detectaron filas destacadas en amarillo ({importYellowMeta.totalPlanilla} filas sin destacar omitidas). Desmarca el filtro solo si deseas importar toda la planilla.
+                          </span>
+                        )
+                      ) : (
+                        <span>
+                          Planilla completa: <strong>{importYellowMeta.totalPlanilla}</strong> filas ({importYellowMeta.amarillas} destacadas en amarillo)
+                        </span>
+                      )}
+                    </div>
+                  )}
+                </div>
+
                 {/* Zona de Selección de Archivo */}
                 <label className="import-dropzone">
                   <input
@@ -6376,7 +6644,7 @@ function App() {
                     {importFileName ? `Archivo cargado: ${importFileName}` : 'Haga clic para seleccionar el archivo Excel (.xlsx)'}
                   </span>
                   <span className="import-dropzone-desc">
-                    Lectura automática de hoja "Síntesis" (Columnas: Fecha, Técnico, Máquina, Área, Comentario).
+                    Lectura automática de hoja "Síntesis" con detección de filas destacadas en amarillo (Fecha, Técnico, Máquina, Área, Comentario).
                   </span>
                 </label>
 
@@ -6806,10 +7074,20 @@ function App() {
 
                                   return (
                                     <tr
-                                      key={row.rowNumber}
-                                      className={isError ? 'row-has-error' : isDuplicado ? 'row-has-warning' : isExcluido ? 'row-has-excluido' : ''}
+                                      key={`${row.rowNumber}-${row.maquina}`}
+                                      className={`${isError ? 'row-has-error' : isDuplicado ? 'row-has-warning' : isExcluido ? 'row-has-excluido' : ''} ${row.isHighlightedYellow ? 'row-highlighted-yellow' : ''}`}
                                     >
-                                      <td className="font-mono">{row.rowNumber}</td>
+                                      <td className="font-mono" style={{ whiteSpace: 'nowrap' }}>
+                                        {row.rowNumber}
+                                        {row.isHighlightedYellow && (
+                                          <span
+                                            className="badge-yellow-week"
+                                            title="Fila destacada en amarillo en Excel (trabajo nuevo de la semana)"
+                                          >
+                                            Nuevo
+                                          </span>
+                                        )}
+                                      </td>
                                       <td className="font-mono" style={{ whiteSpace: 'nowrap' }}>
                                         {row.parsedDate ? formatDateTime(row.parsedDate) : String(row.rawFecha)}
                                       </td>
@@ -6907,7 +7185,13 @@ function App() {
                   <button
                     type="button"
                     className="btn-primary"
-                    disabled={importSubmitting || importLoading || !importRows || importRows.length === 0}
+                    disabled={
+                      importSubmitting ||
+                      importLoading ||
+                      !importRows ||
+                      importRows.length === 0 ||
+                      ((importSummary?.resueltos || 0) + (importSummary?.pendientes || 0) === 0)
+                    }
                     onClick={handleExecuteImport}
                   >
                     {importSubmitting
@@ -6978,6 +7262,98 @@ function App() {
             </div>
           </div>
         )}
+
+        {/* DIALOG NATIVO PARA IGNORAR / SACAR TRABAJOS SELECCIONADOS DE LA BITÁCORA REGISTRADA */}
+        <dialog
+          ref={bitacoraDeleteDialogRef}
+          className="native-modal-dialog val-ignore-modal"
+          aria-labelledby={bitacoraDeleteTitleId}
+          {...({ closedby: bitacoraDeleteLoading ? 'none' : 'any' })}
+          onCancel={(e) => {
+            if (bitacoraDeleteLoading) {
+              e.preventDefault()
+            } else {
+              setIsBitacoraDeleteDialogOpen(false)
+            }
+          }}
+          onClose={() => {
+            if (bitacoraDeleteDialogRef.current) {
+              bitacoraDeleteDialogRef.current.returnValue = ''
+            }
+            if (!bitacoraDeleteLoading) {
+              setIsBitacoraDeleteDialogOpen(false)
+            }
+          }}
+          onPointerDown={handleBitacoraDeletePointerDown}
+          onPointerUp={handleBitacoraDeletePointerUp}
+        >
+          {isBitacoraDeleteDialogOpen && (
+            <div className="native-modal-content">
+              <div className="modal-header">
+                <h1 id={bitacoraDeleteTitleId} className="modal-title">
+                  Sacar {selectedBitacoraIds.length} trabajo{selectedBitacoraIds.length === 1 ? '' : 's'} de la bitácora
+                </h1>
+                <button
+                  type="button"
+                  className="modal-close-btn"
+                  aria-label="Cerrar diálogo"
+                  disabled={bitacoraDeleteLoading}
+                  onClick={handleCloseBitacoraDeleteDialog}
+                >
+                  <Icon n="x" />
+                </button>
+              </div>
+              <div className="modal-body">
+                <p style={{ fontSize: '0.95rem', marginBottom: '1rem' }}>
+                  Se retirarán <strong>{selectedBitacoraIds.length}</strong> registro{selectedBitacoraIds.length === 1 ? '' : 's'} seleccionado{selectedBitacoraIds.length === 1 ? '' : 's'} de la Bitácora de Mantenimiento. Esta acción los sacará de los indicadores e historial de equipos.
+                </p>
+                <div className="val-ignore-text-preview">
+                  <strong>Vista previa de trabajos a retirar:</strong>
+                  <ul className="val-ignore-batch-list">
+                    {bitacoraList
+                      .filter((it) => selectedBitacoraIds.includes(it.id))
+                      .slice(0, 5)
+                      .map((it) => (
+                        <li key={it.id}>
+                          <span className="font-mono" style={{ fontSize: '0.78rem', opacity: 0.85 }}>
+                            [{it.equipo?.nombre || it.area || 'Sin equipo'}]
+                          </span>{' '}
+                          "{(it.trabajo_realizado || '').slice(0, 95)}
+                          {(it.trabajo_realizado || '').length > 95 ? '…' : ''}"
+                        </li>
+                      ))}
+                    {selectedBitacoraIds.length > 5 && (
+                      <li style={{ fontStyle: 'italic', color: 'var(--text-muted)' }}>
+                        ... y {selectedBitacoraIds.length - 5} trabajo(s) más.
+                      </li>
+                    )}
+                  </ul>
+                </div>
+              </div>
+              <div className="modal-footer" style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem', padding: '1rem 1.5rem' }}>
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  autoFocus
+                  disabled={bitacoraDeleteLoading}
+                  onClick={handleCloseBitacoraDeleteDialog}
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="button"
+                  className="btn-danger"
+                  disabled={bitacoraDeleteLoading}
+                  onClick={handleConfirmDeleteSelectedBitacora}
+                >
+                  {bitacoraDeleteLoading
+                    ? 'Retirando...'
+                    : `Sacar ${selectedBitacoraIds.length} trabajo${selectedBitacoraIds.length === 1 ? '' : 's'}`}
+                </button>
+              </div>
+            </div>
+          )}
+        </dialog>
           </>
         )}
       </main>

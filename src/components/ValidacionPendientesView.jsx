@@ -1,6 +1,6 @@
 import Icon from './Icon'
 import Select from './Select'
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useRef, useEffect, useId } from 'react'
 import { supabase } from '../lib/supabase'
 import { TECNICOS_BASE } from '../config/tecnicos'
 import { isTecnicoOficial } from '../lib/tecnicos'
@@ -54,11 +54,33 @@ export default function ValidacionPendientesView({
   const [isBatchConfirmOpen, setIsBatchConfirmOpen] = useState(false)
   const [batchLoading, setBatchLoading] = useState(false)
 
-  // Modal para ignorar registro
-  const [ignoreModalItem, setIgnoreModalItem] = useState(null)
-  const [ignoreReason, setIgnoreReason] = useState('Rutina operativa')
+  // Modal nativo <dialog> para ignorar uno o varios registros
+  const [ignoreModalItems, setIgnoreModalItems] = useState([])
+  const [ignoreReason, setIgnoreReason] = useState('Trabajo anterior / no corresponde a la semana')
   const [ignoreCustomReason, setIgnoreCustomReason] = useState('')
   const [ignoreLoading, setIgnoreLoading] = useState(false)
+  const ignoreDialogRef = useRef(null)
+  const ignoreTitleId = useId()
+  const ignorePressedOutsideRef = useRef(false)
+
+  // Sincronizar apertura/cierre de <dialog> nativo sin usar open attribute
+  useEffect(() => {
+    const dialog = ignoreDialogRef.current
+    if (!dialog) return
+    if (ignoreModalItems.length > 0) {
+      if (!dialog.open) {
+        dialog.showModal()
+      }
+    } else if (dialog.open) {
+      dialog.returnValue = ''
+      dialog.close()
+    }
+  }, [ignoreModalItems])
+
+  // Limpiar selección masiva al cambiar de pestaña de estado
+  useEffect(() => {
+    setSelectedRowIds([])
+  }, [filterEstado])
 
   // Mapa de equipos para acceso O(1)
   const equiposMap = useMemo(() => {
@@ -201,16 +223,20 @@ export default function ValidacionPendientesView({
     )
   }
 
-  // Selección masiva: toggle all
-  const handleToggleSelectAll = () => {
-    const pendingIds = filteredList
-      .filter((item) => (item.estado || 'Pendiente') === 'Pendiente')
-      .map((item) => item.id)
+  // Selección masiva: toggle all (visibles pendientes)
+  const visiblePendingIds = useMemo(
+    () => filteredList.filter((item) => (item.estado || 'Pendiente') === 'Pendiente').map((item) => item.id),
+    [filteredList]
+  )
 
-    if (selectedRowIds.length === pendingIds.length) {
-      setSelectedRowIds([])
+  const allVisiblePendingSelected =
+    visiblePendingIds.length > 0 && visiblePendingIds.every((id) => selectedRowIds.includes(id))
+
+  const handleToggleSelectAll = () => {
+    if (allVisiblePendingSelected) {
+      setSelectedRowIds((prev) => prev.filter((id) => !visiblePendingIds.includes(id)))
     } else {
-      setSelectedRowIds(pendingIds)
+      setSelectedRowIds((prev) => Array.from(new Set([...prev, ...visiblePendingIds])))
     }
   }
 
@@ -344,52 +370,120 @@ export default function ValidacionPendientesView({
   }
 
   // =========================================================================
-  // 2. IGNORAR REGISTRO (Para rutinas operativas u otros no mantenimientos)
+  // 2. IGNORAR REGISTROS (Individual o Selección Masiva)
   // =========================================================================
   const handleOpenIgnoreModal = (item) => {
-    setIgnoreModalItem(item)
+    setIgnoreModalItems([item])
     setIgnoreReason('Rutina operativa')
     setIgnoreCustomReason('')
   }
 
+  const handleOpenBatchIgnoreModal = () => {
+    const selectedItems = pendientesList.filter((p) => selectedRowIds.includes(p.id))
+    if (selectedItems.length === 0) return
+    setIgnoreModalItems(selectedItems)
+    setIgnoreReason('Trabajo anterior / no corresponde a la semana')
+    setIgnoreCustomReason('')
+  }
+
+  const handleCloseIgnoreModal = () => {
+    if (ignoreLoading) return
+    setIgnoreModalItems([])
+  }
+
+  const isPointerOutsideDialog = (e, dialog) => {
+    const r = dialog.getBoundingClientRect()
+    return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom
+  }
+
+  const handleIgnoreDialogPointerDown = (e) => {
+    const dialog = ignoreDialogRef.current
+    if (!dialog || ignoreLoading) return
+    if (!('closedBy' in HTMLDialogElement.prototype)) {
+      ignorePressedOutsideRef.current = isPointerOutsideDialog(e, dialog)
+    }
+  }
+
+  const handleIgnoreDialogPointerUp = (e) => {
+    const dialog = ignoreDialogRef.current
+    if (!dialog || ignoreLoading) return
+    if (!('closedBy' in HTMLDialogElement.prototype)) {
+      if (ignorePressedOutsideRef.current && isPointerOutsideDialog(e, dialog)) {
+        handleCloseIgnoreModal()
+      }
+      ignorePressedOutsideRef.current = false
+    }
+  }
+
   const handleConfirmIgnore = async () => {
-    if (!ignoreModalItem) return
+    if (!ignoreModalItems || ignoreModalItems.length === 0) return
     const finalReason = ignoreReason === 'Otro' ? (ignoreCustomReason.trim() || 'Otro') : ignoreReason
+    const targetIds = ignoreModalItems.map((it) => it.id)
 
     setIgnoreLoading(true)
     try {
       const userId = session?.user?.id || null
 
-      const { data: rpcData, error: rpcErr } = await supabase.rpc('ignorar_importacion_pendiente', {
-        p_id: ignoreModalItem.id,
-        p_motivo: finalReason,
-        p_user_id: userId
-      })
+      if (targetIds.length === 1) {
+        const singleId = targetIds[0]
+        const { data: rpcData, error: rpcErr } = await supabase.rpc('ignorar_importacion_pendiente', {
+          p_id: singleId,
+          p_motivo: finalReason,
+          p_user_id: userId
+        })
 
-      if (rpcErr) {
-        console.warn('RPC ignorar_importacion_pendiente falló, intentando fallback directo:', rpcErr)
-        const { error: updateErr } = await supabase
-          .from('bitacora_importacion_pendiente')
-          .update({
-            estado: 'Ignorado',
-            motivo_pendiente: `Ignorado: ${finalReason}`,
-            motivo_ignorado: finalReason,
-            resolved_at: new Date().toISOString(),
-            resolved_by: userId
-          })
-          .eq('id', ignoreModalItem.id)
+        if (rpcErr) {
+          console.warn('RPC ignorar_importacion_pendiente falló, intentando fallback directo:', rpcErr)
+          const { error: updateErr } = await supabase
+            .from('bitacora_importacion_pendiente')
+            .update({
+              estado: 'Ignorado',
+              motivo_pendiente: `Ignorado: ${finalReason}`,
+              motivo_ignorado: finalReason,
+              resolved_at: new Date().toISOString(),
+              resolved_by: userId
+            })
+            .eq('id', singleId)
 
-        if (updateErr) throw new Error(updateErr.message)
-      } else if (rpcData && !rpcData.ok) {
-        throw new Error(rpcData.error || 'No se pudo ignorar el registro.')
+          if (updateErr) throw new Error(updateErr.message)
+        } else if (rpcData && !rpcData.ok) {
+          throw new Error(rpcData.error || 'No se pudo ignorar el registro.')
+        }
+
+        onSuccessMessage(`Registro marcado como Ignorado (${finalReason}). No se incluyó en Bitácora.`)
+      } else {
+        const { data: rpcData, error: rpcErr } = await supabase.rpc('ignorar_importaciones_pendientes_masivo', {
+          p_ids: targetIds,
+          p_motivo: finalReason,
+          p_user_id: userId
+        })
+
+        if (rpcErr) {
+          console.warn('RPC ignorar_importaciones_pendientes_masivo falló, intentando fallback directo:', rpcErr)
+          const { error: updateErr } = await supabase
+            .from('bitacora_importacion_pendiente')
+            .update({
+              estado: 'Ignorado',
+              motivo_pendiente: `Ignorado: ${finalReason}`,
+              motivo_ignorado: finalReason,
+              resolved_at: new Date().toISOString(),
+              resolved_by: userId
+            })
+            .in('id', targetIds)
+
+          if (updateErr) throw new Error(updateErr.message)
+        } else if (rpcData && !rpcData.ok) {
+          throw new Error(rpcData.error || 'No se pudieron ignorar los registros seleccionados.')
+        }
+
+        onSuccessMessage(`Se ignoraron ${targetIds.length} registros seleccionados (${finalReason}). Fueron retirados de pendientes de bitácora.`)
       }
 
-      onSuccessMessage(`Registro marcado como Ignorado (${finalReason}). No se incluyó en Bitácora.`)
-      setIgnoreModalItem(null)
-      setSelectedRowIds((prev) => prev.filter((id) => id !== ignoreModalItem.id))
+      setIgnoreModalItems([])
+      setSelectedRowIds((prev) => prev.filter((id) => !targetIds.includes(id)))
       await onRefresh()
     } catch (err) {
-      onErrorMessage(`Error al ignorar registro: ${err.message}`)
+      onErrorMessage(`Error al ignorar registro(s): ${err.message}`)
     } finally {
       setIgnoreLoading(false)
     }
@@ -602,7 +696,11 @@ export default function ValidacionPendientesView({
         <div className="validacion-batch-bar">
           <div className="batch-info">
             <span className="batch-count-badge">{selectedRowIds.length}</span>
-            <span>registros seleccionados para validación grupal</span>
+            <span>
+              {selectedRowIds.length === 1
+                ? 'registro seleccionado'
+                : 'registros seleccionados'}
+            </span>
           </div>
           <div className="batch-actions">
             <label className="batch-label">Asignar activo:</label>
@@ -622,14 +720,24 @@ export default function ValidacionPendientesView({
             <button
               type="button"
               className="btn-primary"
-              disabled={!batchTargetEquipoId || batchLoading}
+              disabled={!batchTargetEquipoId || batchLoading || ignoreLoading}
               onClick={() => setIsBatchConfirmOpen(true)}
             >
               Validar seleccionados
             </button>
             <button
               type="button"
+              className="btn-danger"
+              disabled={batchLoading || ignoreLoading}
+              onClick={handleOpenBatchIgnoreModal}
+              title="Ignorar todos los registros seleccionados para sacarlos de la bitácora"
+            >
+              <Icon n="ban" /> Ignorar seleccionados ({selectedRowIds.length})
+            </button>
+            <button
+              type="button"
               className="btn-secondary"
+              disabled={batchLoading || ignoreLoading}
               onClick={() => setSelectedRowIds([])}
             >
               Cancelar selección
@@ -648,12 +756,10 @@ export default function ValidacionPendientesView({
                   <th style={{ width: '40px', textAlign: 'center' }}>
                     <input
                       type="checkbox"
-                      checked={
-                        selectedRowIds.length > 0 &&
-                        selectedRowIds.length === filteredList.filter((x) => (x.estado || 'Pendiente') === 'Pendiente').length
-                      }
+                      checked={allVisiblePendingSelected}
                       onChange={handleToggleSelectAll}
                       title="Seleccionar todos los registros pendientes visibles"
+                      aria-label="Seleccionar todos los registros pendientes visibles"
                     />
                   </th>
                 )}
@@ -949,36 +1055,100 @@ export default function ValidacionPendientesView({
         </div>
       )}
 
-      {/* 5. MODAL PARA IGNORAR REGISTRO */}
-      {ignoreModalItem && (
-        <div className="modal-overlay" onClick={() => !ignoreLoading && setIgnoreModalItem(null)}>
-          <div className="modal-container val-ignore-modal" onClick={(e) => e.stopPropagation()}>
+      {/* 5. DIALOG NATIVO PARA IGNORAR UNO O MÚLTIPLES REGISTROS */}
+      <dialog
+        ref={ignoreDialogRef}
+        className="native-modal-dialog val-ignore-modal"
+        aria-labelledby={ignoreTitleId}
+        {...({ closedby: ignoreLoading ? 'none' : 'any' })}
+        onCancel={(e) => {
+          if (ignoreLoading) {
+            e.preventDefault()
+          } else {
+            setIgnoreModalItems([])
+          }
+        }}
+        onClose={() => {
+          if (ignoreDialogRef.current) {
+            ignoreDialogRef.current.returnValue = ''
+          }
+          if (!ignoreLoading) {
+            setIgnoreModalItems([])
+          }
+        }}
+        onPointerDown={handleIgnoreDialogPointerDown}
+        onPointerUp={handleIgnoreDialogPointerUp}
+      >
+        {ignoreModalItems.length > 0 && (
+          <div className="native-modal-content">
             <div className="modal-header">
-              <h2 className="modal-title">Ignorar registro de bitácora</h2>
+              <h1 id={ignoreTitleId} className="modal-title">
+                {ignoreModalItems.length === 1
+                  ? 'Ignorar registro de bitácora'
+                  : `Ignorar ${ignoreModalItems.length} registros seleccionados`}
+              </h1>
               <button
                 type="button"
                 className="modal-close-btn"
-                onClick={() => !ignoreLoading && setIgnoreModalItem(null)}
+                aria-label="Cerrar diálogo"
+                disabled={ignoreLoading}
+                onClick={handleCloseIgnoreModal}
               >
                 <Icon n="x" />
               </button>
             </div>
             <div className="modal-body">
               <p style={{ fontSize: '0.95rem', marginBottom: '1rem' }}>
-                Al ignorar este registro, <strong>NO</strong> se creará ninguna intervención en la Bitácora de Mantenimiento y no afectará el historial de ningún activo.
+                {ignoreModalItems.length === 1 ? (
+                  <>
+                    Al ignorar este registro, <strong>NO</strong> se creará ninguna intervención en la Bitácora de Mantenimiento y saldrá de los pendientes.
+                  </>
+                ) : (
+                  <>
+                    Al ignorar estos <strong>{ignoreModalItems.length} registros</strong>, <strong>NO</strong> se incorporarán a la Bitácora de Mantenimiento y serán retirados de la lista de pendientes.
+                  </>
+                )}
               </p>
+
               <div className="val-ignore-text-preview">
-                <strong>Descripción original:</strong>
-                <p>"{ignoreModalItem.trabajo_realizado || ignoreModalItem.comentario}"</p>
+                <strong>
+                  {ignoreModalItems.length === 1 ? 'Descripción original:' : 'Vista previa de registros seleccionados:'}
+                </strong>
+                {ignoreModalItems.length === 1 ? (
+                  <p>"{ignoreModalItems[0].trabajo_realizado || ignoreModalItems[0].comentario}"</p>
+                ) : (
+                  <ul className="val-ignore-batch-list">
+                    {ignoreModalItems.slice(0, 5).map((it) => (
+                      <li key={it.id}>
+                        <span className="font-mono" style={{ fontSize: '0.78rem', opacity: 0.8 }}>
+                          [{it.nombre_equipo_origen || it.maquina || 'Sin equipo'}]
+                        </span>{' '}
+                        "{(it.trabajo_realizado || it.comentario || '').slice(0, 95)}
+                        {(it.trabajo_realizado || it.comentario || '').length > 95 ? '…' : ''}"
+                      </li>
+                    ))}
+                    {ignoreModalItems.length > 5 && (
+                      <li style={{ fontStyle: 'italic', color: 'var(--text-muted)' }}>
+                        ... y {ignoreModalItems.length - 5} registro(s) más.
+                      </li>
+                    )}
+                  </ul>
+                )}
               </div>
 
               <div className="form-group" style={{ marginTop: '1rem' }}>
-                <label className="form-label">Motivo para ignorar:</label>
+                <label className="form-label" htmlFor={`${ignoreTitleId}-reason`}>
+                  Motivo para ignorar:
+                </label>
                 <Select
+                  id={`${ignoreTitleId}-reason`}
                   className="form-select"
                   value={ignoreReason}
                   onChange={(e) => setIgnoreReason(e.target.value)}
                 >
+                  <option value="Trabajo anterior / no corresponde a la semana">
+                    Trabajo anterior / no corresponde a la semana
+                  </option>
                   <option value="Rutina operativa">Rutina operativa (ej: despiche diario sin averías)</option>
                   <option value="No corresponde a mantenimiento">No corresponde a mantenimiento</option>
                   <option value="Duplicado">Duplicado</option>
@@ -988,8 +1158,11 @@ export default function ValidacionPendientesView({
 
               {ignoreReason === 'Otro' && (
                 <div className="form-group" style={{ marginTop: '0.5rem' }}>
-                  <label className="form-label">Especifique motivo:</label>
+                  <label className="form-label" htmlFor={`${ignoreTitleId}-custom`}>
+                    Especifique motivo:
+                  </label>
                   <input
+                    id={`${ignoreTitleId}-custom`}
                     type="text"
                     className="form-input"
                     placeholder="Detalle el motivo..."
@@ -1003,8 +1176,9 @@ export default function ValidacionPendientesView({
               <button
                 type="button"
                 className="btn-secondary"
+                autoFocus
                 disabled={ignoreLoading}
-                onClick={() => setIgnoreModalItem(null)}
+                onClick={handleCloseIgnoreModal}
               >
                 Cancelar
               </button>
@@ -1014,12 +1188,16 @@ export default function ValidacionPendientesView({
                 disabled={ignoreLoading}
                 onClick={handleConfirmIgnore}
               >
-                {ignoreLoading ? 'Guardando...' : 'Ignorar registro'}
+                {ignoreLoading
+                  ? 'Guardando...'
+                  : ignoreModalItems.length === 1
+                    ? 'Ignorar registro'
+                    : `Ignorar ${ignoreModalItems.length} registros`}
               </button>
             </div>
           </div>
-        </div>
-      )}
+        )}
+      </dialog>
     </div>
   )
 }

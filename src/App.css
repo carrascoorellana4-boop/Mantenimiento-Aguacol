@@ -6902,3 +6902,161 @@
   transform: translateY(-1px);
 }
 
+/* ============================================================================
+   DIALOG NATIVO (<dialog>) + IGNORAR MASIVO + FILTRO AMARILLO SEMANAL EXCEL
+   ============================================================================ */
+dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background: rgba(7, 15, 27, 0.72);
+  backdrop-filter: blur(4px);
+}
+
+dialog.native-modal-dialog {
+  padding: 0;
+  border: 1px solid var(--line, #2a435a);
+  border-radius: 14px;
+  background: var(--surface, #0f253a);
+  color: var(--text-primary, #f1f5f9);
+  width: min(560px, calc(100vw - 2rem));
+  max-height: calc(100dvh - 2rem);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
+  overflow: hidden;
+}
+
+dialog.native-modal-dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.native-modal-content {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100dvh - 2rem);
+  overflow-y: auto;
+}
+
+.btn-danger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  background-color: #dc2626;
+  color: #ffffff;
+  border: 1px solid #ef4444;
+  border-radius: 8px;
+  padding: 0.5rem 0.95rem;
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.15s ease, transform 0.15s ease;
+}
+
+.btn-danger:hover:not(:disabled) {
+  background-color: #b91c1c;
+  transform: translateY(-1px);
+}
+
+.btn-danger:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.tr-selected {
+  background-color: rgba(14, 165, 233, 0.14) !important;
+}
+
+.val-ignore-batch-list {
+  margin: 0.5rem 0 0;
+  padding-left: 1.1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  font-size: 0.84rem;
+  line-height: 1.4;
+}
+
+/* Filtro semanal de trabajos nuevos destacados en amarillo (Importador Bitácora) */
+.import-yellow-filter-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  padding: 0.9rem 1.1rem;
+  margin-bottom: 1rem;
+  border-radius: 10px;
+  background: rgba(250, 204, 21, 0.08);
+  border: 1px solid rgba(250, 204, 21, 0.35);
+}
+
+.import-yellow-toggle {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65rem;
+  cursor: pointer;
+  font-size: 0.9rem;
+  color: var(--text-primary, #f8fafc);
+  user-select: none;
+}
+
+.import-yellow-toggle input[type="checkbox"] {
+  margin-top: 0.2rem;
+  width: 17px;
+  height: 17px;
+  accent-color: #eab308;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.import-yellow-swatch {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  margin-top: 0.22rem;
+  border-radius: 3px;
+  background: #facc15;
+  border: 1px solid #ca8a04;
+  flex-shrink: 0;
+}
+
+.import-yellow-status {
+  font-size: 0.82rem;
+  padding: 0.45rem 0.75rem;
+  border-radius: 6px;
+  line-height: 1.4;
+}
+
+.import-yellow-status.status-active {
+  background: rgba(250, 204, 21, 0.14);
+  color: #fde047;
+  border: 1px solid rgba(250, 204, 21, 0.3);
+}
+
+.import-yellow-status.status-empty {
+  background: rgba(245, 158, 11, 0.16);
+  color: #fcd34d;
+  border: 1px solid rgba(245, 158, 11, 0.4);
+}
+
+.row-highlighted-yellow td:first-child {
+  border-left: 3px solid #facc15;
+}
+
+.badge-yellow-week {
+  display: inline-block;
+  margin-left: 0.4rem;
+  padding: 0.1rem 0.4rem;
+  border-radius: 4px;
+  background: rgba(250, 204, 21, 0.2);
+  border: 1px solid rgba(250, 204, 21, 0.55);
+  color: #fde047;
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  vertical-align: middle;
+}
+
+
