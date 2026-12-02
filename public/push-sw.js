@@ -1,3 +1,7 @@
+// Cada versión nueva toma el control al instante; sin esto el teléfono sigue con el service worker viejo hasta cerrar todas las pestañas.
+self.addEventListener('install', () => self.skipWaiting())
+self.addEventListener('activate', (event) => event.waitUntil(clients.claim()))
+
 self.addEventListener('push', (event) => {
   let data = {}
   try { data = event.data ? event.data.json() : {} } catch { /* payload inválido */ }
