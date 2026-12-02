@@ -1,4 +1,5 @@
 import Icon from './Icon'
+import Select from './Select'
 import { useState, useEffect, useMemo, useRef } from 'react'
 import { TECNICOS_BASE } from '../config/tecnicos'
 import { parseTecnicos } from '../lib/tecnicos'
@@ -1414,7 +1415,7 @@ export default function OrdenesTrabajoView({
           <Icon n={filtrosAbiertos ? 'x' : 'down'} size="1em" />
         </button>
 
-        <select
+        <Select
           className="ot-filter-select-item"
           value={filterArea}
           onChange={(e) => {
@@ -1433,9 +1434,9 @@ export default function OrdenesTrabajoView({
               </option>
             )
           })}
-        </select>
+        </Select>
 
-        <select
+        <Select
           className="ot-filter-select-item"
           value={filterEquipoId}
           onChange={(e) => setFilterEquipoId(e.target.value)}
@@ -1447,9 +1448,9 @@ export default function OrdenesTrabajoView({
               {eq.nombre}
             </option>
           ))}
-        </select>
+        </Select>
 
-        <select
+        <Select
           className="ot-filter-select-item"
           value={filterTecnico}
           onChange={(e) => setFilterTecnico(e.target.value)}
@@ -1461,9 +1462,9 @@ export default function OrdenesTrabajoView({
               {tec}
             </option>
           ))}
-        </select>
+        </Select>
 
-        <select
+        <Select
           className="ot-filter-select-item"
           value={filterOrigen}
           onChange={(e) => setFilterOrigen(e.target.value)}
@@ -1475,7 +1476,7 @@ export default function OrdenesTrabajoView({
               {orig}
             </option>
           ))}
-        </select>
+        </Select>
 
         <button
           type="button"
@@ -1732,7 +1733,7 @@ export default function OrdenesTrabajoView({
                         >
                           Estado
                         </label>
-                        <select
+                        <Select
                           id="ficha-estado-select"
                           data-testid="ficha-estado-select"
                           className={`form-select ot-ficha-status-select select-${selectedOt.estado
@@ -1774,7 +1775,7 @@ export default function OrdenesTrabajoView({
                               {st}
                             </option>
                           ))}
-                        </select>
+                        </Select>
                       </div>
 
                       <div className="ot-ficha-quick-actions">
@@ -1921,7 +1922,7 @@ export default function OrdenesTrabajoView({
                             )}
                           </label>
                           {isUserAdmin ? (
-                            <select
+                            <Select
                               id="ficha-equipo-select"
                               data-testid="ficha-equipo-select"
                               className="form-select"
@@ -1943,7 +1944,7 @@ export default function OrdenesTrabajoView({
                                   ))}
                                 </optgroup>
                               ))}
-                            </select>
+                            </Select>
                           ) : (
                             <input
                               type="text"
@@ -1958,7 +1959,7 @@ export default function OrdenesTrabajoView({
                           <label className="form-label" htmlFor="ficha-prioridad">
                             Prioridad
                           </label>
-                          <select
+                          <Select
                             id="ficha-prioridad"
                             className="form-select"
                             value={fichaPrioridad}
@@ -1969,7 +1970,7 @@ export default function OrdenesTrabajoView({
                                 {p}
                               </option>
                             ))}
-                          </select>
+                          </Select>
                         </div>
 
                         <div className="form-group full-width">
@@ -2805,7 +2806,7 @@ export default function OrdenesTrabajoView({
                     <label className="form-label" htmlFor="nueva-ot-equipo">
                       Equipo
                     </label>
-                    <select
+                    <Select
                       id="nueva-ot-equipo"
                       data-testid="nueva-ot-equipo"
                       className="form-select"
@@ -2826,7 +2827,7 @@ export default function OrdenesTrabajoView({
                           {eq.nombre} {eq.area ? `(${eq.area})` : ''}
                         </option>
                       ))}
-                    </select>
+                    </Select>
                   </div>
 
                   <div className="form-group">
@@ -2850,7 +2851,7 @@ export default function OrdenesTrabajoView({
                     <label className="form-label" htmlFor="nueva-ot-origen">
                       Origen del reporte
                     </label>
-                    <select
+                    <Select
                       id="nueva-ot-origen"
                       data-testid="nueva-ot-origen"
                       className="form-select"
@@ -2864,14 +2865,14 @@ export default function OrdenesTrabajoView({
                           {orig}
                         </option>
                       ))}
-                    </select>
+                    </Select>
                   </div>
 
                   <div className="form-group">
                     <label className="form-label" htmlFor="nueva-ot-prioridad">
                       Prioridad
                     </label>
-                    <select
+                    <Select
                       id="nueva-ot-prioridad"
                       className="form-select"
                       value={nuevaOtForm.prioridad}
@@ -2884,7 +2885,7 @@ export default function OrdenesTrabajoView({
                           {p}
                         </option>
                       ))}
-                    </select>
+                    </Select>
                   </div>
 
                   <div className="form-group full-width">

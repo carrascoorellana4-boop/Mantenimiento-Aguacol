@@ -1,4 +1,5 @@
 import Icon from './Icon'
+import Select from './Select'
 import { useState, useMemo } from 'react'
 import { supabase } from '../lib/supabase'
 import { TECNICOS_BASE } from '../config/tecnicos'
@@ -548,7 +549,7 @@ export default function ValidacionPendientesView({
 
           <div className="val-filter-group">
             <label className="val-filter-label">Técnico</label>
-            <select
+            <Select
               className="val-select-input"
               value={filterTecnico}
               onChange={(e) => setFilterTecnico(e.target.value)}
@@ -559,13 +560,13 @@ export default function ValidacionPendientesView({
                   {t}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
 
           {batchesDisponibles.length > 1 && (
             <div className="val-filter-group">
               <label className="val-filter-label">Lote de importación</label>
-              <select
+              <Select
                 className="val-select-input"
                 value={filterBatch}
                 onChange={(e) => setFilterBatch(e.target.value)}
@@ -576,7 +577,7 @@ export default function ValidacionPendientesView({
                     Lote {idx + 1} ({b.substring(0, 8)}...)
                   </option>
                 ))}
-              </select>
+              </Select>
             </div>
           )}
 
@@ -605,7 +606,7 @@ export default function ValidacionPendientesView({
           </div>
           <div className="batch-actions">
             <label className="batch-label">Asignar activo:</label>
-            <select
+            <Select
               className="batch-select"
               value={batchTargetEquipoId}
               onChange={(e) => setBatchTargetEquipoId(e.target.value)}
@@ -616,7 +617,7 @@ export default function ValidacionPendientesView({
                   {eq.nombre} [{eq.codigo}]
                 </option>
               ))}
-            </select>
+            </Select>
 
             <button
               type="button"
@@ -724,7 +725,7 @@ export default function ValidacionPendientesView({
                           <strong>{item.tecnico || '—'}</strong>
                         ) : (
                           <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', minWidth: '150px' }}>
-                            <select
+                            <Select
                               className="form-select"
                               style={{
                                 fontSize: '0.8rem',
@@ -741,7 +742,7 @@ export default function ValidacionPendientesView({
                                   {t.nombre}
                                 </option>
                               ))}
-                            </select>
+                            </Select>
                             {(!isTecnicoOficial(selectedTecnicosMap[item.id] !== undefined ? selectedTecnicosMap[item.id] : item.tecnico) && item.tecnico) && (
                               <span style={{ fontSize: '0.72rem', color: '#f59e0b' }} title={`Técnico detectado fuera de listado: ${item.tecnico}`}>
                                 <Icon n="warn" size="1em" /> Origen: <em>{item.tecnico}</em>
@@ -811,7 +812,7 @@ export default function ValidacionPendientesView({
                           </span>
                         ) : (
                           <div className="val-selector-wrapper">
-                            <select
+                            <Select
                               className="val-equipo-select"
                               value={currentSelectedEqId}
                               onChange={(e) => handleSelectEquipoForRow(item.id, e.target.value)}
@@ -822,7 +823,7 @@ export default function ValidacionPendientesView({
                                   {eq.nombre} [{eq.codigo}]
                                 </option>
                               ))}
-                            </select>
+                            </Select>
 
                             {/* Checkbox para aprender alias */}
                             {nombreEncontrado && nombreEncontrado !== 'No identificado' && (
@@ -908,7 +909,7 @@ export default function ValidacionPendientesView({
                 <label className="form-label" style={{ fontSize: '0.85rem' }}>
                   Técnico oficial para el lote (opcional si ya tienen técnico oficial):
                 </label>
-                <select
+                <Select
                   className="form-select"
                   value={batchTargetTecnico}
                   onChange={(e) => setBatchTargetTecnico(e.target.value)}
@@ -919,7 +920,7 @@ export default function ValidacionPendientesView({
                       {t.nombre}
                     </option>
                   ))}
-                </select>
+                </Select>
               </div>
 
               <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)', marginTop: '0.75rem' }}>
@@ -973,7 +974,7 @@ export default function ValidacionPendientesView({
 
               <div className="form-group" style={{ marginTop: '1rem' }}>
                 <label className="form-label">Motivo para ignorar:</label>
-                <select
+                <Select
                   className="form-select"
                   value={ignoreReason}
                   onChange={(e) => setIgnoreReason(e.target.value)}
@@ -982,7 +983,7 @@ export default function ValidacionPendientesView({
                   <option value="No corresponde a mantenimiento">No corresponde a mantenimiento</option>
                   <option value="Duplicado">Duplicado</option>
                   <option value="Otro">Otro motivo</option>
-                </select>
+                </Select>
               </div>
 
               {ignoreReason === 'Otro' && (

@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react'
+import Select from './components/Select'
 import { supabase } from './lib/supabase'
 import { CLASIFICACIONES_APROBADAS_REGISTRO } from './config/maestroJerarquia'
 import { buildActivosTree, findActivoInTree, ESTADOS_ACTIVO, PLANTA_NOMBRE, JERARQUIA_APROBADA } from './config/activosTree'
@@ -5283,7 +5284,7 @@ function App() {
                           <label className="form-label" htmlFor="categoria">
                             Categoría <span className="required-mark">*</span>
                           </label>
-                          <select
+                          <Select
                             id="categoria"
                             className={`form-select ${errors.categoria ? 'input-error' : ''}`}
                             value={formData.categoria}
@@ -5297,7 +5298,7 @@ function App() {
                             <option value="Filtros">Filtros</option>
                             <option value="Lubricantes">Lubricantes</option>
                             <option value="Instrumentación">Instrumentación</option>
-                          </select>
+                          </Select>
                           {errors.categoria && <span className="error-message">{errors.categoria}</span>}
                         </div>
 
@@ -5335,7 +5336,7 @@ function App() {
                           <label className="form-label" htmlFor="unidad_medida">
                             Unidad de medida <span className="required-mark">*</span>
                           </label>
-                          <select
+                          <Select
                             id="unidad_medida"
                             className={`form-select ${errors.unidad_medida ? 'input-error' : ''}`}
                             value={formData.unidad_medida}
@@ -5347,7 +5348,7 @@ function App() {
                             <option value="LTR">LTR</option>
                             <option value="KG">KG</option>
                             <option value="JGO">JGO</option>
-                          </select>
+                          </Select>
                           {errors.unidad_medida && <span className="error-message">{errors.unidad_medida}</span>}
                         </div>
                       </div>
@@ -5379,7 +5380,7 @@ function App() {
                           <label className="form-label" htmlFor="moneda_compra">
                             Moneda de compra {formData.precio_compra !== '' && <span className="required-mark">*</span>}
                           </label>
-                          <select
+                          <Select
                             id="moneda_compra"
                             className={`form-select ${errors.moneda_compra ? 'input-error' : ''}`}
                             value={formData.moneda_compra}
@@ -5389,7 +5390,7 @@ function App() {
                             <option value="CLP">CLP</option>
                             <option value="USD">USD</option>
                             <option value="EUR">EUR</option>
-                          </select>
+                          </Select>
                           {errors.moneda_compra && <span className="error-message">{errors.moneda_compra}</span>}
                         </div>
                       </div>
@@ -5452,7 +5453,7 @@ function App() {
                           <label className="form-label" htmlFor="criticidad">
                             Criticidad <span className="required-mark">*</span>
                           </label>
-                          <select
+                          <Select
                             id="criticidad"
                             className={`form-select ${errors.criticidad ? 'input-error' : ''}`}
                             value={formData.criticidad}
@@ -5462,7 +5463,7 @@ function App() {
                             <option value="Alta">Alta</option>
                             <option value="Media">Media</option>
                             <option value="Baja">Baja</option>
-                          </select>
+                          </Select>
                           {errors.criticidad && <span className="error-message">{errors.criticidad}</span>}
                         </div>
 
@@ -5470,7 +5471,7 @@ function App() {
                           <label className="form-label" htmlFor="estado">
                             Estado <span className="required-mark">*</span>
                           </label>
-                          <select
+                          <Select
                             id="estado"
                             className={`form-select ${errors.estado ? 'input-error' : ''}`}
                             value={formData.estado}
@@ -5481,7 +5482,7 @@ function App() {
                             <option value="Inactivo">Inactivo</option>
                             <option value="Obsoleto">Obsoleto</option>
                             <option value="Descontinuado">Descontinuado</option>
-                          </select>
+                          </Select>
                           {errors.estado && <span className="error-message">{errors.estado}</span>}
                         </div>
                       </div>
@@ -5674,7 +5675,7 @@ function App() {
 
                       <div className="filter-item">
                         <label className="filter-label" htmlFor="filter_equipo">Equipo</label>
-                        <select
+                        <Select
                           id="filter_equipo"
                           className="filter-select"
                           value={filterEquipo}
@@ -5686,12 +5687,12 @@ function App() {
                               [{eq.codigo}] {eq.nombre}
                             </option>
                           ))}
-                        </select>
+                        </Select>
                       </div>
 
                       <div className="filter-item">
                         <label className="filter-label" htmlFor="filter_area">Área</label>
-                        <select
+                        <Select
                           id="filter_area"
                           className="filter-select"
                           value={filterArea}
@@ -5703,12 +5704,12 @@ function App() {
                               {ar}
                             </option>
                           ))}
-                        </select>
+                        </Select>
                       </div>
 
                       <div className="filter-item">
                         <label className="filter-label" htmlFor="filter_intervencion">Tipo intervención</label>
-                        <select
+                        <Select
                           id="filter_intervencion"
                           className="filter-select"
                           value={filterTipoIntervencion}
@@ -5721,12 +5722,12 @@ function App() {
                           <option value="Ajuste">Ajuste</option>
                           <option value="Mejora">Mejora</option>
                           <option value="Otro">Otro</option>
-                        </select>
+                        </Select>
                       </div>
 
                       <div className="filter-item">
                         <label className="filter-label" htmlFor="filter_tipo_falla">Tipo de falla</label>
-                        <select
+                        <Select
                           id="filter_tipo_falla"
                           className="filter-select"
                           value={filterTipoFalla}
@@ -5738,12 +5739,12 @@ function App() {
                           <option value="Neumática">Neumática</option>
                           <option value="Hidráulica / Refrigeración">Hidráulica / Refrigeración</option>
                           <option value="Ajuste / Otros">Ajuste / Otros</option>
-                        </select>
+                        </Select>
                       </div>
 
                       <div className="filter-item">
                         <label className="filter-label" htmlFor="filter_es_falla">¿Es falla?</label>
-                        <select
+                        <Select
                           id="filter_es_falla"
                           className="filter-select"
                           value={filterEsFalla}
@@ -5752,7 +5753,7 @@ function App() {
                           <option value="todos">Todos los registros</option>
                           <option value="si">Solo Fallas (es_falla = Sí)</option>
                           <option value="no">Sin Falla (Intervenciones)</option>
-                        </select>
+                        </Select>
                       </div>
 
                       <div className="filter-item">
@@ -6010,7 +6011,7 @@ function App() {
                       <label className="form-label" htmlFor="intervencion_equipo">
                         Equipo <span className="required-mark">*</span>
                       </label>
-                      <select
+                      <Select
                         id="intervencion_equipo"
                         className={`form-select ${intervencionErrors.equipo_id ? 'input-error' : ''}`}
                         value={intervencionForm.equipo_id}
@@ -6025,7 +6026,7 @@ function App() {
                               [{eq.codigo}] {eq.nombre} {eq.area ? `(${eq.area})` : ''} {eq.activo === false ? '(Inactivo)' : ''}
                             </option>
                           ))}
-                      </select>
+                      </Select>
                       {intervencionErrors.equipo_id && (
                         <span className="error-message">{intervencionErrors.equipo_id}</span>
                       )}
@@ -6036,7 +6037,7 @@ function App() {
                       <label className="form-label" htmlFor="intervencion_tecnico_select">
                         Técnico responsable <span className="required-mark">*</span>
                       </label>
-                      <select
+                      <Select
                         id="intervencion_tecnico_select"
                         className={`form-input ${intervencionErrors.tecnico ? 'input-error' : ''}`}
                         value={tecnicoSelectValue}
@@ -6062,7 +6063,7 @@ function App() {
                             {tecnicoSelectValue} (Fuera de catálogo oficial - Reasignar)
                           </option>
                         )}
-                      </select>
+                      </Select>
 
                       {intervencionErrors.tecnico && (
                         <span className="error-message">{intervencionErrors.tecnico}</span>
@@ -6097,7 +6098,7 @@ function App() {
                       <label className="form-label" htmlFor="intervencion_tipo">
                         Tipo de intervención
                       </label>
-                      <select
+                      <Select
                         id="intervencion_tipo"
                         className="form-select"
                         value={intervencionForm.tipo_intervencion}
@@ -6115,7 +6116,7 @@ function App() {
                         <option value="Ajuste">Ajuste</option>
                         <option value="Mejora">Mejora</option>
                         <option value="Otro">Otro</option>
-                      </select>
+                      </Select>
                     </div>
 
                     {/* Estado final */}
@@ -6123,7 +6124,7 @@ function App() {
                       <label className="form-label" htmlFor="intervencion_estado_final">
                         Estado final del equipo
                       </label>
-                      <select
+                      <Select
                         id="intervencion_estado_final"
                         className="form-select"
                         value={intervencionForm.estado_final}
@@ -6139,7 +6140,7 @@ function App() {
                         <option value="Operativo temporal">Operativo temporal</option>
                         <option value="Pendiente">Pendiente</option>
                         <option value="Fuera de servicio">Fuera de servicio</option>
-                      </select>
+                      </Select>
                     </div>
 
                     {/* Casilla Es Falla (Ocupa ambas columnas) */}
@@ -6189,7 +6190,7 @@ function App() {
                       <label className="form-label" htmlFor="intervencion_tipo_falla">
                         Tipo de falla {intervencionForm.es_falla && <span className="required-mark">*</span>}
                       </label>
-                      <select
+                      <Select
                         id="intervencion_tipo_falla"
                         className={`form-select ${intervencionErrors.tipo_falla ? 'input-error' : ''}`}
                         value={intervencionForm.tipo_falla}
@@ -6211,7 +6212,7 @@ function App() {
                         <option value="Neumática">Neumática</option>
                         <option value="Hidráulica / Refrigeración">Hidráulica / Refrigeración</option>
                         <option value="Ajuste / Otros">Ajuste / Otros</option>
-                      </select>
+                      </Select>
                       {intervencionErrors.tipo_falla && (
                         <span className="error-message">{intervencionErrors.tipo_falla}</span>
                       )}
@@ -6589,7 +6590,7 @@ function App() {
                                       {/* Acción / Configuración interactiva */}
                                       <td>
                                         <div className="action-config-box">
-                                          <select
+                                          <Select
                                             className="form-select action-select"
                                             value={item.accion}
                                             onChange={(e) => handleClassificationChange(item.nombreOriginal, 'accion', e.target.value)}
@@ -6598,11 +6599,11 @@ function App() {
                                             <option value="existente">Asignar a equipo existente</option>
                                             <option value="nuevo_padre">Definir como nuevo equipo padre</option>
                                             <option value="nuevo_hijo">Definir como nuevo equipo hijo de padre existente</option>
-                                          </select>
+                                          </Select>
 
                                           {/* Subcontroles según la acción seleccionada */}
                                           {item.accion === 'existente' && (
-                                            <select
+                                            <Select
                                               className="form-select action-subselect"
                                               value={item.equipoAsignadoId}
                                               onChange={(e) => handleClassificationChange(item.nombreOriginal, 'equipoAsignadoId', e.target.value)}
@@ -6613,7 +6614,7 @@ function App() {
                                                   [{eq.codigo}] {eq.nombre} {eq.area ? `(${eq.area})` : ''}
                                                 </option>
                                               ))}
-                                            </select>
+                                            </Select>
                                           )}
 
                                           {item.accion === 'nuevo_padre' && (
@@ -6632,7 +6633,7 @@ function App() {
                                           {item.accion === 'nuevo_hijo' && (
                                             <div className="action-subgroup">
                                               <label className="action-label">Equipo Padre existente:</label>
-                                              <select
+                                              <Select
                                                 className="form-select action-subselect"
                                                 value={item.equipoAsignadoId}
                                                 onChange={(e) => handleClassificationChange(item.nombreOriginal, 'equipoAsignadoId', e.target.value)}
@@ -6643,7 +6644,7 @@ function App() {
                                                     [{eq.codigo}] {eq.nombre}
                                                   </option>
                                                 ))}
-                                              </select>
+                                              </Select>
 
                                               <label className="action-label" style={{ marginTop: '0.25rem' }}>
                                                 Nombre del Sub-equipo / Componente Hijo:

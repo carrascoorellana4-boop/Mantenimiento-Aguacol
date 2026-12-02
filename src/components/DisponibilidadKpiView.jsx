@@ -12,6 +12,7 @@ const formatPorcentaje = (val) => {
   return `${num.toLocaleString('es-CL', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`;
 };
 
+import Select from './Select'
 import { useState, useEffect, useMemo, useRef } from 'react'
 import Icon from './Icon'
 import SelectorPeriodoVisual from './SelectorPeriodoVisual'
@@ -608,7 +609,7 @@ export default function DisponibilidadKpiView({ session = null, _session, isAdmi
       <div className="disp-filter-bar">
         <div className="disp-filter-group">
           <span className="disp-filter-label">Equipo:</span>
-          <select
+          <Select
             className="disp-filter-select"
             value={equipoFiltro}
             onChange={(e) => setEquipoFiltro(e.target.value)}
@@ -619,7 +620,7 @@ export default function DisponibilidadKpiView({ session = null, _session, isAdmi
                 {eq.nombre}
               </option>
             ))}
-          </select>
+          </Select>
         </div>
 
         <div className="disp-filter-group" style={{ flex: 1, minWidth: '200px' }}>

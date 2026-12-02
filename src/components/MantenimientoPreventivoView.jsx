@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo, useRef } from 'react'
+import Select from './Select'
 import Icon from './Icon'
 import './MantenimientoPreventivo.css'
 import {
@@ -648,7 +649,7 @@ export default function MantenimientoPreventivoView({
                       value={searchFilter}
                       onChange={(e) => setSearchFilter(e.target.value)}
                     />
-                    <select
+                    <Select
                       className="mp-filter-select"
                       value={frecuenciaFilter}
                       onChange={(e) => setFrecuenciaFilter(e.target.value)}
@@ -659,7 +660,7 @@ export default function MantenimientoPreventivoView({
                           {f}
                         </option>
                       ))}
-                    </select>
+                    </Select>
                   </div>
 
                   <div className="mp-table-container">

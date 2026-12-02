@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect } from 'react'
+import Select from './Select'
 import { supabase } from '../lib/supabase'
 import Icon from './Icon'
 import './SolicitudMantenimientoQrView.css'
@@ -373,7 +374,7 @@ export default function SolicitudMantenimientoQrView({ onBackToApp = null }) {
                 Área <span className="req">*</span>
               </label>
               <div className="solicitud-select-wrap">
-                <select
+                <Select
                   id="sol-area"
                   className={`solicitud-select ${errors.area ? 'is-invalid' : ''}`}
                   value={area}
@@ -388,7 +389,7 @@ export default function SolicitudMantenimientoQrView({ onBackToApp = null }) {
                       {a.nombre}
                     </option>
                   ))}
-                </select>
+                </Select>
               </div>
               {errors.area && <span className="solicitud-error-text">{errors.area}</span>}
             </div>
@@ -420,7 +421,7 @@ export default function SolicitudMantenimientoQrView({ onBackToApp = null }) {
                 Línea / Sector <span className="req">*</span>
               </label>
               <div className="solicitud-select-wrap">
-                <select
+                <Select
                   id="sol-linea"
                   className={`solicitud-select ${errors.linea ? 'is-invalid' : ''}`}
                   value={linea}
@@ -436,7 +437,7 @@ export default function SolicitudMantenimientoQrView({ onBackToApp = null }) {
                       {l}
                     </option>
                   ))}
-                </select>
+                </Select>
               </div>
               {errors.linea && <span className="solicitud-error-text">{errors.linea}</span>}
             </div>

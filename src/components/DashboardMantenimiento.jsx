@@ -1,4 +1,5 @@
 import Icon from './Icon'
+import Select from './Select'
 import SelectorPeriodoVisual from './SelectorPeriodoVisual'
 import { useState, useMemo, useEffect } from 'react'
 import { parseTecnicos } from '../lib/tecnicos'
@@ -879,7 +880,7 @@ export default function DashboardMantenimiento({
           {/* Área */}
           <div className="fracttal-filter-control">
             <label className="fracttal-filter-label">Área</label>
-            <select
+            <Select
               className="fracttal-select"
               value={filterArea}
               onChange={(e) => setFilterArea(e.target.value)}
@@ -890,13 +891,13 @@ export default function DashboardMantenimiento({
                   {area}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
 
           {/* Equipo */}
           <div className="fracttal-filter-control">
             <label className="fracttal-filter-label">Equipo</label>
-            <select
+            <Select
               className="fracttal-select"
               value={filterEquipoId}
               onChange={(e) => setFilterEquipoId(e.target.value)}
@@ -907,13 +908,13 @@ export default function DashboardMantenimiento({
                   {eq.nombre}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
 
           {/* Técnico */}
           <div className="fracttal-filter-control">
             <label className="fracttal-filter-label">Técnico</label>
-            <select
+            <Select
               className="fracttal-select"
               value={filterTecnico}
               onChange={(e) => setFilterTecnico(e.target.value)}
@@ -924,13 +925,13 @@ export default function DashboardMantenimiento({
                   {tec}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
 
           {/* Tipo de intervención */}
           <div className="fracttal-filter-control">
             <label className="fracttal-filter-label">Tipo de intervención</label>
-            <select
+            <Select
               className="fracttal-select"
               value={filterTipoIntervencion}
               onChange={(e) => setFilterTipoIntervencion(e.target.value)}
@@ -941,13 +942,13 @@ export default function DashboardMantenimiento({
                   {t}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
 
           {/* Tipo de falla */}
           <div className="fracttal-filter-control">
             <label className="fracttal-filter-label">Tipo de falla</label>
-            <select
+            <Select
               className="fracttal-select"
               value={filterTipoFalla}
               onChange={(e) => setFilterTipoFalla(e.target.value)}
@@ -958,7 +959,7 @@ export default function DashboardMantenimiento({
                   {tf}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
         </div>
 

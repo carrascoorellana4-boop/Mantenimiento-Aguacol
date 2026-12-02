@@ -4,6 +4,7 @@ import './index.css'
 import App from './App.jsx'
 import './glass.css'
 import './mobile.css'
+import './select.css'
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

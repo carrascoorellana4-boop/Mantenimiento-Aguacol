@@ -1,0 +1,59 @@
+/* Selector propio (Select.jsx). Los estilos base tienen especificidad 0 para que cada clase existente
+   (form-select, filter-select, ot-filter-select-item…) siga mandando sobre borde, fondo y tamaño. */
+:where(.cs-trigger) {
+  display: inline-flex; align-items: center; justify-content: space-between; gap: .5rem; width: 100%; min-height: 44px; padding: .5rem .85rem;
+  border: 1px solid rgba(148, 210, 240, .24); border-radius: 11px; background: rgba(2, 20, 36, .5); color: var(--text-primary, #e8f4fb);
+  font: inherit; text-align: left; cursor: pointer; -webkit-appearance: none; appearance: none;
+}
+.cs-trigger { transition: border-color .2s, box-shadow .25s, background .2s; background-image: none !important; }
+.cs-trigger:hover:not(:disabled) { border-color: rgba(148, 210, 240, .45); }
+.cs-trigger:focus-visible, .cs-trigger[aria-expanded='true'] { outline: none; border-color: var(--g-aqua, #22d3ee); box-shadow: 0 0 0 4px rgba(34, 211, 238, .18); }
+.cs-trigger:disabled { opacity: .55; cursor: not-allowed; }
+.cs-texto { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cs-vacio .cs-texto { color: #8da9bf; }
+.cs-flecha { flex: none; color: #8fa6bd; transition: transform .2s; }
+.cs-trigger[aria-expanded='true'] .cs-flecha { transform: rotate(180deg); }
+
+.cs-panel {
+  position: fixed; z-index: 2000; display: flex; flex-direction: column; overflow: hidden; border-radius: 14px; outline: none;
+  background: #07243a; border: 1px solid rgba(148, 210, 240, .28); box-shadow: 0 18px 50px rgba(0, 6, 16, .6);
+  animation: cs-in .14s ease-out both;
+}
+@keyframes cs-in { from { opacity: 0; transform: translateY(-4px); } }
+.cs-buscar { display: flex; align-items: center; gap: .5rem; padding: .55rem .75rem; color: #8fa6bd; border-bottom: 1px solid rgba(148, 210, 240, .16); }
+.cs-buscar input {
+  flex: 1; min-width: 0; min-height: 36px; padding: 0 !important; border: 0 !important; border-radius: 0 !important; background: transparent !important;
+  box-shadow: none !important; color: var(--text-primary, #e8f4fb); font: inherit; font-size: 16px; outline: none;
+}
+.cs-lista { margin: 0; padding: .35rem; list-style: none; overflow-y: auto; overscroll-behavior: contain; }
+.cs-opcion {
+  display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding: .6rem .75rem; min-height: 42px; border-radius: 9px;
+  color: var(--text-primary, #e8f4fb); cursor: pointer; line-height: 1.3; word-break: break-word;
+}
+.cs-activa { background: rgba(125, 211, 252, .12); }
+.cs-elegida { color: #67e8f9; font-weight: 700; }
+.cs-inhabilitada { opacity: .4; cursor: not-allowed; }
+.cs-grupo { padding: .55rem .75rem .25rem; font-size: .75rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: #38bdf8; }
+.cs-nada { padding: .9rem; text-align: center; color: #8da9bf; }
+
+/* Teléfono: hoja que sube desde abajo, con opciones grandes */
+.cs-velo { position: fixed; inset: 0; z-index: 1999; background: rgba(1, 10, 20, .7); animation: cs-fade .15s ease both; }
+@keyframes cs-fade { from { opacity: 0; } }
+.cs-hoja { left: 0; right: 0; bottom: 0; max-height: 78vh; border-radius: 22px 22px 0 0; padding-bottom: env(safe-area-inset-bottom); animation: cs-sube .22s cubic-bezier(.22, 1, .36, 1) both; }
+@keyframes cs-sube { from { transform: translateY(100%); } }
+.cs-titulo { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .9rem 1rem .5rem; font-weight: 700; color: #fff; }
+.cs-cerrar { display: grid; place-items: center; width: 40px; height: 40px; border: 0; border-radius: 12px; background: rgba(255, 255, 255, .08); color: #cfe3f2; cursor: pointer; }
+.cs-hoja .cs-opcion { min-height: 50px; font-size: 1rem; }
+@media (prefers-reduced-motion: reduce) { .cs-panel, .cs-velo, .cs-hoja { animation: none; } .cs-flecha { transition: none; } }
+
+/* Resto de campos: calendario y selector de hora en oscuro, sin flechas de número, foco uniforme, casillas con el color de la marca */
+.app-layout input[type='date'], .app-layout input[type='datetime-local'], .app-layout input[type='month'], .app-layout input[type='time'] { color-scheme: dark; min-height: 44px; }
+.app-layout input[type='date']::-webkit-calendar-picker-indicator, .app-layout input[type='datetime-local']::-webkit-calendar-picker-indicator,
+.app-layout input[type='month']::-webkit-calendar-picker-indicator, .app-layout input[type='time']::-webkit-calendar-picker-indicator { opacity: .75; cursor: pointer; padding: 6px; border-radius: 8px; }
+.app-layout input[type='date']::-webkit-calendar-picker-indicator:hover, .app-layout input[type='datetime-local']::-webkit-calendar-picker-indicator:hover { opacity: 1; background: rgba(125, 211, 252, .14); }
+.app-layout input[type='number'] { -moz-appearance: textfield; appearance: textfield; font-variant-numeric: tabular-nums; }
+.app-layout input[type='number']::-webkit-outer-spin-button, .app-layout input[type='number']::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.app-layout textarea { min-height: 96px; resize: vertical; line-height: 1.45; font-family: inherit; }
+.app-layout input[type='checkbox'], .app-layout input[type='radio'] { accent-color: #22d3ee; width: 1.15rem; height: 1.15rem; cursor: pointer; }
+.app-layout input:disabled, .app-layout textarea:disabled { opacity: .55; cursor: not-allowed; }
+.app-layout input.input-error, .app-layout textarea.input-error, .cs-trigger.input-error { border-color: #f87171; box-shadow: 0 0 0 3px rgba(248, 113, 113, .18); }
