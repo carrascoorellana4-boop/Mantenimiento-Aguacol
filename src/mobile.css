@@ -120,3 +120,68 @@
 .app-layout .mp-badge-tag, .app-layout .mp-resp-badge { font-size: max(12px, .75rem) !important; }
 
 .bitacora-mas { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; padding: .9rem 1rem; color: var(--text-secondary, #b6cde0); }
+
+/* Tarjetas de OT: compactas por defecto (equipo, trabajo, técnico y fecha); al tocarlas se despliega el detalle y las acciones */
+.ot-kanban-card .ot-card-header-right { display: inline-flex; align-items: center; gap: .4rem; }
+.ot-card-chev { color: var(--text-muted, #8aa7bd); transition: transform .2s ease; flex: none; }
+.ot-card-chev.abierta { transform: rotate(180deg); }
+.ot-kanban-card { cursor: pointer; }
+.ot-kanban-card.ot-card-compacta { padding: .6rem .75rem; gap: .2rem; }
+.ot-card-compacta .ot-card-equipo { font-size: .95rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ot-card-compacta .ot-card-trabajo {
+  margin: 0; font-size: .82rem; line-height: 1.35; color: var(--text-secondary, #b6cde0);
+  display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden;
+}
+.ot-card-resumen { display: flex; flex-wrap: wrap; align-items: center; gap: .15rem .65rem; font-size: .78rem; color: var(--text-muted, #8aa7bd); }
+.ot-card-resumen .ot-card-tecnico-name { font-weight: 700; color: var(--text-primary, #e8f4fb); }
+.ot-card-detalle { display: flex; flex-direction: column; gap: .6rem; margin-top: .45rem; padding: .7rem; border-radius: 10px; background: rgba(255, 255, 255, .05); }
+.ot-card-detalle .ot-card-meta-footer { justify-content: flex-start; }
+.ot-kanban-column { min-height: 0; }
+.ot-kanban-col-body { gap: .5rem; }
+
+/* Escritorio: el tablero se desplaza dentro de cada columna, así la página no crece sin límite */
+@media (min-width: 769px) {
+  .ot-kanban-col-body { max-height: calc(100vh - 350px); min-height: 160px; overflow-y: auto; overscroll-behavior: contain; padding-right: .25rem; }
+
+  /* Menú lateral fijo: acompaña al scroll en vez de estirarse hasta el final de la página */
+  .app-layout { align-items: flex-start; }
+  .sidebar { position: sticky; top: 0; height: 100vh; align-self: flex-start; overflow: hidden; }
+  .sidebar-nav { min-height: 0; overflow-y: auto; scrollbar-width: thin; }
+  .sidebar-header, .sidebar-footer { flex: none; }
+  .main-content { min-height: 100vh; }
+}
+
+/* Escritorio: encabezado, métricas y filtros más bajos para que el tablero ocupe la primera vista */
+@media (min-width: 769px) {
+  .ot-module-wrapper { gap: .75rem; }
+  .ot-clean-header { padding: .75rem 1.25rem; }
+  .ot-clean-subtitle { margin: .1rem 0 0; }
+  .ot-kpi-cards-grid { gap: .75rem; }
+  .ot-kpi-card { flex-direction: row; align-items: baseline; justify-content: flex-start; gap: .6rem; padding: .55rem 1rem; min-height: 0; }
+  .ot-kpi-number { font-size: 1.5rem; line-height: 1; }
+  .ot-compact-filters-bar { padding: .5rem .75rem; }
+  .ot-kanban-col-header { padding-block: .6rem; }
+  .ot-kanban-col-body { max-height: calc(100vh - 270px); padding: .6rem; gap: .45rem; }
+  .ot-kanban-card.ot-card-compacta { padding: .5rem .7rem; gap: .1rem; }
+  .ot-card-compacta .ot-card-equipo { font-size: .9rem; }
+  .ot-card-compacta .ot-card-header-row { margin: 0; }
+}
+
+/* Teléfono: encabezado de Órdenes en una sola fila de acciones, para que las tarjetas queden a la vista desde el inicio */
+@media (max-width: 768px) {
+  .ot-module-wrapper { gap: .6rem; }
+  .ot-clean-header { padding: .7rem .8rem; gap: .5rem; }
+  .ot-clean-title { font-size: 1.2rem; }
+  .ot-clean-subtitle { display: none; }
+  .ot-clean-header-actions { grid-template-columns: 1.3fr 1fr 1fr; gap: .4rem; }
+  .ot-btn-header-new { grid-column: auto; order: 0; min-height: 46px; font-size: .85rem; padding-inline: .4rem; }
+  .ot-clean-header-actions .btn-secondary { font-size: .8rem; line-height: 1.15; padding-inline: .3rem; }
+  .ot-clean-header-actions .btn-secondary .ico { display: none; }
+  .ot-kpi-card { padding: .35rem .15rem; }
+  .ot-kpi-number { font-size: 1.2rem; }
+  .ot-compact-filters-bar { padding: .4rem; gap: .4rem; }
+  .ot-mobile-tabs-bar { margin-block: 0; }
+  .ot-kanban-col-body { padding: .5rem; gap: .45rem; }
+  .ot-kanban-column .ot-kanban-col-header { padding-block: .5rem; }
+  .ot-kanban-card.ot-card-compacta { padding: .5rem .65rem; }
+}

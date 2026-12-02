@@ -105,6 +105,8 @@ export default function OrdenesTrabajoView({
   // Filtros del tablero Kanban
   const [searchQuery, setSearchQuery] = useState('')
   const [filtrosAbiertos, setFiltrosAbiertos] = useState(false)
+  const [expandidas, setExpandidas] = useState({})
+  const toggleExpandida = (id) => setExpandidas((m) => ({ ...m, [id]: !m[id] }))
   const [filterArea, setFilterArea] = useState('')
   const [filterEquipoId, setFilterEquipoId] = useState('')
   const [filterTecnico, setFilterTecnico] = useState('')
@@ -1047,6 +1049,7 @@ export default function OrdenesTrabajoView({
     const isDragging = draggedOtId === ot.id
     const isUpdatingCard = updatingOtId === ot.id
     const origenLabel = ot.origen || 'Manual'
+    const expandida = Boolean(expandidas[ot.id])
 
     return (
       <article
@@ -1056,37 +1059,46 @@ export default function OrdenesTrabajoView({
         data-ot-estado={ot.estado}
         className={`ot-kanban-card ${meta.cardClass} ${isDragging ? 'is-dragging' : ''} ${
           isUpdatingCard ? 'is-updating-card' : ''
-        }`}
+        } ${expandida ? 'ot-card-abierta' : 'ot-card-compacta'}`}
         draggable={!isUpdatingCard && !readOnly}
         onDragStart={(e) => handleDragStart(e, ot)}
         onDragEnd={handleDragEnd}
-        onClick={() => setSelectedOtId(ot.id)}
+        onClick={() => toggleExpandida(ot.id)}
         role="button"
         tabIndex={0}
+        aria-expanded={expandida}
         onKeyDown={(e) => {
           if (e.key === 'Enter' || e.key === ' ') {
             e.preventDefault()
-            setSelectedOtId(ot.id)
+            toggleExpandida(ot.id)
           }
         }}
       >
         {/* Cabecera: Número OT + Badge de Estado */}
         <div className="ot-card-header-row">
           <span className="ot-card-number">{codigo}</span>
-          <span className={`ot-status-badge ${meta.badgeClass}`}>
-            {isUpdatingCard ? 'Actualizando...' : meta.label}
+          <span className="ot-card-header-right">
+            <span className={`ot-status-badge ${meta.badgeClass}`}>
+              {isUpdatingCard ? 'Actualizando...' : meta.label}
+            </span>
+            <Icon n="down" size="1.1em" className={`ot-card-chev ${expandida ? 'abierta' : ''}`} />
           </span>
         </div>
 
-        {/* Equipo y Ubicación */}
-        <div className="ot-card-asset-info">
-          <h4 className="ot-card-equipo">{equipoNombre}</h4>
-          <span className="ot-card-ubicacion">{ubicacionDisplay}</span>
+        {/* Resumen siempre visible: lo justo para ubicar la OT de un vistazo */}
+        <h4 className="ot-card-equipo">{equipoNombre}</h4>
+        <p className="ot-card-trabajo">{ot.trabajo}</p>
+        <div className="ot-card-resumen">
+          <span className="ot-card-tecnico-name">{formatTecnicos(ot.tecnico)}</span>
+          <span className="ot-card-date">{formatFechaHoraCL(ot.fecha_reporte)}</span>
+          {ot.condicion_linea === 'Línea detenida' && (
+            <span className="ot-condicion-badge detenida"><Icon n="stop" size="1em" /> Detenida</span>
+          )}
         </div>
 
-        {/* Descripción breve del trabajo */}
-        <p className="ot-card-trabajo">{ot.trabajo}</p>
-
+        {expandida && (
+          <div className="ot-card-detalle">
+            <span className="ot-card-ubicacion">{ubicacionDisplay}</span>
         {/* Solicitante si proviene de Solicitud QR */}
         {ot.solicitante_nombre && (
           <div className="ot-card-solicitante-row">
@@ -1098,7 +1110,7 @@ export default function OrdenesTrabajoView({
         )}
 
         {/* Condición de línea si está definida */}
-        {ot.condicion_linea && (
+        {ot.condicion_linea && ot.condicion_linea !== 'Línea detenida' && (
           <div>
             <span
               className={`ot-condicion-badge ${
@@ -1146,23 +1158,16 @@ export default function OrdenesTrabajoView({
           </div>
         )}
 
-        {/* Técnico(s) */}
-        <div className="ot-card-tecnico-row">
-          <span className="ot-card-tecnico-name">{formatTecnicos(ot.tecnico)}</span>
-        </div>
-
-        {/* Fecha y Origen */}
-        <div className="ot-card-meta-footer">
-          <span className="ot-card-date">{formatFechaHoraCL(ot.fecha_reporte)}</span>
+            <div className="ot-card-meta-footer">
           <span
             className={`ot-card-origin-badge origin-${origenLabel
               .toLowerCase()
               .normalize('NFD')
-              .replace(/[\u0300-\u036f]/g, '')}`}
+              .replace(/[̀-ͯ]/g, '')}`}
           >
             {origenLabel}
           </span>
-        </div>
+            </div>
 
         {/* Acciones de la tarjeta */}
         <div
@@ -1232,6 +1237,8 @@ export default function OrdenesTrabajoView({
             </button>
           )}
         </div>
+          </div>
+        )}
       </article>
     )
   }
