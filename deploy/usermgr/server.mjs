@@ -370,12 +370,14 @@ http.createServer(async (req, res) => {
 
 
     // -------------------------------------------------------------
-    // PILOTO WEB PUSH iPHONE — SOLO ADMINISTRADOR, UN DISPOSITIVO
+    // WEB PUSH — ADMINISTRADORES Y TÉCNICOS, VARIOS DISPOSITIVOS
     // -------------------------------------------------------------
     if (urlPath.startsWith('/api/push/')) {
-      if (yo.role !== ADMIN) return send(403, { error: 'Solo administradores.' })
+      const esTecnico = yo.user_metadata?.role === 'tecnico' || /vmunoz|worellana/.test(yo.email || '')
+      if (yo.role !== ADMIN && !esTecnico) return send(403, { error: 'Solo administradores y técnicos.' })
+      const rolPush = yo.role === ADMIN ? 'admin' : 'tecnico'
       if (req.method === 'GET' && urlPath === '/api/push/config') {
-        return send(200, { publicKey: pushPilotPublicKey(), ...pushPilotStatus() })
+        return send(200, { publicKey: pushPilotPublicKey(), ...pushPilotStatus(yo.sub) })
       }
       const allowed = {
         '/api/push/register': 'POST',
@@ -391,10 +393,15 @@ http.createServer(async (req, res) => {
             if (raw.length > 10000) return send(413, { error: 'Solicitud demasiado grande.' })
           }
           const body = JSON.parse(raw || '{}')
-          return send(200, pushPilotEnroll(yo.sub, body.subscription))
+          return send(200, pushPilotEnroll(yo.sub, rolPush, body.subscription))
         }
         if (urlPath === '/api/push/test') return send(200, await pushPilotTest(yo.sub))
-        if (urlPath === '/api/push/disable') return send(200, pushPilotDisable(yo.sub))
+        if (urlPath === '/api/push/disable') {
+          let raw = ''
+          for await (const chunk of req) { raw += chunk; if (raw.length > 10000) return send(413, { error: 'Solicitud demasiado grande.' }) }
+          const body = JSON.parse(raw || '{}')
+          return send(200, pushPilotDisable(yo.sub, typeof body.endpoint === 'string' ? body.endpoint : undefined))
+        }
       } catch (err) {
         console.warn('[push-pilot] Error:', err.message)
         return send(400, { error: err.message })

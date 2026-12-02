@@ -3206,6 +3206,24 @@ function App() {
             </div>
           )}
 
+          {userRole === 'tecnico' && (
+            <div className="nav-section">
+              <h3 className="nav-section-title">Avisos</h3>
+              <ul className="nav-list">
+                <li>
+                  <button
+                    type="button"
+                    className={`nav-item ${activeView === 'push-iphone' ? 'active' : ''}`}
+                    onClick={() => setActiveView('push-iphone')}
+                  >
+                    <span className="nav-item-icon"><Icon n="bell" /></span>
+                    <span>Notificaciones</span>
+                  </button>
+                </li>
+              </ul>
+            </div>
+          )}
+
           {isAdmin && (
             <div className="nav-section">
               <h3 className="nav-section-title">Administración</h3>
@@ -3217,7 +3235,7 @@ function App() {
                     onClick={() => setActiveView('push-iphone')}
                   >
                     <span className="nav-item-icon"><Icon n="bell" /></span>
-                    <span>Notificaciones iPhone</span>
+                    <span>Notificaciones</span>
                   </button>
                 </li>
                 <li>
@@ -5053,7 +5071,7 @@ function App() {
           </>
         )}
 
-        {activeView === 'push-iphone' && isAdmin && <NotificacionesIphone session={session} />}
+        {activeView === 'push-iphone' && (isAdmin || userRole === 'tecnico') && <NotificacionesIphone session={session} />}
 
         {activeView === 'usuarios' && isAdmin && <UsuariosView session={session} />}
 

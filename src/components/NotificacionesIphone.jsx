@@ -37,7 +37,7 @@ export default function NotificacionesIphone({ session }) {
     setError(''); setNotice(''); setBusy(true)
     try {
       if (!supported) throw Error('Este navegador no permite notificaciones push.')
-      if (ios && !standalone()) throw Error('En iPhone debes abrir el ERP desde el ícono agregado a la pantalla de inicio.')
+      if (ios && !standalone()) throw Error('En iPhone debes abrir el sistema desde el ícono agregado a la pantalla de inicio.')
       const registration = await navigator.serviceWorker.register('/push-sw.js', { scope: '/' })
       await navigator.serviceWorker.ready
       const permission = await Notification.requestPermission()
@@ -50,7 +50,7 @@ export default function NotificacionesIphone({ session }) {
         method: 'POST', body: JSON.stringify({ subscription: subscription.toJSON() })
       })
       setConfig(c => ({ ...c, ...result }))
-      setNotice('Tu iPhone quedó registrado. Presiona «Enviar prueba» para comprobar la llegada del aviso.')
+      setNotice('Este teléfono quedó registrado. Presiona «Enviar prueba» para comprobar la llegada del aviso.')
     } catch (e) { setError(e.message) }
     finally { setBusy(false) }
   }
@@ -59,7 +59,7 @@ export default function NotificacionesIphone({ session }) {
     setError(''); setNotice(''); setBusy(true)
     try {
       await api('test', { method: 'POST' })
-      setNotice('Prueba enviada. Revisa las notificaciones de tu iPhone.')
+      setNotice('Prueba enviada. Revisa las notificaciones de este teléfono.')
     } catch (e) { setError(e.message) }
     finally { setBusy(false) }
   }
@@ -67,12 +67,12 @@ export default function NotificacionesIphone({ session }) {
   const disable = async () => {
     setError(''); setNotice(''); setBusy(true)
     try {
-      await api('disable', { method: 'POST' })
       const registration = await navigator.serviceWorker.getRegistration('/push-sw.js')
       const sub = await registration?.pushManager.getSubscription()
+      await api('disable', { method: 'POST', body: JSON.stringify({ endpoint: sub?.endpoint }) })
       await sub?.unsubscribe()
       await refresh()
-      setNotice('Notificaciones del iPhone desactivadas.')
+      setNotice('Notificaciones desactivadas en este teléfono.')
     } catch (e) { setError(e.message) }
     finally { setBusy(false) }
   }
@@ -80,10 +80,10 @@ export default function NotificacionesIphone({ session }) {
   return (
     <section className="content-body" style={{ maxWidth: 760, margin: '0 auto', padding: '1.5rem' }}>
       <div style={{ background: '#102b45', border: '1px solid #31516e', borderRadius: 18, padding: 24, color: '#f8fafc' }}>
-        <h1 style={{ marginTop: 0 }}>Notificaciones push · Prueba iPhone</h1>
+        <h1 style={{ marginTop: 0 }}>Notificaciones push</h1>
         <p style={{ color: '#cbd5e1' }}>
-          Piloto de un solo dispositivo. Recibirás una alerta cuando se registre una nueva solicitud de mantenimiento QR.
-          No se enviarán notificaciones antiguas ni avisos a otros usuarios.
+          Recibirás una alerta en este teléfono cada vez que se ingrese una nueva orden de trabajo.
+          Disponible para administradores y técnicos. No se envían avisos de órdenes antiguas.
         </p>
         {ios && !standalone() && (
           <div style={{ background: '#1b405c', borderRadius: 12, padding: 14, marginBottom: 16 }}>
@@ -93,7 +93,7 @@ export default function NotificacionesIphone({ session }) {
         )}
         {!supported && <p style={{ color: '#fbbf24' }}>Este navegador no admite Web Push. En iPhone se necesita iOS 16.4 o superior.</p>}
         {config?.enabled && (
-          <p style={{ color: '#86efac', fontWeight: 700 }}>● Hay un iPhone registrado para la prueba.</p>
+          <p style={{ color: '#86efac', fontWeight: 700 }}>● Tu cuenta tiene {config.devices} dispositivo(s) con avisos activos.</p>
         )}
         {error && <p role="alert" style={{ color: '#fda4af' }}>{error}</p>}
         {notice && <p role="status" style={{ color: '#86efac' }}>{notice}</p>}
@@ -112,7 +112,7 @@ export default function NotificacionesIphone({ session }) {
           </button>
         </div>
         <p style={{ color: '#94a3b8', fontSize: 13, marginBottom: 0 }}>
-          La prueba no crea órdenes de trabajo. Las notificaciones reales solo se generan cuando se registra una OT nueva de origen «Solicitud QR».
+          La prueba no crea órdenes de trabajo. Los avisos reales se generan al registrarse una OT nueva.
         </p>
       </div>
     </section>

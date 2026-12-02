@@ -7,7 +7,7 @@ self.addEventListener('push', (event) => {
     ? data.url : '/'
   event.waitUntil(self.registration.showNotification(title, {
     body,
-    icon: '/Mantenimiento.ico',
+    icon: '/icon-192.png',
     badge: '/Mantenimiento.ico',
     tag: String(data.tag || 'aguacol-notificacion'),
     data: { url },
