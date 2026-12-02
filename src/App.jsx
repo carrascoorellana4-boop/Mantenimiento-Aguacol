@@ -1,23 +1,23 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react'
 import { supabase } from './lib/supabase'
-import * as XLSX from 'xlsx'
 import { CLASIFICACIONES_APROBADAS_REGISTRO } from './config/maestroJerarquia'
 import { buildActivosTree, findActivoInTree, ESTADOS_ACTIVO, PLANTA_NOMBRE, JERARQUIA_APROBADA } from './config/activosTree'
 import { TECNICOS_BASE } from './config/tecnicos'
 import { areTecnicosOficiales, isTecnicoOficial, normalizarCadenaTecnicosOficiales } from './lib/tecnicos'
-import DashboardMantenimiento from './components/DashboardMantenimiento'
-import ValidacionPendientesView from './components/ValidacionPendientesView'
-import OrdenesTrabajoView from './components/OrdenesTrabajoView'
 import { fetchOrdenesTrabajo, subscribeToOrdenesTrabajoRealtime } from './services/ordenesTrabajoService'
 import './App.css'
+import lazyView from './lib/lazyView'
+const DashboardMantenimiento = lazyView(() => import('./components/DashboardMantenimiento'))
+const ValidacionPendientesView = lazyView(() => import('./components/ValidacionPendientesView'))
+const OrdenesTrabajoView = lazyView(() => import('./components/OrdenesTrabajoView'))
+const UsuariosView = lazyView(() => import('./components/UsuariosView'))
+const MantenimientoPreventivoView = lazyView(() => import('./components/MantenimientoPreventivoView'))
+const DisponibilidadKpiView = lazyView(() => import('./components/DisponibilidadKpiView'))
+const SolicitudMantenimientoQrView = lazyView(() => import('./components/SolicitudMantenimientoQrView'))
+const NotificacionesIphone = lazyView(() => import('./components/NotificacionesIphone'))
 import Icon from './components/Icon'
 import LoginView from './components/LoginView'
 import UpdateBanner from './components/UpdateBanner'
-import UsuariosView from './components/UsuariosView'
-import MantenimientoPreventivoView from './components/MantenimientoPreventivoView'
-import DisponibilidadKpiView from './components/DisponibilidadKpiView'
-import SolicitudMantenimientoQrView from './components/SolicitudMantenimientoQrView'
-import NotificacionesIphone from './components/NotificacionesIphone'
 import {
   getUserRole,
   isOperatorRole,
@@ -102,12 +102,18 @@ const formatDateOnly = (val) => {
   }
 }
 
+// Serial de Excel (válido desde 1900-03-01) a partes de fecha; evita cargar xlsx solo para esto.
+const parseSerialExcel = (n) => {
+  const d = new Date(Math.round((n - 25569) * 86400) * 1000)
+  return { y: d.getUTCFullYear(), m: d.getUTCMonth() + 1, d: d.getUTCDate(), H: d.getUTCHours(), M: d.getUTCMinutes(), S: d.getUTCSeconds() }
+}
+
 // Parser robusto para fechas seriales de Excel o ISO (sin desfase de zona horaria)
 const parseExcelDate = (val) => {
   if (!val) return null
   if (val instanceof Date) return val
   if (typeof val === 'number' || (!isNaN(val) && !isNaN(parseFloat(val)) && isFinite(val) && typeof val !== 'string')) {
-    const parsed = XLSX.SSF.parse_date_code(Number(val))
+    const parsed = parseSerialExcel(Number(val))
     if (parsed) {
       return new Date(parsed.y, parsed.m - 1, parsed.d, parsed.H || 0, parsed.M || 0, parsed.S || 0)
     }
@@ -116,7 +122,7 @@ const parseExcelDate = (val) => {
     const trimmed = val.trim()
     // Número serial expresado como string
     if (!isNaN(trimmed) && !isNaN(parseFloat(trimmed)) && isFinite(trimmed) && !trimmed.includes('/') && !trimmed.includes('-')) {
-      const parsed = XLSX.SSF.parse_date_code(Number(trimmed))
+      const parsed = parseSerialExcel(Number(trimmed))
       if (parsed) {
         return new Date(parsed.y, parsed.m - 1, parsed.d, parsed.H || 0, parsed.M || 0, parsed.S || 0)
       }
@@ -347,6 +353,7 @@ const checkIsSolicitudPath = () => {
 }
 
 function App() {
+  const [menuAbierto, setMenuAbierto] = useState(false)
   const [activeView, setActiveView] = useState(() => new URLSearchParams(window.location.search).has('ot') ? 'ordenes-trabajo' : 'home')
   const [isSolicitudRoute, setIsSolicitudRoute] = useState(() => checkIsSolicitudPath())
 
@@ -1461,6 +1468,7 @@ function App() {
     setImportSummary(null)
 
     try {
+      const XLSX = await import('xlsx')
       const data = await file.arrayBuffer()
       const wb = XLSX.read(data, { type: 'array' })
 
@@ -2954,14 +2962,22 @@ function App() {
   return (
     <div className={`app-layout ${isAdmin || isOperator ? '' : 'modo-lectura'}`}>
       <UpdateBanner />
+      {/* Teléfono: barra superior con botón de menú; el menú lateral se abre como cajón */}
+      <header className="m-topbar">
+        <button type="button" className="m-topbar-btn" aria-label="Abrir menú" aria-expanded={menuAbierto} onClick={() => setMenuAbierto(true)}>
+          <Icon n="menu" size="1.4em" />
+        </button>
+        <span className="m-topbar-title">Mantenimiento AGUACOL</span>
+      </header>
+      {menuAbierto && <div className="m-scrim" onClick={() => setMenuAbierto(false)} aria-hidden="true" />}
       {/* Menú lateral */}
-      <aside className="sidebar">
+      <aside className={`sidebar ${menuAbierto ? 'sidebar-open' : ''}`}>
         <div className="sidebar-header">
-          <img src="/Mantenimiento.ico" alt="" className="sidebar-logo" />
+          <img src="/logo-96.webp" width="48" height="48" decoding="async" alt="" className="sidebar-logo" />
           <h2 className="sidebar-title">Sistema de Mantenimiento</h2>
         </div>
         
-        <nav className="sidebar-nav">
+        <nav className="sidebar-nav" onClick={(e) => { if (e.target.closest('button')) setMenuAbierto(false) }}>
           {isOperator ? (
             <div className="nav-section">
               <h3 className="nav-section-title" style={{ color: '#38bdf8', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>

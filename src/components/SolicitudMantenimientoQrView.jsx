@@ -116,7 +116,7 @@ export default function SolicitudMantenimientoQrView({ onBackToApp = null }) {
     const reader = new FileReader()
     reader.onload = (e) => {
       img.onload = () => {
-        const maxDim = 1200
+        const maxDim = 1024
         let w = img.width
         let h = img.height
         if (w > maxDim || h > maxDim) {
@@ -133,7 +133,7 @@ export default function SolicitudMantenimientoQrView({ onBackToApp = null }) {
         canvas.height = h
         const ctx = canvas.getContext('2d')
         ctx.drawImage(img, 0, 0, w, h)
-        const dataUrl = canvas.toDataURL('image/jpeg', 0.8)
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.7)
         callback(dataUrl)
       }
       img.src = e.target.result

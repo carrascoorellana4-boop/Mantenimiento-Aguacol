@@ -17,7 +17,6 @@ import Icon from './Icon'
 import SelectorPeriodoVisual from './SelectorPeriodoVisual'
 import disponibilidadInicial from '../config/disponibilidadConsolidadaInicial.json'
 import './DisponibilidadKpi.css'
-import * as XLSX from 'xlsx'
 import { getUserAllowedArea, isAreaMatching } from '../lib/authRoles'
 import {
   fetchRegistrosDisponibilidad,
@@ -365,7 +364,8 @@ export default function DisponibilidadKpiView({ session = null, _session, isAdmi
   }
 
   // Generar y descargar plantilla Excel de ejemplo con la fórmula oficial
-  const handleDescargarPlantilla = () => {
+  const handleDescargarPlantilla = async () => {
+    const XLSX = await import('xlsx')
     const plantillaData = [
       {
         'Fecha': '2026-11-04',

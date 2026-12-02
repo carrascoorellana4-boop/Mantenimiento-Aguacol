@@ -452,3 +452,45 @@ button .ico:first-child:not(:last-child), span > .ico + * { margin-right: .35em;
 .usr-rolopt small { color: var(--text-muted); }
 .usr-peligro { background: linear-gradient(180deg, #f87171, #dc2626) !important; color: #fff !important; box-shadow: 0 8px 22px rgba(220, 38, 38, .35) !important; }
 .usr-spin { animation: upd-turn 1s linear infinite; vertical-align: -3px; }
+
+/* Teléfonos y pantallas táctiles: el vidrio esmerilado (backdrop-filter) y los desenfoques animados son lo más caro de pintar.
+   Se reemplazan por superficies más opacas con el mismo color: se ve igual sobre el fondo oscuro y la app se mueve fluida. */
+@media (max-width: 900px), (pointer: coarse) {
+  :root {
+    --g-blur: none;
+    --g-surface: rgba(9, 44, 68, .92);
+    --g-surface-strong: rgba(7, 36, 58, .97);
+    --sidebar-bg: rgba(3, 18, 34, .97);
+    --card-bg: rgba(9, 44, 68, .92);
+    --g-shadow: 0 4px 14px rgba(0, 8, 20, .35);
+  }
+  *, *::before, *::after { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+  .app-layout::after { display: none; }
+  .modal-overlay { background: rgba(1, 10, 20, .8); }
+  .upd-banner { background: rgba(6, 40, 64, .97); }
+  .app-layout input:not([type='checkbox']):not([type='radio']), .app-layout select, .app-layout textarea { background: rgba(2, 20, 36, .9); }
+  /* Sin blur() en la entrada de vistas: solo opacidad y desplazamiento, que van por GPU */
+  @keyframes g-page { from { opacity: 0; transform: translate3d(0, 12px, 0); } to { opacity: 1; transform: none; } }
+  .ot-kanban-card, .home-module-card, .kpi-card, .fracttal-kpi-card { animation: none; }
+  /* Las tarjetas fuera de pantalla no se calculan hasta que se acerca el scroll */
+  .ot-kanban-card, .ficha-doc-item { content-visibility: auto; contain-intrinsic-size: auto 120px; }
+}
+
+/* Teléfono: el menú lateral es un cajón y no ocupa la pantalla; la barra superior lo abre */
+.m-topbar, .m-scrim { display: none; }
+@media (max-width: 768px) {
+  .m-topbar {
+    display: flex; align-items: center; gap: .75rem; position: sticky; top: 0; z-index: 90; width: 100%;
+    padding: max(.5rem, env(safe-area-inset-top)) .75rem .5rem; background: rgba(3, 18, 34, .97); border-bottom: 1px solid var(--g-edge);
+  }
+  .m-topbar-btn { display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 12px; background: var(--sidebar-active-bg); color: var(--text-primary); cursor: pointer; }
+  .m-topbar-title { font-weight: 700; font-size: 1rem; color: var(--text-primary); }
+  .app-layout { flex-direction: column; }
+  .sidebar {
+    position: fixed; z-index: 120; top: 0; bottom: 0; left: 0; width: min(86vw, 320px); overflow-y: auto; overscroll-behavior: contain;
+    background: #031222; transform: translate3d(-102%, 0, 0); transition: transform .28s var(--ease-out); will-change: transform;
+  }
+  .sidebar.sidebar-open { transform: none; }
+  .m-scrim { display: block; position: fixed; inset: 0; z-index: 110; background: rgba(1, 10, 20, .7); animation: g-fade .2s ease both; }
+}
+@media (prefers-reduced-motion: reduce) { .sidebar { transition: none; } }

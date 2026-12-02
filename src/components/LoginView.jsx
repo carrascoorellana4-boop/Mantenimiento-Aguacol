@@ -118,7 +118,7 @@ export default function LoginView({ email, setEmail, password, setPassword, load
       <main className="lg-panel">
         <div className="lg-card">
           <div className="lg-brand">
-            <img src="/Mantenimiento.ico" alt="" className="lg-mark" />
+            <img src="/logo-96.webp" width="48" height="48" decoding="async" alt="" className="lg-mark" />
             <div>
               <p className="lg-brand-name">AGUACOL</p>
               <p className="lg-brand-sub">Gestión de Mantenimiento</p>
