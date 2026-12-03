@@ -1306,6 +1306,19 @@ export const JERARQUIA_APROBADA = [
         descripcion: 'Banco de trasvasije, llenado y trasvase de cloro',
         hijos: []
       },
+      {
+        id: '1ccca6a4-67ca-4e9e-8046-8f5f6dd91727',
+        codigo: 'AGL-JJV-CLORO-COMP-01',
+        nombre: 'Compresor TSC-40A Cloro',
+        area: 'Producción / JJV',
+        grupo: 'Galpón de Cloro',
+        tipo: 'padre',
+        estado: 'operativo',
+        criticidad: 'Alta',
+        ubicacion: 'Galpón de Cloro',
+        descripcion: 'Compresor de aire modelo TSC-40A asignado al sector Galpón de Cloro',
+        hijos: []
+      },
 
       // 3.4 COCINA
       {
