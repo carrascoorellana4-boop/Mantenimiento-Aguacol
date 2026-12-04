@@ -213,6 +213,19 @@ export const JERARQUIA_APROBADA = [
         descripcion: 'Traspaleta manual de movimiento de pallets en Inyección. Color: Roja.',
         hijos: []
       },
+      {
+        id: '43c3ce82-5952-4379-960a-ef344bfd8178',
+        codigo: 'AGL-PLA-INY-COMP-01',
+        nombre: 'Compresor Tornillo TSC-40A (Inyección)',
+        area: 'Plásticos / Inyección',
+        grupo: 'Inyección',
+        tipo: 'padre',
+        estado: 'operativo',
+        criticidad: 'Alta',
+        ubicacion: 'Inyección',
+        descripcion: 'Compresor de tornillo modelo TSC-40A — Ubicación: Inyección.',
+        hijos: []
+      },
 
       // ------------------------------------------
       // 1.2 GRUPO: EXTRUSIÓN
@@ -581,39 +594,36 @@ export const JERARQUIA_APROBADA = [
         descripcion: 'Traspaleta manual de movimiento de pallets en Extrusión. Color: Verde.',
         hijos: []
       },
+      {
+        id: '0b23d2d3-6604-4fcb-b589-8bfb28ff56b8',
+        codigo: 'AGL-PLA-EXT-COMP-01',
+        nombre: 'Compresor Tornillo AIRHORSE AHS-50A (Extrusión)',
+        area: 'Plásticos / Extrusión',
+        grupo: 'Extrusión',
+        tipo: 'padre',
+        estado: 'operativo',
+        criticidad: 'Alta',
+        ubicacion: 'Extrusión',
+        descripcion: 'Compresor de tornillo AIRHORSE AHS-50A — Ubicación: Extrusión.',
+        hijos: []
+      },
+      {
+        id: 'cf104151-4c2c-43aa-bc95-95a6141b91db',
+        codigo: 'AGL-PLA-EXT-COMP-02',
+        nombre: 'Compresor Tornillo NUAIR SIRIO 31-08 (IE3) (Extrusión)',
+        area: 'Plásticos / Extrusión',
+        grupo: 'Extrusión',
+        tipo: 'padre',
+        estado: 'operativo',
+        criticidad: 'Alta',
+        ubicacion: 'Extrusión',
+        descripcion: 'Compresor de tornillo NUAIR SIRIO 31-08 (IE3) — Ubicación: Extrusión.',
+        hijos: []
+      },
 
       // ------------------------------------------
       // 1.3 GRUPO: REFRIGERACIÓN
       // ------------------------------------------
-      {
-        id: 'act-compresor-airhorse',
-        codigo: 'Compresor AirHorse',
-        nombre: 'Compresor AirHorse',
-        area: 'Plásticos',
-        grupo: 'Refrigeración',
-        tipo: 'padre',
-        estado: 'operativo',
-        criticidad: 'Alta',
-        ubicacion: 'Sala de Refrigeración y Servicios',
-        relacionesFuncionales: {
-          suministraAireA: ['Extrusión', 'Inyección'],
-          tipoServicio: 'Físicamente en Refrigeración; alimenta de aire comprimido a equipos de Extrusión e Inyección'
-        },
-        hijos: []
-      },
-      {
-        id: 'act-compresor-nuair',
-        codigo: 'Compresor NuAir',
-        nombre: 'Compresor NuAir',
-        area: 'Plásticos',
-        grupo: 'Refrigeración',
-        tipo: 'padre',
-        estado: 'operativo',
-        criticidad: 'Alta',
-        ubicacion: 'Sala de Refrigeración y Servicios',
-        descripcion: 'Compresor ubicado físicamente en Refrigeración',
-        hijos: []
-      },
       {
         id: 'act-chiller-extrusion-1',
         codigo: 'Chiller Extrusión 1',
@@ -860,34 +870,51 @@ export const JERARQUIA_APROBADA = [
         ]
       },
       {
-        id: 'act-compresor-booster',
-        codigo: 'Compresor Booster',
-        nombre: 'Compresor Booster',
+        id: '3a86411f-a38a-4dc3-a4ff-4c1106b8a194',
+        codigo: 'AGL-SOP-COMP-TOR-01',
+        nombre: 'Compresor Tornillo JIANGSU JM-30AZ/10 (PET)',
         area: 'Soplado',
         tipo: 'padre',
         estado: 'operativo',
         criticidad: 'Alta',
-        ubicacion: 'Sala de Compresores Soplado',
-        relacionesFuncionales: {
-          suministraAireA: ['S1', 'S2'],
-          tipoServicio: 'Alimenta funcionalmente de alta presión a las sopladoras S1 y S2'
-        },
+        ubicacion: 'PET',
+        descripcion: 'Compresor de tornillo JIANGSU JM-30AZ/10 — Ubicación: PET (Soplado).',
         hijos: []
       },
       {
-        id: 'act-compresor-pet',
-        codigo: 'Compresor PET',
-        nombre: 'Compresor PET',
-        aliasHistorico: 'Compresor(es)',
+        id: '43208a5c-5ec2-4376-8d5d-05bc8d68d5e0',
+        codigo: 'AGL-SOP-COMP-PIS-01',
+        nombre: 'Compresor Pistón SHANGAIR 34SH (PET)',
         area: 'Soplado',
         tipo: 'padre',
         estado: 'operativo',
         criticidad: 'Alta',
-        ubicacion: 'Sala de Compresores Soplado',
-        relacionesFuncionales: {
-          suministraAireA: ['S1', 'S2'],
-          tipoServicio: 'Alimenta funcionalmente las sopladoras S1 y S2'
-        },
+        ubicacion: 'PET',
+        descripcion: 'Compresor de pistón SHANGAIR 34SH — Ubicación: PET (Soplado).',
+        hijos: []
+      },
+      {
+        id: '899db820-8fd3-4204-b479-1aeae3ba8f54',
+        codigo: 'AGL-SOP-COMP-PIS-02',
+        nombre: 'Compresor Pistón SHANGAIR 09WM (PET)',
+        area: 'Soplado',
+        tipo: 'padre',
+        estado: 'operativo',
+        criticidad: 'Alta',
+        ubicacion: 'PET',
+        descripcion: 'Compresor de pistón SHANGAIR 09WM — Ubicación: PET (Soplado).',
+        hijos: []
+      },
+      {
+        id: 'f98a6b83-fdb8-42c0-8126-5932b38fe27b',
+        codigo: 'AGL-SOP-COMP-BOO-01',
+        nombre: 'Compresor Booster TAIYE DZY-24/30 (PET)',
+        area: 'Soplado',
+        tipo: 'padre',
+        estado: 'operativo',
+        criticidad: 'Alta',
+        ubicacion: 'PET',
+        descripcion: 'Compresor Booster TAIYE DZY-24/30 — Ubicación: PET (Soplado).',
         hijos: []
       },
       {
@@ -1183,17 +1210,6 @@ export const JERARQUIA_APROBADA = [
 
       // 3.2 SERVICIOS Y SUMINISTROS DE PRODUCCIÓN
       {
-        id: 'act-jjv-compresor',
-        codigo: 'Compresor',
-        nombre: 'Compresor',
-        area: 'Producción / JJV',
-        tipo: 'padre',
-        estado: 'operativo',
-        criticidad: 'Alta',
-        ubicacion: 'Sala de Compresores General',
-        hijos: []
-      },
-      {
         id: 'act-estanques-acumuladores-liquido',
         codigo: 'AGL-JJV-DESM-TK',
         nombre: 'Estanques acumuladores de producto líquido',
@@ -1304,19 +1320,6 @@ export const JERARQUIA_APROBADA = [
         criticidad: 'Media',
         ubicacion: 'Galpón de Cloro',
         descripcion: 'Banco de trasvasije, llenado y trasvase de cloro',
-        hijos: []
-      },
-      {
-        id: '1ccca6a4-67ca-4e9e-8046-8f5f6dd91727',
-        codigo: 'AGL-JJV-CLORO-COMP-01',
-        nombre: 'Compresor TSC-40A Cloro',
-        area: 'Producción / JJV',
-        grupo: 'Galpón de Cloro',
-        tipo: 'padre',
-        estado: 'operativo',
-        criticidad: 'Alta',
-        ubicacion: 'Galpón de Cloro',
-        descripcion: 'Compresor de aire modelo TSC-40A asignado al sector Galpón de Cloro',
         hijos: []
       },
 

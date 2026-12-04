@@ -1933,7 +1933,6 @@ function App() {
         ['chiller inyectora borche', 'Inyectora Borche'],
         ['selladora produccion', 'Selladora de producción'],
         ['selladora de produccion', 'Selladora de producción'],
-        ['compresor produccion', 'Compresor'],
         ['embolsadora plasticos', 'Embolsadora M4-M5'],
         ['embolsadora plásticos', 'Embolsadora M4-M5'],
         ['etiquetadora', 'Etiquetadora M4-M5'],

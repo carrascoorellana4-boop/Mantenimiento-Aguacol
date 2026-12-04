@@ -158,8 +158,33 @@ export default function ValidacionPendientesView({
         if (!candidates.some(c => c.id === eq.id)) candidates.push(eq)
       })
     }
+    if (combined.includes('compresor') || combined.includes('booster') || combined.includes('airhorse') || combined.includes('nuair') || combined.includes('shangair') || combined.includes('taiye') || combined.includes('jiangsu') || combined.includes('jm-30') || combined.includes('tsc-40')) {
+      const comps = equiposList.filter((e) => {
+        const n = (e.nombre || '').toLowerCase()
+        return (n.includes('compresor') || n.includes('booster')) && !n.includes('separador')
+      })
+      const ranked = comps.sort((a, b) => {
+        const score = (eq) => {
+          const n = (eq.nombre || '').toLowerCase()
+          let s = 0
+          if (combined.includes('airhorse') && n.includes('airhorse')) s += 10
+          if ((combined.includes('nuair') || combined.includes('nu-air')) && n.includes('nuair')) s += 10
+          if ((combined.includes('jm-30') || combined.includes('jiangsu') || combined.includes('baja') || combined.includes('tornillo')) && n.includes('jiangsu')) s += 10
+          if ((combined.includes('tsc-40') || combined.includes('inyeccion') || combined.includes('inyección')) && n.includes('tsc-40a')) s += 10
+          if ((combined.includes('booster') || combined.includes('taiye') || combined.includes('dzy')) && n.includes('booster')) s += 10
+          if ((combined.includes('piston') || combined.includes('pistón') || combined.includes('alta') || combined.includes('doble cabezal') || combined.includes('shangair')) && n.includes('shangair')) s += 8
+          if (combined.includes('pet') && n.includes('(pet)')) s += 3
+          if ((combined.includes('extrusion') || combined.includes('extrusión')) && n.includes('(extrusión)')) s += 3
+          return s
+        }
+        return score(b) - score(a)
+      })
+      ranked.forEach((eq) => {
+        if (!candidates.some(c => c.id === eq.id)) candidates.push(eq)
+      })
+    }
 
-    return candidates.slice(0, 3)
+    return candidates.slice(0, 4)
   }
 
   // Filtrado de pendientes
