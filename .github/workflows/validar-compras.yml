@@ -1,0 +1,35 @@
+name: Validar historial de compras
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'deploy/sql/84_proveedores_compras_historicas.sql'
+      - 'deploy/sql/tests/test_84.sql'
+      - 'src/components/ComprasProveedoresView.*'
+      - 'src/App.jsx'
+      - '.github/workflows/validar-compras.yml'
+
+jobs:
+  bd:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: test_only
+          POSTGRES_DB: mantenimiento
+        options: >-
+          --health-cmd "pg_isready -U postgres -d mantenimiento"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validar SQL y lógica sin tocar producción
+        run: |
+          CONTAINER=${{ job.services.postgres.id }}
+          docker exec "$CONTAINER" mkdir -p /tmp/deploy/sql
+          docker cp deploy/sql/84_proveedores_compras_historicas.sql "$CONTAINER:/tmp/deploy/sql/84_proveedores_compras_historicas.sql"
+          docker cp deploy/sql/tests/test_84.sql "$CONTAINER:/tmp/test_84.sql"
+          docker exec -w /tmp "$CONTAINER" psql -U postgres -d mantenimiento -v ON_ERROR_STOP=1 -f /tmp/test_84.sql
