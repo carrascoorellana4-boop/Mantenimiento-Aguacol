@@ -17,6 +17,7 @@ const MantenimientoPreventivoView = lazyView(() => import('./components/Mantenim
 const DisponibilidadKpiView = lazyView(() => import('./components/DisponibilidadKpiView'))
 const SolicitudMantenimientoQrView = lazyView(() => import('./components/SolicitudMantenimientoQrView'))
 const NotificacionesIphone = lazyView(() => import('./components/NotificacionesIphone'))
+const ComprasProveedoresView = lazyView(() => import('./components/ComprasProveedoresView'))
 import Icon from './components/Icon'
 import LoginView from './components/LoginView'
 import UpdateBanner from './components/UpdateBanner'
@@ -4731,104 +4732,9 @@ function App() {
           </>
         )}
 
-        {/* VISTA PLACEHOLDER: Compras */}
+        {/* VISTA: Proveedores, vínculos y compras históricas */}
         {activeView === 'compras' && (
-          <>
-            <header className="content-header">
-              <div className="header-info">
-                <h1 className="page-title">Compras</h1>
-                <p className="page-subtitle">
-                  Solicitudes, cotizaciones, órdenes de compra, proveedores y seguimiento de adquisiciones.
-                </p>
-              </div>
-              <button
-                type="button"
-                className="btn-secondary"
-                onClick={() => setActiveView('home')}
-              >
-                ← Volver al Inicio
-              </button>
-            </header>
-
-            <section className="content-body">
-              <div className="placeholder-container">
-                <div className="placeholder-hero-card">
-                  <div className="placeholder-icon-badge icon-compras"><Icon n="cart" /></div>
-                  <span className="placeholder-status-tag">Módulo en desarrollo</span>
-                  <h2 className="placeholder-title">Gestión de Compras y Proveedores</h2>
-                  <p className="placeholder-description">
-                    Este módulo centralizará el ciclo de adquisiciones para repuestos críticos, insumos operativos y servicios externos de mantenimiento, con trazabilidad de compras y recepción en bodega.
-                  </p>
-
-                  <div className="placeholder-feature-grid">
-                    <div className="placeholder-feature-box">
-                      <div className="feat-icon"><Icon n="docs" /></div>
-                      <h4>Solicitudes de Compra (SC)</h4>
-                      <p>Generación de requerimientos cuando el inventario cae bajo el stock mínimo.</p>
-                    </div>
-                    <div className="placeholder-feature-box">
-                      <div className="feat-icon"><Icon n="tag" /></div>
-                      <h4>Cotizaciones y Proveedores</h4>
-                      <p>Comparación de precios, tiempos de entrega y catálogo de proveedores evaluados.</p>
-                    </div>
-                    <div className="placeholder-feature-box">
-                      <div className="feat-icon"><Icon n="card" /></div>
-                      <h4>Órdenes de Compra (OC)</h4>
-                      <p>Emisión formal de OCs y aprobación según umbrales de presupuesto.</p>
-                    </div>
-                    <div className="placeholder-feature-box">
-                      <div className="feat-icon"><Icon n="box" /></div>
-                      <h4>Recepción en Bodega</h4>
-                      <p>Ingreso automático al inventario con actualización de stock valorizado.</p>
-                    </div>
-                  </div>
-
-                  <div className="placeholder-actions">
-                    <button
-                      type="button"
-                      className="btn-primary"
-                      onClick={() => setActiveView('dashboard')}
-                    >
-                      Ver Inventario General
-                    </button>
-                    <button
-                      type="button"
-                      className="btn-secondary"
-                      onClick={() => setActiveView('home')}
-                    >
-                      Volver al Inicio
-                    </button>
-                  </div>
-                </div>
-              </div>
-            </section>
-          </>
-        )}
-
-        {/* VISTA: Solicitud de Mantenimiento (Ventana de levantamiento) */}
-        {activeView === 'solicitud-mantenimiento' && (
-          <SolicitudMantenimientoQrView onBackToApp={() => setActiveView('home')} />
-        )}
-
-        {/* VISTA 1: Dashboard de Mantenimiento (Estilo Fracttal) */}
-        {activeView === 'dashboard' && (
-          <section className="content-body" style={{ padding: '0.25rem 0' }}>
-            <DashboardMantenimiento
-              bitacoraList={bitacoraList}
-              ordenesTrabajoList={ordenesTrabajoList}
-              onNavigateToOrdenesTrabajo={() => setActiveView('ordenes-trabajo')}
-              equiposList={equiposList}
-              session={session}
-              loading={loadingBitacora}
-              onRefreshData={() => {
-                fetchBitacora()
-                fetchEquipos()
-              }}
-              onNavigateToBitacora={handleDashboardNavigateToBitacora}
-              onNavigateToActivo={handleDashboardNavigateToActivo}
-              onNavigateToDisponibilidad={() => setActiveView('disponibilidad')}
-            />
-          </section>
+          <ComprasProveedoresView session={session} isAdmin={isAdmin} />
         )}
 
         {/* VISTA 1b: Dashboard de Inventario */}
