@@ -31,7 +31,7 @@ import {
   revertirValidacionOt,
 } from '../services/disponibilidadService'
 
-export default function DisponibilidadKpiView({ session = null, _session, isAdmin = false, equiposList = [], onBack }) {
+export default function DisponibilidadKpiView({ session = null, _session, isAdmin = false, equiposList = [], onBack, onBackToSelector }) {
   const currentSession = session || _session
   const userAllowedArea = useMemo(() => {
     return getUserAllowedArea(currentSession?.user)
@@ -415,13 +415,18 @@ export default function DisponibilidadKpiView({ session = null, _session, isAdmi
       {/* CABECERA */}
       <header className="disp-header">
         <div className="disp-header-top">
-          <div className="disp-title-wrap">
-            {onBack && (
-              <button type="button" className="disp-btn-secondary" onClick={onBack} title="Volver al inicio">
-                <Icon n="left" size="1.1em" /> Inicio
+          <div className="disp-title-wrap" style={{ flexWrap: 'wrap' }}>
+            {onBackToSelector && (
+              <button type="button" className="disp-btn-secondary" onClick={onBackToSelector} title="Volver a seleccionar área">
+                <Icon n="left" size="1.1em" /> Volver a seleccionar área
               </button>
             )}
-            <h1 className="disp-title">KPI de Disponibilidad Operacional</h1>
+            {onBack && (
+              <button type="button" className="disp-btn-secondary" onClick={onBack} title="Volver al inicio">
+                <Icon n="home" size="1em" /> Inicio
+              </button>
+            )}
+            <h1 className="disp-title">KPI de Mantenimiento de Plásticos</h1>
           </div>
 
           <div className="disp-actions-bar">
