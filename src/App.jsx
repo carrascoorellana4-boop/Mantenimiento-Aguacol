@@ -14,7 +14,7 @@ const ValidacionPendientesView = lazyView(() => import('./components/ValidacionP
 const OrdenesTrabajoView = lazyView(() => import('./components/OrdenesTrabajoView'))
 const UsuariosView = lazyView(() => import('./components/UsuariosView'))
 const MantenimientoPreventivoView = lazyView(() => import('./components/MantenimientoPreventivoView'))
-const DisponibilidadKpiView = lazyView(() => import('./components/DisponibilidadKpiView'))
+const DisponibilidadHubView = lazyView(() => import('./components/DisponibilidadHubView'))
 const SolicitudMantenimientoQrView = lazyView(() => import('./components/SolicitudMantenimientoQrView'))
 const NotificacionesIphone = lazyView(() => import('./components/NotificacionesIphone'))
 const ComprasProveedoresView = lazyView(() => import('./components/ComprasProveedoresView'))
@@ -5221,7 +5221,7 @@ function App() {
         )}
 
         {activeView === 'disponibilidad' && (
-          <DisponibilidadKpiView
+          <DisponibilidadHubView
             session={session}
             isAdmin={isAdmin}
             equiposList={equiposList}

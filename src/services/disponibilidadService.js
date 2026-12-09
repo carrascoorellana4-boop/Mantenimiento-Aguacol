@@ -604,11 +604,17 @@ export function consolidarKpisDisponibilidad(registros = [], equiposList = []) {
       if (
         codNorm.includes('REF-SALA') ||
         codNorm.includes('EMB') ||
+        codNorm.startsWith('AGL-JJV') ||
+        codNorm.startsWith('JJV-') ||
         nomNorm.includes('sala de refrigeracion') ||
         nomNorm.includes('bomba de refrigeracion') ||
         nomNorm.includes('embolsadora') ||
         nomNorm.includes('embandejadora') ||
-        areaNorm.includes('servicio')
+        nomNorm.includes('cloro') ||
+        nomNorm.includes('jjv') ||
+        areaNorm.includes('servicio') ||
+        areaNorm.includes('jjv') ||
+        areaNorm.includes('cloro')
       ) {
         return false
       }
@@ -739,10 +745,16 @@ export async function fetchOtsConTiempoDetencion(equiposList = []) {
         const esExcluido =
           areaStr.includes('servicio') ||
           areaStr.includes('refrigeracion') ||
+          areaStr.includes('jjv') ||
+          areaStr.includes('cloro') ||
           nombreStr.includes('refrigeracion') ||
           nombreStr.includes('embolsadora') ||
           nombreStr.includes('embandejadora') ||
-          codStr.includes('EMB')
+          nombreStr.includes('cloro') ||
+          nombreStr.includes('jjv') ||
+          codStr.includes('EMB') ||
+          codStr.startsWith('AGL-JJV') ||
+          codStr.startsWith('JJV-')
         return esCerrada && esLineaDetenida && tieneMinutos && !esExcluido
       })
       .map((ot) => {
