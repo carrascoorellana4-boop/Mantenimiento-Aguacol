@@ -21,6 +21,11 @@ const ComprasProveedoresView = lazyView(() => import('./components/ComprasProvee
 import Icon from './components/Icon'
 import LoginView from './components/LoginView'
 import UpdateBanner from './components/UpdateBanner'
+import ErpHomeView from './components/ErpHomeView'
+import ErpModuleHubView from './components/ErpModuleHubView'
+import ErpBreadcrumb from './components/ErpBreadcrumb'
+import ErpSubmodulePlaceholderView from './components/ErpSubmodulePlaceholderView'
+import { ERP_MODULE_MAP } from './config/erpModules'
 import {
   getUserRole,
   isOperatorRole,
@@ -380,8 +385,27 @@ function App() {
   const allowedViews = useMemo(() => getUserAllowedViews(session?.user), [session?.user])
   const userDisplay = useMemo(() => getUserDisplayInfo(session?.user), [session?.user])
 
-  // Helper para consultar si una vista está autorizada
-  const isViewAllowed = (view) => allowedViews.includes('*') || allowedViews.includes(view)
+  // Helper para consultar si una vista está autorizada (sin ampliar privilegios existentes)
+  const isViewAllowed = (view) => {
+    if (allowedViews.includes('*') || allowedViews.includes(view)) return true
+    if (view in ERP_MODULE_MAP) {
+      const mod = ERP_MODULE_MAP[view]
+      if (mod.adminOnly) return isAdmin
+      return (mod.requiredAnyViews || []).some((v) => allowedViews.includes(v))
+    }
+    if (view === 'gestion-componentes') return allowedViews.includes('arbol-activos')
+    if (view === 'bodega') return allowedViews.includes('repuestos') || allowedViews.includes('dashboard-inventario')
+    if (view === 'kpi-compras') {
+      return (
+        allowedViews.includes('compras') &&
+        (allowedViews.includes('disponibilidad') ||
+          allowedViews.includes('dashboard') ||
+          allowedViews.includes('dashboard-inventario'))
+      )
+    }
+    if (view === 'usuarios-roles-estructura') return isAdmin
+    return false
+  }
 
   // Control estricto de navegación según permisos de vistas
   useEffect(() => {
@@ -3164,49 +3188,80 @@ function App() {
             </div>
           ) : (
             <>
-          {/* GRUPO 1: GENERAL */}
-          {(isViewAllowed('home') || isViewAllowed('dashboard')) && (
+          {/* GENERAL */}
+          {isViewAllowed('home') && (
             <div className="nav-section">
               <h3 className="nav-section-title">General</h3>
               <ul className="nav-list">
-                {isViewAllowed('home') && (
-                  <li>
-                    <button
-                      type="button"
-                      className={`nav-item ${activeView === 'home' ? 'active' : ''}`}
-                      onClick={() => setActiveView('home')}
-                    >
-                      <span className="nav-item-icon"><Icon n="home" /></span>
-                      <span>Inicio</span>
-                    </button>
-                  </li>
-                )}
-                {isViewAllowed('dashboard') && (
-                  <li>
-                    <button
-                      type="button"
-                      className={`nav-item ${activeView === 'dashboard' ? 'active' : ''}`}
-                      onClick={() => setActiveView('dashboard')}
-                    >
-                      <span className="nav-item-icon"><Icon n="chart" /></span>
-                      <span>Dashboard</span>
-                    </button>
-                  </li>
-                )}
+                <li>
+                  <button
+                    type="button"
+                    className={`nav-item ${activeView === 'home' ? 'active' : ''}`}
+                    onClick={() => setActiveView('home')}
+                  >
+                    <span className="nav-item-icon"><Icon n="home" /></span>
+                    <span>Inicio</span>
+                  </button>
+                </li>
               </ul>
             </div>
           )}
 
-          {/* GRUPO 2: MANTENIMIENTO */}
-          {(isViewAllowed('ordenes-trabajo') ||
-            isViewAllowed('solicitud-mantenimiento') ||
-            isViewAllowed('mantenimiento-preventivo') ||
-            isViewAllowed('disponibilidad') ||
-            isViewAllowed('bitacora') ||
-            isViewAllowed('arbol-activos')) && (
+          {/* MÓDULO 1: PLANIFICACIÓN DE MANTENIMIENTO (PM) — AZUL */}
+          {isViewAllowed('modulo-pm') && (
             <div className="nav-section">
-              <h3 className="nav-section-title">Mantenimiento</h3>
+              <h3 className="nav-section-title">
+                <span className="nav-section-title-dot nav-dot-blue" aria-hidden="true" />
+                Planificación (PM)
+              </h3>
               <ul className="nav-list">
+                <li>
+                  <button
+                    type="button"
+                    className={`nav-item ${activeView === 'modulo-pm' ? 'active' : ''}`}
+                    onClick={() => setActiveView('modulo-pm')}
+                  >
+                    <span className="nav-item-icon"><Icon n="tools" /></span>
+                    <span>Resumen PM</span>
+                  </button>
+                </li>
+                {isViewAllowed('arbol-activos') && (
+                  <li>
+                    <button
+                      type="button"
+                      className={`nav-item ${activeView === 'arbol-activos' ? 'active' : ''}`}
+                      onClick={() => setActiveView('arbol-activos')}
+                    >
+                      <span className="nav-item-icon"><Icon n="tree" /></span>
+                      <span>Árbol de Activos</span>
+                    </button>
+                  </li>
+                )}
+                {isViewAllowed('gestion-componentes') && (
+                  <li>
+                    <button
+                      type="button"
+                      className={`nav-item ${activeView === 'gestion-componentes' ? 'active' : ''}`}
+                      onClick={() => setActiveView('gestion-componentes')}
+                    >
+                      <span className="nav-item-icon"><Icon n="cog" /></span>
+                      <span>Gestión de Componentes</span>
+                    </button>
+                  </li>
+                )}
+                {isViewAllowed('solicitud-mantenimiento') && (
+                  <li>
+                    <button
+                      type="button"
+                      className={`nav-item ${activeView === 'solicitud-mantenimiento' ? 'active' : ''}`}
+                      onClick={() => setActiveView('solicitud-mantenimiento')}
+                      title="Abrir formulario de Solicitud de Mantenimiento (/solicitud-mantenimiento)"
+                    >
+                      <span className="nav-item-icon"><Icon n="plus" /></span>
+                      <span>Solicitudes</span>
+                    </button>
+                  </li>
+                )}
                 {isViewAllowed('ordenes-trabajo') && (
                   <li>
                     <button
@@ -3219,19 +3274,6 @@ function App() {
                     </button>
                   </li>
                 )}
-                {isViewAllowed('solicitud-mantenimiento') && (
-                  <li>
-                    <button
-                      type="button"
-                      className={`nav-item ${activeView === 'solicitud-mantenimiento' ? 'active' : ''}`}
-                      onClick={() => setActiveView('solicitud-mantenimiento')}
-                      title="Abrir formulario de Solicitud de Mantenimiento (/solicitud-mantenimiento)"
-                    >
-                      <span className="nav-item-icon"><Icon n="tools" /></span>
-                      <span>Solicitud de Mantenimiento</span>
-                    </button>
-                  </li>
-                )}
                 {isViewAllowed('mantenimiento-preventivo') && (
                   <li>
                     <button
@@ -3241,18 +3283,6 @@ function App() {
                     >
                       <span className="nav-item-icon"><Icon n="calendar-check" /></span>
                       <span>Mantenimiento Preventivo</span>
-                    </button>
-                  </li>
-                )}
-                {isViewAllowed('disponibilidad') && (
-                  <li>
-                    <button
-                      type="button"
-                      className={`nav-item ${activeView === 'disponibilidad' ? 'active' : ''}`}
-                      onClick={() => setActiveView('disponibilidad')}
-                    >
-                      <span className="nav-item-icon"><Icon n="chart" /></span>
-                      <span>Disponibilidad KPI</span>
                     </button>
                   </li>
                 )}
@@ -3272,41 +3302,28 @@ function App() {
                     </button>
                   </li>
                 )}
-                {isViewAllowed('arbol-activos') && (
-                  <li>
-                    <button
-                      type="button"
-                      className={`nav-item ${activeView === 'arbol-activos' ? 'active' : ''}`}
-                      onClick={() => setActiveView('arbol-activos')}
-                    >
-                      <span className="nav-item-icon"><Icon n="tree" /></span>
-                      <span>Árbol de Activos</span>
-                    </button>
-                  </li>
-                )}
               </ul>
             </div>
           )}
 
-          {/* GRUPO 3: INVENTARIO */}
-          {(isViewAllowed('dashboard-inventario') ||
-            isViewAllowed('repuestos') ||
-            (isAdmin && (isViewAllowed('nuevo-repuesto') || isViewAllowed('retiro')))) && (
+          {/* MÓDULO 2: GESTIÓN DE MATERIALES (MM) — VERDE */}
+          {isViewAllowed('modulo-mm') && (
             <div className="nav-section">
-              <h3 className="nav-section-title">Inventario</h3>
+              <h3 className="nav-section-title">
+                <span className="nav-section-title-dot nav-dot-green" aria-hidden="true" />
+                Materiales (MM)
+              </h3>
               <ul className="nav-list">
-                {isViewAllowed('dashboard-inventario') && (
-                  <li>
-                    <button
-                      type="button"
-                      className={`nav-item ${activeView === 'dashboard-inventario' ? 'active' : ''}`}
-                      onClick={() => setActiveView('dashboard-inventario')}
-                    >
-                      <span className="nav-item-icon"><Icon n="box" /></span>
-                      <span>Inventario General</span>
-                    </button>
-                  </li>
-                )}
+                <li>
+                  <button
+                    type="button"
+                    className={`nav-item ${activeView === 'modulo-mm' ? 'active' : ''}`}
+                    onClick={() => setActiveView('modulo-mm')}
+                  >
+                    <span className="nav-item-icon"><Icon n="box" /></span>
+                    <span>Resumen MM</span>
+                  </button>
+                </li>
                 {isViewAllowed('repuestos') && (
                   <li>
                     <button
@@ -3315,7 +3332,19 @@ function App() {
                       onClick={handleCancel}
                     >
                       <span className="nav-item-icon"><Icon n="box" /></span>
-                      <span>Repuestos</span>
+                      <span>Inventario (Repuestos)</span>
+                    </button>
+                  </li>
+                )}
+                {isViewAllowed('bodega') && (
+                  <li>
+                    <button
+                      type="button"
+                      className={`nav-item ${activeView === 'bodega' ? 'active' : ''}`}
+                      onClick={() => setActiveView('bodega')}
+                    >
+                      <span className="nav-item-icon"><Icon n="folder" /></span>
+                      <span>Bodega</span>
                     </button>
                   </li>
                 )}
@@ -3365,30 +3394,123 @@ function App() {
                     </button>
                   </li>
                 )}
+                {isViewAllowed('compras') && (
+                  <li>
+                    <button
+                      type="button"
+                      className={`nav-item ${activeView === 'compras' ? 'active' : ''}`}
+                      onClick={() => setActiveView('compras')}
+                    >
+                      <span className="nav-item-icon"><Icon n="cart" /></span>
+                      <span>Compras y Proveedores</span>
+                    </button>
+                  </li>
+                )}
               </ul>
             </div>
           )}
 
-          {/* GRUPO 4: COMPRAS */}
-          {isViewAllowed('compras') && (
+          {/* MÓDULO 3: INDICADORES KPI — NARANJA */}
+          {isViewAllowed('modulo-kpi') && (
             <div className="nav-section">
-              <h3 className="nav-section-title">Compras</h3>
+              <h3 className="nav-section-title">
+                <span className="nav-section-title-dot nav-dot-orange" aria-hidden="true" />
+                Indicadores KPI
+              </h3>
               <ul className="nav-list">
                 <li>
                   <button
                     type="button"
-                    className={`nav-item ${activeView === 'compras' ? 'active' : ''}`}
-                    onClick={() => setActiveView('compras')}
+                    className={`nav-item ${activeView === 'modulo-kpi' ? 'active' : ''}`}
+                    onClick={() => setActiveView('modulo-kpi')}
                   >
-                    <span className="nav-item-icon"><Icon n="cart" /></span>
-                    <span>Compras</span>
+                    <span className="nav-item-icon"><Icon n="chart" /></span>
+                    <span>Panel KPI</span>
+                  </button>
+                </li>
+                {isViewAllowed('disponibilidad') && (
+                  <li>
+                    <button
+                      type="button"
+                      className={`nav-item ${activeView === 'disponibilidad' ? 'active' : ''}`}
+                      onClick={() => setActiveView('disponibilidad')}
+                    >
+                      <span className="nav-item-icon"><Icon n="target" /></span>
+                      <span>Disponibilidad KPI</span>
+                    </button>
+                  </li>
+                )}
+                {isViewAllowed('dashboard') && (
+                  <li>
+                    <button
+                      type="button"
+                      className={`nav-item ${activeView === 'dashboard' ? 'active' : ''}`}
+                      onClick={() => setActiveView('dashboard')}
+                    >
+                      <span className="nav-item-icon"><Icon n="chart" /></span>
+                      <span>Dashboard Mantenimiento</span>
+                    </button>
+                  </li>
+                )}
+                {isViewAllowed('dashboard-inventario') && (
+                  <li>
+                    <button
+                      type="button"
+                      className={`nav-item ${activeView === 'dashboard-inventario' ? 'active' : ''}`}
+                      onClick={() => setActiveView('dashboard-inventario')}
+                    >
+                      <span className="nav-item-icon"><Icon n="box" /></span>
+                      <span>Dashboard Inventario</span>
+                    </button>
+                  </li>
+                )}
+              </ul>
+            </div>
+          )}
+
+          {/* MÓDULO 4: USUARIOS Y ROLES — MORADO (Solo Administrador) */}
+          {isAdmin && (
+            <div className="nav-section">
+              <h3 className="nav-section-title">
+                <span className="nav-section-title-dot nav-dot-purple" aria-hidden="true" />
+                Usuarios y roles
+              </h3>
+              <ul className="nav-list">
+                <li>
+                  <button
+                    type="button"
+                    className={`nav-item ${activeView === 'modulo-usuarios' ? 'active' : ''}`}
+                    onClick={() => setActiveView('modulo-usuarios')}
+                  >
+                    <span className="nav-item-icon"><Icon n="shield" /></span>
+                    <span>Resumen Usuarios</span>
+                  </button>
+                </li>
+                <li>
+                  <button
+                    type="button"
+                    className={`nav-item ${activeView === 'usuarios' ? 'active' : ''}`}
+                    onClick={() => setActiveView('usuarios')}
+                  >
+                    <span className="nav-item-icon"><Icon n="user" /></span>
+                    <span>Administrar Usuarios</span>
+                  </button>
+                </li>
+                <li>
+                  <button
+                    type="button"
+                    className={`nav-item ${activeView === 'usuarios-roles-estructura' ? 'active' : ''}`}
+                    onClick={() => setActiveView('usuarios-roles-estructura')}
+                  >
+                    <span className="nav-item-icon"><Icon n="shield" /></span>
+                    <span>Roles y Permisos</span>
                   </button>
                 </li>
               </ul>
             </div>
           )}
 
-          {userRole === 'tecnico' && (
+          {(isAdmin || userRole === 'tecnico') && (
             <div className="nav-section">
               <h3 className="nav-section-title">Avisos</h3>
               <ul className="nav-list">
@@ -3400,34 +3522,6 @@ function App() {
                   >
                     <span className="nav-item-icon"><Icon n="bell" /></span>
                     <span>Notificaciones</span>
-                  </button>
-                </li>
-              </ul>
-            </div>
-          )}
-
-          {isAdmin && (
-            <div className="nav-section">
-              <h3 className="nav-section-title">Administración</h3>
-              <ul className="nav-list">
-                <li>
-                  <button
-                    type="button"
-                    className={`nav-item ${activeView === 'push-iphone' ? 'active' : ''}`}
-                    onClick={() => setActiveView('push-iphone')}
-                  >
-                    <span className="nav-item-icon"><Icon n="bell" /></span>
-                    <span>Notificaciones</span>
-                  </button>
-                </li>
-                <li>
-                  <button
-                    type="button"
-                    className={`nav-item ${activeView === 'usuarios' ? 'active' : ''}`}
-                    onClick={() => setActiveView('usuarios')}
-                  >
-                    <span className="nav-item-icon"><Icon n="user" /></span>
-                    <span>Usuarios y roles</span>
                   </button>
                 </li>
               </ul>
@@ -3504,233 +3598,84 @@ function App() {
           />
         ) : (
           <>
-        {/* VISTA 0: Home General */}
+        {/* Navegación jerárquica (Breadcrumb) en vistas internas */}
+        {activeView !== 'home' && activeView !== 'login' && (
+          <ErpBreadcrumb
+            activeView={activeView}
+            onNavigate={(view) => {
+              if (view === 'bitacora') {
+                setBitacoraSuccessMessage('')
+                setBitacoraError('')
+              }
+              setActiveView(view)
+            }}
+            isViewAllowed={isViewAllowed}
+          />
+        )}
+
+        {/* VISTA 0: Nueva Pantalla Principal ERP (Cuadrícula 2 × 2 de 4 Módulos) */}
         {activeView === 'home' && (
-          <>
-            <header className="content-header home-header">
-              <div className="header-info">
-                <h1 className="page-title">Sistema de Gestión de Mantenimiento</h1>
-                <p className="page-subtitle">
-                  Gestión integral de mantenimiento, activos, repuestos y compras.
-                </p>
-              </div>
-              <div className="home-header-badge">
-                <span className="badge-pulse"></span>
-                <span>Plataforma Operativa ERP</span>
-              </div>
-            </header>
+          <ErpHomeView
+            session={session}
+            userDisplay={userDisplay}
+            isViewAllowed={isViewAllowed}
+            onNavigate={setActiveView}
+          />
+        )}
 
-            <section className="content-body home-content-body">
-              <div className="home-modules-grid">
-                {/* 1. ÓRDENES DE TRABAJO */}
-                {isViewAllowed('ordenes-trabajo') && (
-                  <div
-                    className="home-module-card"
-                    onClick={() => setActiveView('ordenes-trabajo')}
-                    role="button"
-                    tabIndex={0}
-                    onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && setActiveView('ordenes-trabajo')}
-                  >
-                    <div className="home-card-header">
-                      <div className="home-card-icon-wrap icon-ot">
-                        <span className="home-card-icon"><Icon n="tools" /></span>
-                      </div>
-                      <span className="home-card-badge badge-dev">
-                        {userAllowedArea && userAllowedArea.toLowerCase() !== 'mantenimiento' ? `Área ${userAllowedArea}` : 'En desarrollo'}
-                      </span>
-                    </div>
-                    <div className="home-card-body">
-                      <h3 className="home-card-title">
-                        Órdenes de Trabajo {userAllowedArea && userAllowedArea.toLowerCase() !== 'mantenimiento' ? `(${userAllowedArea})` : ''}
-                      </h3>
-                      <p className="home-card-desc">
-                        Tablero Kanban móvil y desktop sincronizado con ficha de OT, control de estados en tiempo real y auditoría.
-                      </p>
-                    </div>
-                    <div className="home-card-footer">
-                      <span className="home-card-action">
-                        Ingresar <span className="arrow">→</span>
-                      </span>
-                    </div>
-                  </div>
-                )}
+        {/* VISTAS HUB DE LOS 4 MÓDULOS PRINCIPALES */}
+        {(activeView === 'modulo-pm' ||
+          activeView === 'modulo-mm' ||
+          activeView === 'modulo-kpi' ||
+          activeView === 'modulo-usuarios') && (
+          <ErpModuleHubView
+            moduleId={activeView}
+            isViewAllowed={isViewAllowed}
+            onNavigate={(view) => {
+              if (view === 'bitacora') {
+                setBitacoraSuccessMessage('')
+                setBitacoraError('')
+              }
+              setActiveView(view)
+            }}
+          />
+        )}
 
-                {/* 2. ÁRBOL DE ACTIVOS */}
-                {isViewAllowed('arbol-activos') && (
-                  <div
-                    className="home-module-card"
-                    onClick={() => setActiveView('arbol-activos')}
-                    role="button"
-                    tabIndex={0}
-                    onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && setActiveView('arbol-activos')}
-                  >
-                    <div className="home-card-header">
-                      <div className="home-card-icon-wrap icon-activos">
-                        <span className="home-card-icon"><Icon n="tree" /></span>
-                      </div>
-                      <span className="home-card-badge badge-preview">Estructura</span>
-                    </div>
-                    <div className="home-card-body">
-                      <h3 className="home-card-title">Árbol de Activos</h3>
-                      <p className="home-card-desc">
-                        Visualización jerárquica de equipos, máquinas y componentes de planta.
-                      </p>
-                    </div>
-                    <div className="home-card-footer">
-                      <span className="home-card-action">
-                        Ingresar <span className="arrow">→</span>
-                      </span>
-                    </div>
-                  </div>
-                )}
-
-                {/* 3. INVENTARIO GENERAL DE REPUESTOS */}
-                {isViewAllowed('dashboard') && (
-                  <div
-                    className="home-module-card card-active-module"
-                    onClick={() => setActiveView('dashboard')}
-                    role="button"
-                    tabIndex={0}
-                    onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && setActiveView('dashboard')}
-                  >
-                    <div className="home-card-header">
-                      <div className="home-card-icon-wrap icon-inventario">
-                        <span className="home-card-icon"><Icon n="box" /></span>
-                      </div>
-                      <span className="home-card-badge badge-active">Módulo Activo</span>
-                    </div>
-                    <div className="home-card-body">
-                      <h3 className="home-card-title">Inventario General de Repuestos</h3>
-                      <p className="home-card-desc">
-                        Stock disponible, valorización, movimientos, retiros y control de repuestos.
-                      </p>
-                    </div>
-                    <div className="home-card-footer">
-                      <span className="home-card-action">
-                        Ingresar <span className="arrow">→</span>
-                      </span>
-                    </div>
-                  </div>
-                )}
-
-                {/* 4. COMPRAS */}
-                {isViewAllowed('compras') && (
-                  <div
-                    className="home-module-card"
-                    onClick={() => setActiveView('compras')}
-                    role="button"
-                    tabIndex={0}
-                    onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && setActiveView('compras')}
-                  >
-                    <div className="home-card-header">
-                      <div className="home-card-icon-wrap icon-compras">
-                        <span className="home-card-icon"><Icon n="cart" /></span>
-                      </div>
-                      <span className="home-card-badge badge-dev">En desarrollo</span>
-                    </div>
-                    <div className="home-card-body">
-                      <h3 className="home-card-title">Compras</h3>
-                      <p className="home-card-desc">
-                        Solicitudes, cotizaciones, órdenes de compra, proveedores y seguimiento de adquisiciones.
-                      </p>
-                    </div>
-                    <div className="home-card-footer">
-                      <span className="home-card-action">
-                        Ingresar <span className="arrow">→</span>
-                      </span>
-                    </div>
-                  </div>
-                )}
-
-                {/* 5. MANTENIMIENTO PREVENTIVO */}
-                {isViewAllowed('mantenimiento-preventivo') && (
-                  <div
-                    className="home-module-card card-active-module"
-                    onClick={() => setActiveView('mantenimiento-preventivo')}
-                    role="button"
-                    tabIndex={0}
-                    onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && setActiveView('mantenimiento-preventivo')}
-                  >
-                    <div className="home-card-header">
-                      <div className="home-card-icon-wrap icon-preventivo">
-                        <span className="home-card-icon"><Icon n="calendar-check" /></span>
-                      </div>
-                      <span className="home-card-badge badge-active">MÓDULO ACTIVO</span>
-                    </div>
-                    <div className="home-card-body">
-                      <h3 className="home-card-title">Mantenimiento Preventivo</h3>
-                      <p className="home-card-desc">
-                        Planificación, ejecución y seguimiento del mantenimiento preventivo de equipos.
-                      </p>
-                    </div>
-                    <div className="home-card-footer">
-                      <span className="home-card-action">
-                        Ingresar <span className="arrow">→</span>
-                      </span>
-                    </div>
-                  </div>
-                )}
-
-                {/* 6. KPI DE DISPONIBILIDAD */}
-                {isViewAllowed('disponibilidad') && (
-                  <div
-                    className="home-module-card card-active-module"
-                    onClick={() => setActiveView('disponibilidad')}
-                    role="button"
-                    tabIndex={0}
-                    onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && setActiveView('disponibilidad')}
-                  >
-                    <div className="home-card-header">
-                      <div className="home-card-icon-wrap icon-disponibilidad">
-                        <span className="home-card-icon"><Icon n="chart" /></span>
-                      </div>
-                      <span className="home-card-badge badge-active">MÓDULO ACTIVO</span>
-                    </div>
-                    <div className="home-card-body">
-                      <h3 className="home-card-title">KPI de Disponibilidad</h3>
-                      <p className="home-card-desc">
-                        Consolidación de tiempos de producción, detenciones por falla o mantenimiento y cálculo de disponibilidad por activo.
-                      </p>
-                    </div>
-                    <div className="home-card-footer">
-                      <span className="home-card-action">
-                        Ingresar <span className="arrow">→</span>
-                      </span>
-                    </div>
-                  </div>
-                )}
-
-                {/* 7. SOLICITUD DE MANTENIMIENTO */}
-                {isViewAllowed('solicitud-mantenimiento') && (
-                  <div
-                    className="home-module-card card-active-module"
-                    onClick={() => setActiveView('solicitud-mantenimiento')}
-                    role="button"
-                    tabIndex={0}
-                    onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && setActiveView('solicitud-mantenimiento')}
-                  >
-                    <div className="home-card-header">
-                      <div className="home-card-icon-wrap" style={{ background: 'rgba(56, 189, 248, 0.15)', color: '#38bdf8' }}>
-                        <span className="home-card-icon"><Icon n="tools" /></span>
-                      </div>
-                      <span className="home-card-badge badge-active">LINK PÚBLICO / QR</span>
-                    </div>
-                    <div className="home-card-body">
-                      <h3 className="home-card-title">Solicitud de Mantenimiento</h3>
-                      <p className="home-card-desc">
-                        Ventana para levantar fallas, requerimientos y paradas operacionales desde planta (/solicitud-mantenimiento).
-                      </p>
-                    </div>
-                    <div className="home-card-footer">
-                      <span className="home-card-action">
-                        Abrir Ventana <span className="arrow">→</span>
-                      </span>
-                    </div>
-                  </div>
-                )}
-              </div>
-            </section>
-          </>
+        {/* VISTAS PREPARATORIAS DE SUBMÓDULOS EN EXPANSIÓN (Sin cambios a BD ni datos ficticios) */}
+        {(activeView === 'gestion-componentes' ||
+          activeView === 'bodega' ||
+          activeView === 'kpi-compras' ||
+          activeView === 'usuarios-roles-estructura') && (
+          <ErpSubmodulePlaceholderView
+            view={activeView}
+            isAdmin={isAdmin}
+            isViewAllowed={isViewAllowed}
+            onNavigate={setActiveView}
+            onOpenNuevoRepuesto={() => {
+              if (session) {
+                setFormData(INITIAL_FORM_STATE)
+                setErrors({})
+                setSuccessMessage('')
+                setServerError('')
+                setIsSaved(false)
+                setActiveView('nuevo-repuesto')
+              } else {
+                setLoginError('Inicie sesión para registrar un nuevo repuesto.')
+                setActiveView('login')
+              }
+            }}
+            onOpenRetiro={() => {
+              if (session) {
+                setRetiroErrors({})
+                setRetiroSuccess('')
+                setRetiroServerError('')
+                setActiveView('retiro')
+              } else {
+                setLoginError('Inicie sesión para registrar retiros de repuestos.')
+                setActiveView('login')
+              }
+            }}
+          />
         )}
 
         {/* VISTA PLACEHOLDER: Órdenes de Trabajo */}

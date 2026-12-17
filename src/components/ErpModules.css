@@ -1,0 +1,792 @@
+/* ==========================================================================
+   AGUACOL ERP — ARQUITECTURA MODULAR DE 4 PILARES (PM · MM · KPI · USUARIOS)
+   Diseño propio AGUACOL, soporte nativo modo claro / modo oscuro y responsive
+   ========================================================================== */
+
+/* ---------- Breadcrumb jerárquico accesible (Modern Web Guidance) ---------- */
+.erp-breadcrumb-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  padding: 0.7rem 1.5rem;
+  background-color: var(--card-bg);
+  border-bottom: 1px solid var(--border-color);
+}
+
+.erp-breadcrumb > ol {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: 0.85rem;
+}
+
+.erp-breadcrumb > ol > li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+/* Separador decorativo oculto al árbol de accesibilidad */
+.erp-breadcrumb > ol > li + li::before {
+  content: "/" / "";
+  color: var(--text-muted);
+  margin-inline-end: 0.15rem;
+}
+
+.erp-breadcrumb > ol > li > a {
+  color: var(--text-secondary);
+  text-decoration: none;
+  padding: 0.2rem 0.4rem;
+  border-radius: 6px;
+  transition: color 0.15s ease, background-color 0.15s ease;
+}
+
+.erp-breadcrumb > ol > li > a:hover {
+  color: var(--primary-color);
+  text-decoration: underline;
+  background-color: rgba(37, 99, 235, 0.08);
+}
+
+.erp-breadcrumb > ol > li > a:focus-visible {
+  outline: 2px solid var(--primary-color);
+  outline-offset: 2px;
+  position: relative;
+  z-index: 1;
+}
+
+.erp-breadcrumb > ol > li > a[aria-current="page"] {
+  color: var(--text-primary);
+  font-weight: 700;
+  pointer-events: none;
+}
+
+@media (forced-colors: active) {
+  .erp-breadcrumb > ol > li > a[aria-current="page"] {
+    text-decoration: underline;
+    border: 1px solid CanvasText;
+  }
+}
+
+.erp-breadcrumb-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.35rem 0.75rem;
+  border-radius: 7px;
+  border: 1px solid var(--border-color);
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.erp-breadcrumb-back:hover {
+  color: var(--text-primary);
+  border-color: var(--primary-color);
+  background-color: rgba(37, 99, 235, 0.06);
+}
+
+.erp-breadcrumb-back:focus-visible {
+  outline: 2px solid var(--primary-color);
+  outline-offset: 2px;
+}
+
+/* ---------- Encabezado Corporativo Pantalla Principal ---------- */
+.erp-home-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.25rem;
+  flex-wrap: wrap;
+  padding: 1.5rem 2rem;
+  background-color: var(--card-bg);
+  border-bottom: 1px solid var(--border-color);
+}
+
+.erp-home-brand {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.erp-home-logo-mark {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #1d4ed8, #0ea5e9);
+  color: #ffffff;
+  font-weight: 800;
+  font-size: 0.95rem;
+  letter-spacing: 0.04em;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  box-shadow: 0 6px 16px rgba(37, 99, 235, 0.28);
+}
+
+.erp-home-kicker {
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--primary-color);
+  margin-bottom: 0.15rem;
+}
+
+.erp-home-title {
+  font-size: clamp(1.35rem, 2.2vw, 1.85rem);
+  font-weight: 800;
+  color: var(--text-primary);
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  margin: 0;
+}
+
+.erp-home-subtitle {
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+  margin: 0.25rem 0 0;
+}
+
+.erp-home-user-card {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.55rem 0.95rem;
+  border-radius: 12px;
+  background-color: var(--bg-color);
+  border: 1px solid var(--border-color);
+}
+
+.erp-home-user-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  background: rgba(37, 99, 235, 0.14);
+  color: var(--primary-color);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.erp-home-user-meta {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+}
+
+.erp-home-user-name {
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.erp-home-user-role {
+  font-size: 0.74rem;
+  color: var(--text-muted);
+}
+
+/* ---------- Cuadrícula 2 x 2 de 4 Módulos Principales ---------- */
+.erp-home-body {
+  padding: 2rem;
+  width: 100%;
+  max-width: 1320px;
+  margin: 0 auto;
+}
+
+.erp-pillars-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: 1fr;
+  gap: 1.5rem;
+}
+
+@media (max-width: 860px) {
+  .erp-home-header {
+    padding: 1.25rem;
+  }
+  .erp-home-body {
+    padding: 1.25rem;
+  }
+  .erp-pillars-grid {
+    grid-template-columns: 1fr;
+    grid-auto-rows: auto;
+  }
+}
+
+/* Colores corporativos por módulo */
+.erp-accent-blue {
+  --mod-accent: #2563eb;
+  --mod-accent-strong: #1d4ed8;
+  --mod-accent-soft: rgba(37, 99, 235, 0.12);
+  --mod-accent-border: rgba(37, 99, 235, 0.34);
+}
+
+.erp-accent-green {
+  --mod-accent: #059669;
+  --mod-accent-strong: #047857;
+  --mod-accent-soft: rgba(5, 150, 105, 0.12);
+  --mod-accent-border: rgba(5, 150, 105, 0.34);
+}
+
+.erp-accent-orange {
+  --mod-accent: #ea580c;
+  --mod-accent-strong: #c2410c;
+  --mod-accent-soft: rgba(234, 88, 12, 0.12);
+  --mod-accent-border: rgba(234, 88, 12, 0.34);
+}
+
+.erp-accent-purple {
+  --mod-accent: #7c3aed;
+  --mod-accent-strong: #6d28d9;
+  --mod-accent-soft: rgba(124, 58, 237, 0.12);
+  --mod-accent-border: rgba(124, 58, 237, 0.34);
+}
+
+@media (prefers-color-scheme: dark) {
+  .erp-accent-blue   { --mod-accent: #60a5fa; --mod-accent-soft: rgba(59, 130, 246, 0.16); --mod-accent-border: rgba(96, 165, 250, 0.38); }
+  .erp-accent-green  { --mod-accent: #34d399; --mod-accent-soft: rgba(16, 185, 129, 0.16); --mod-accent-border: rgba(52, 211, 153, 0.38); }
+  .erp-accent-orange { --mod-accent: #fb923c; --mod-accent-soft: rgba(249, 115, 22, 0.16); --mod-accent-border: rgba(251, 146, 60, 0.38); }
+  .erp-accent-purple { --mod-accent: #a78bfa; --mod-accent-soft: rgba(139, 92, 246, 0.16); --mod-accent-border: rgba(167, 139, 250, 0.38); }
+}
+
+.erp-pillar-card {
+  position: relative;
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 1.25rem;
+  padding: 1.85rem;
+  border-radius: 16px;
+  background-color: var(--card-bg);
+  border: 1px solid var(--border-color);
+  border-top: 4px solid var(--mod-accent);
+  box-shadow: var(--shadow-sm);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.erp-pillar-card:not(.is-locked):has(a.erp-card-link:hover) {
+  transform: translateY(-4px);
+  box-shadow: var(--shadow-lg);
+  border-color: var(--mod-accent-border);
+  border-top-color: var(--mod-accent);
+}
+
+.erp-pillar-card:has(a.erp-card-link:focus-visible) {
+  outline: 2px solid var(--mod-accent);
+  outline-offset: 3px;
+}
+
+.erp-pillar-card.is-locked {
+  opacity: 0.62;
+}
+
+.erp-pillar-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.erp-pillar-icon {
+  width: 54px;
+  height: 54px;
+  border-radius: 14px;
+  background-color: var(--mod-accent-soft);
+  border: 1px solid var(--mod-accent-border);
+  color: var(--mod-accent);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.5rem;
+  flex-shrink: 0;
+  transition: transform 0.2s ease;
+}
+
+.erp-pillar-card:not(.is-locked):has(a.erp-card-link:hover) .erp-pillar-icon {
+  transform: scale(1.06);
+}
+
+.erp-pillar-code {
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 0.3rem 0.7rem;
+  border-radius: 999px;
+  background-color: var(--mod-accent-soft);
+  color: var(--mod-accent);
+  border: 1px solid var(--mod-accent-border);
+}
+
+.erp-pillar-title {
+  margin: 0;
+  font-size: 1.35rem;
+  font-weight: 800;
+  color: var(--text-primary);
+  letter-spacing: -0.015em;
+}
+
+.erp-card-link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.erp-card-link:focus-visible {
+  outline: none;
+}
+
+.erp-card-link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 16px;
+}
+
+.erp-pillar-tagline {
+  margin: 0.35rem 0 0;
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+  line-height: 1.45;
+}
+
+.erp-pillar-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.45rem 0.9rem;
+}
+
+@container (max-width: 420px) {
+  .erp-pillar-list {
+    grid-template-columns: 1fr;
+  }
+}
+
+.erp-pillar-list li {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.84rem;
+  color: var(--text-secondary);
+}
+
+.erp-pillar-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background-color: var(--mod-accent);
+  flex-shrink: 0;
+}
+
+.erp-pillar-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 0.95rem;
+  border-top: 1px solid var(--border-color);
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--mod-accent);
+}
+
+.erp-pillar-arrow {
+  display: inline-flex;
+  transition: transform 0.2s ease;
+}
+
+.erp-pillar-card:not(.is-locked):has(a.erp-card-link:hover) .erp-pillar-arrow {
+  transform: translateX(4px);
+}
+
+/* ---------- Pantalla Interna de Módulo (Hub) ---------- */
+.erp-module-container {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  padding: 1.75rem 2rem;
+  width: 100%;
+  max-width: 1320px;
+  margin: 0 auto;
+}
+
+@media (max-width: 768px) {
+  .erp-module-container {
+    padding: 1.25rem;
+  }
+}
+
+.erp-module-hero {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1.25rem;
+  flex-wrap: wrap;
+  padding: 1.5rem 1.75rem;
+  border-radius: 16px;
+  background-color: var(--card-bg);
+  border: 1px solid var(--border-color);
+  border-left: 5px solid var(--mod-accent);
+  box-shadow: var(--shadow-sm);
+}
+
+.erp-module-hero-main {
+  display: flex;
+  align-items: flex-start;
+  gap: 1rem;
+  max-width: 820px;
+}
+
+.erp-module-hero h1 {
+  margin: 0;
+  font-size: clamp(1.3rem, 2vw, 1.65rem);
+  font-weight: 800;
+  color: var(--text-primary);
+}
+
+.erp-module-hero p {
+  margin: 0.35rem 0 0;
+  font-size: 0.92rem;
+  color: var(--text-secondary);
+}
+
+.erp-note-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65rem;
+  padding: 0.85rem 1.15rem;
+  border-radius: 10px;
+  background-color: var(--mod-accent-soft);
+  border: 1px solid var(--mod-accent-border);
+  color: var(--text-primary);
+  font-size: 0.85rem;
+  line-height: 1.45;
+}
+
+.erp-submodules-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+  gap: 1.25rem;
+}
+
+.erp-sub-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1.4rem;
+  border-radius: 14px;
+  background-color: var(--card-bg);
+  border: 1px solid var(--border-color);
+  box-shadow: var(--shadow-sm);
+  transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.erp-sub-card:not(.is-locked):has(a.erp-card-link:hover) {
+  transform: translateY(-3px);
+  border-color: var(--mod-accent-border);
+  box-shadow: var(--shadow-md);
+}
+
+.erp-sub-card:has(a.erp-card-link:focus-visible) {
+  outline: 2px solid var(--mod-accent);
+  outline-offset: 2px;
+}
+
+.erp-sub-card.is-locked {
+  opacity: 0.6;
+}
+
+.erp-sub-card a:not(.erp-card-link),
+.erp-sub-card button {
+  position: relative;
+  z-index: 1;
+}
+
+.erp-sub-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.erp-sub-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 11px;
+  background-color: var(--mod-accent-soft);
+  border: 1px solid var(--mod-accent-border);
+  color: var(--mod-accent);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.2rem;
+  flex-shrink: 0;
+}
+
+.erp-status-badge {
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 0.24rem 0.6rem;
+  border-radius: 999px;
+}
+
+.erp-status-operativo {
+  background: rgba(16, 185, 129, 0.14);
+  color: #059669;
+  border: 1px solid rgba(16, 185, 129, 0.32);
+}
+
+.erp-status-parcial {
+  background: rgba(14, 165, 233, 0.14);
+  color: #0284c7;
+  border: 1px solid rgba(14, 165, 233, 0.32);
+}
+
+.erp-status-pendiente {
+  background: rgba(245, 158, 11, 0.14);
+  color: #b45309;
+  border: 1px solid rgba(245, 158, 11, 0.34);
+}
+
+@media (prefers-color-scheme: dark) {
+  .erp-status-operativo { color: #6ee7b7; }
+  .erp-status-parcial { color: #7dd3fc; }
+  .erp-status-pendiente { color: #fcd34d; }
+}
+
+.erp-sub-title {
+  margin: 0;
+  font-size: 1.08rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.erp-sub-desc {
+  margin: 0.35rem 0 0;
+  font-size: 0.86rem;
+  color: var(--text-secondary);
+  line-height: 1.48;
+}
+
+.erp-sub-bullets {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.erp-sub-bullets li {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.erp-sub-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--border-color);
+  font-size: 0.83rem;
+  font-weight: 700;
+  color: var(--mod-accent);
+}
+
+.erp-secondary-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.35rem 0.65rem;
+  border-radius: 7px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-color);
+  color: var(--text-primary);
+  font-size: 0.76rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.erp-secondary-btn:hover {
+  border-color: var(--mod-accent);
+  color: var(--mod-accent);
+}
+
+/* ---------- Categorías KPI (3 bloques) ---------- */
+.erp-kpi-category {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 1.35rem;
+  border-radius: 14px;
+  background-color: var(--card-bg);
+  border: 1px solid var(--border-color);
+}
+
+.erp-kpi-cat-header {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.erp-kpi-cat-header h2 {
+  margin: 0;
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.erp-kpi-cat-header p {
+  margin: 0.15rem 0 0;
+  font-size: 0.84rem;
+  color: var(--text-secondary);
+}
+
+.erp-planned-box {
+  padding: 0.9rem 1.05rem;
+  border-radius: 10px;
+  background-color: var(--bg-color);
+  border: 1px dashed var(--border-color);
+}
+
+.erp-planned-box-title {
+  font-size: 0.76rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+  margin-bottom: 0.45rem;
+}
+
+.erp-planned-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.erp-planned-tag {
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+  background-color: var(--card-bg);
+  border: 1px solid var(--border-color);
+  padding: 0.25rem 0.6rem;
+  border-radius: 8px;
+}
+
+/* ---------- Vistas Iniciales de Submódulos Pendientes ---------- */
+.erp-hierarchy-flow {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+  gap: 0.85rem;
+}
+
+.erp-hierarchy-step {
+  padding: 1rem;
+  border-radius: 12px;
+  background-color: var(--bg-color);
+  border: 1px solid var(--border-color);
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.erp-hierarchy-num {
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: var(--mod-accent);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.erp-hierarchy-name {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.erp-hierarchy-ex {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  line-height: 1.4;
+}
+
+.erp-disciplines-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 1rem;
+}
+
+.erp-discipline-card {
+  padding: 1rem;
+  border-radius: 12px;
+  background-color: var(--bg-color);
+  border: 1px solid var(--border-color);
+}
+
+.erp-discipline-card h3 {
+  margin: 0 0 0.55rem;
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.erp-action-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.erp-primary-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.6rem 1.05rem;
+  border-radius: 9px;
+  border: none;
+  background-color: var(--mod-accent);
+  color: #ffffff;
+  font-size: 0.86rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: opacity 0.15s ease;
+}
+
+.erp-primary-btn:hover {
+  opacity: 0.9;
+}
+
+/* Indicador discreto de color por sección en sidebar */
+.nav-section-title-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  margin-right: 0.45rem;
+  vertical-align: middle;
+}
+.nav-dot-blue { background-color: #3b82f6; }
+.nav-dot-green { background-color: #10b981; }
+.nav-dot-orange { background-color: #f97316; }
+.nav-dot-purple { background-color: #8b5cf6; }
