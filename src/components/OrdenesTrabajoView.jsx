@@ -3,13 +3,17 @@ import Select from './Select'
 import { useState, useEffect, useMemo, useRef } from 'react'
 import { TECNICOS_BASE } from '../config/tecnicos'
 import { parseTecnicos, formatTecnicos } from '../lib/tecnicos'
-import { getUserAllowedArea, isOtInAllowedArea, isAreaMatching, getUserRole } from '../lib/authRoles'
+import { getUserAllowedArea, isOtInAllowedArea, isAreaMatching, getUserRole, getUserDisplayInfo } from '../lib/authRoles'
+import { openOtDocumentoTercero } from '../lib/otDocumentoTercero'
 import {
   ESTADOS_OT,
   ORIGENES_OT,
   PRIORIDADES_OT,
+  TIPOS_SERVICIO_TERCERO,
   formatCodigoOt,
   resolveOtEquipoDisplay,
+  getOtEquiposList,
+  fetchProveedoresActivos,
   createOrdenTrabajo,
   changeOtStatus,
   updateOrdenTrabajoDetails,
@@ -111,6 +115,16 @@ export default function OrdenesTrabajoView({
   const [filterEquipoId, setFilterEquipoId] = useState('')
   const [filterTecnico, setFilterTecnico] = useState('')
   const [filterOrigen, setFilterOrigen] = useState('')
+  const [filterServicioTercero, setFilterServicioTercero] = useState('') // '' | 'tercero' | 'interno'
+  const [proveedoresList, setProveedoresList] = useState([])
+
+  useEffect(() => {
+    let active = true
+    fetchProveedoresActivos().then((list) => {
+      if (active) setProveedoresList(list || [])
+    })
+    return () => { active = false }
+  }, [])
 
   // Estado de Drag & Drop
   const [draggedOtId, setDraggedOtId] = useState(null)
@@ -150,6 +164,16 @@ export default function OrdenesTrabajoView({
   const [fichaTrabajo, setFichaTrabajo] = useState('')
   const [fichaPrioridad, setFichaPrioridad] = useState('Media')
   const [fichaEquipoId, setFichaEquipoId] = useState('')
+  const [fichaEquiposAdicionales, setFichaEquiposAdicionales] = useState([])
+  const [fichaAddEquipoId, setFichaAddEquipoId] = useState('')
+  const [fichaEsServicioTercero, setFichaEsServicioTercero] = useState(false)
+  const [fichaProveedorId, setFichaProveedorId] = useState('')
+  const [fichaTerceroNombre, setFichaTerceroNombre] = useState('')
+  const [fichaTerceroRut, setFichaTerceroRut] = useState('')
+  const [fichaTerceroContacto, setFichaTerceroContacto] = useState('')
+  const [fichaTerceroTipoServicio, setFichaTerceroTipoServicio] = useState(TIPOS_SERVICIO_TERCERO[0])
+  const [fichaTerceroAlcance, setFichaTerceroAlcance] = useState('')
+  const [fichaTerceroFechaRequerida, setFichaTerceroFechaRequerida] = useState('')
   const [fichaValidationError, setFichaValidationError] = useState('')
   const [fichaSaving, setFichaSaving] = useState(false)
   const [fichaPendingFinalizarMode, setFichaPendingFinalizarMode] = useState(false)
@@ -189,6 +213,16 @@ export default function OrdenesTrabajoView({
       setFichaTrabajo(selectedOt.trabajo || '')
       setFichaPrioridad(selectedOt.prioridad || 'Media')
       setFichaEquipoId(selectedOt.equipo_id || '')
+      setFichaEquiposAdicionales(Array.isArray(selectedOt.equipos_adicionales) ? selectedOt.equipos_adicionales : [])
+      setFichaAddEquipoId('')
+      setFichaEsServicioTercero(Boolean(selectedOt.es_servicio_tercero))
+      setFichaProveedorId(selectedOt.proveedor_id || '')
+      setFichaTerceroNombre(selectedOt.tercero_nombre || '')
+      setFichaTerceroRut(selectedOt.tercero_rut || '')
+      setFichaTerceroContacto(selectedOt.tercero_contacto || '')
+      setFichaTerceroTipoServicio(selectedOt.tercero_tipo_servicio || TIPOS_SERVICIO_TERCERO[0])
+      setFichaTerceroAlcance(selectedOt.tercero_alcance || '')
+      setFichaTerceroFechaRequerida(selectedOt.tercero_fecha_requerida || '')
       setFichaCondicionLinea(selectedOt.condicion_linea || '')
       setFichaUtilizoRepuestos(selectedOt.utilizo_repuestos ? 'si' : 'no')
       if (selectedOt.tiempo_detencion_minutos !== undefined && selectedOt.tiempo_detencion_minutos !== null) {
@@ -239,8 +273,9 @@ export default function OrdenesTrabajoView({
 
   // Modal para Crear Nueva OT
   const [isNuevaOtModalOpen, setIsNuevaOtModalOpen] = useState(false)
-  const [nuevaOtForm, setNuevaOtForm] = useState({
+  const INITIAL_NUEVA_OT_FORM = {
     equipo_id: '',
+    equipos_adicionales: [],
     ubicacion: '',
     trabajo: '',
     tecnico: 'Maximiliano Badilla',
@@ -251,8 +286,18 @@ export default function OrdenesTrabajoView({
     tipo_falla: 'Mecánica',
     condicion_linea: 'Línea produciendo',
     tiempo_detencion_horas: '',
-    tiempo_detencion_minutos: ''
-  })
+    tiempo_detencion_minutos: '',
+    es_servicio_tercero: false,
+    proveedor_id: '',
+    tercero_nombre: '',
+    tercero_rut: '',
+    tercero_contacto: '',
+    tercero_tipo_servicio: TIPOS_SERVICIO_TERCERO[0],
+    tercero_alcance: '',
+    tercero_fecha_requerida: ''
+  }
+  const [nuevaOtForm, setNuevaOtForm] = useState(INITIAL_NUEVA_OT_FORM)
+  const [nuevaOtExtraEquipoId, setNuevaOtExtraEquipoId] = useState('')
   const [nuevaOtError, setNuevaOtError] = useState('')
   const [nuevaOtSubmitting, setNuevaOtSubmitting] = useState(false)
 
@@ -284,6 +329,7 @@ export default function OrdenesTrabajoView({
     setFilterEquipoId('')
     setFilterTecnico('')
     setFilterOrigen('')
+    setFilterServicioTercero('')
   }
 
   // Catálogo dinámico de áreas disponibles para filtrado
@@ -343,8 +389,14 @@ export default function OrdenesTrabajoView({
   const filteredOrdenes = useMemo(() => {
     return ordenesList.filter((ot) => {
       if (filterArea && !isOtInAllowedArea(ot, filterArea, equiposList)) return false
-      if (filterEquipoId && ot.equipo_id !== filterEquipoId) return false
+      if (filterEquipoId) {
+        const allEqs = getOtEquiposList(ot, equiposList)
+        const matchEq = ot.equipo_id === filterEquipoId || allEqs.some((e) => e.id === filterEquipoId)
+        if (!matchEq) return false
+      }
       if (filterOrigen && ot.origen !== filterOrigen) return false
+      if (filterServicioTercero === 'tercero' && !ot.es_servicio_tercero) return false
+      if (filterServicioTercero === 'interno' && ot.es_servicio_tercero) return false
       if (filterTecnico) {
         const tecs = parseTecnicos(ot.tecnico)
         const matchTec =
@@ -355,24 +407,28 @@ export default function OrdenesTrabajoView({
       if (searchQuery.trim()) {
         const q = searchQuery.toLowerCase().trim()
         const { equipoNombre, ubicacionDisplay } = resolveOtEquipoDisplay(ot, equiposList)
+        const extraEqNames = getOtEquiposList(ot, equiposList).map((e) => (e.nombre || '').toLowerCase()).join(' ')
         const cod = formatCodigoOt(ot).toLowerCase()
         const trab = (ot.trabajo || '').toLowerCase()
         const tec = (ot.tecnico || '').toLowerCase()
         const sol = (ot.solucion_definitiva || '').toLowerCase()
+        const terc = `${ot.tercero_nombre || ''} ${ot.tercero_tipo_servicio || ''} ${ot.tercero_rut || ''}`.toLowerCase()
         if (
           !cod.includes(q) &&
           !equipoNombre.toLowerCase().includes(q) &&
+          !extraEqNames.includes(q) &&
           !ubicacionDisplay.toLowerCase().includes(q) &&
           !trab.includes(q) &&
           !tec.includes(q) &&
-          !sol.includes(q)
+          !sol.includes(q) &&
+          !terc.includes(q)
         ) {
           return false
         }
       }
       return true
     })
-  }, [ordenesList, filterArea, filterEquipoId, filterOrigen, filterTecnico, searchQuery, equiposList])
+  }, [ordenesList, filterArea, filterEquipoId, filterOrigen, filterServicioTercero, filterTecnico, searchQuery, equiposList])
 
   // Agrupación directa por estado
   const columnsMap = useMemo(() => {
@@ -536,14 +592,17 @@ export default function OrdenesTrabajoView({
     // Pendiente -> En curso
     if (ot.estado === 'Pendiente' && targetStatus === 'En curso') {
       const tec = parseTecnicos(ot.tecnico).join(' / ')
-      if (!tec) {
+      const ejecutorTercero = ot.es_servicio_tercero && (ot.tercero_nombre || '').trim()
+      if (!tec && !ejecutorTercero) {
         showToast('Debe asignar un mecánico antes de iniciar el trabajo.', 'error')
         setSelectedOtId(ot.id)
         return
       }
       executeStatusChangeWithOptimisticUi(ot, 'En curso', {
         fecha_hora_inicio_trabajo: new Date().toISOString(),
-        comentario: `Trabajo iniciado por ${tec}`
+        comentario: tec
+          ? `Trabajo iniciado por ${tec}`
+          : `Servicio externo iniciado con tercero: ${ejecutorTercero}`
       })
       showToast(`Trabajo iniciado en ${formatCodigoOt(ot)}. Se registró automáticamente la hora de inicio.`, 'success')
       return
@@ -812,8 +871,9 @@ export default function OrdenesTrabajoView({
 
       if (shouldFinalize && selectedOt.estado !== 'Finalizada') {
         const trimmedTec = (fichaTecnico || '').trim()
-        if (parseTecnicos(trimmedTec).length === 0) {
-          setFichaValidationError('Debe asignar un mecánico antes de finalizar el trabajo.')
+        const isTerceroValid = (fichaEsServicioTercero || selectedOt.es_servicio_tercero) && Boolean((fichaTerceroNombre || selectedOt.tercero_nombre || '').trim())
+        if (parseTecnicos(trimmedTec).length === 0 && !isTerceroValid) {
+          setFichaValidationError('Debe asignar un mecánico o empresa tercero antes de finalizar el trabajo.')
           return
         }
         if (!fichaCondicionLinea) {
@@ -873,6 +933,10 @@ export default function OrdenesTrabajoView({
           const m = parseInt(fichaTiempoMinutos, 10) || 0
           totalFichaMinutos = Math.max(0, h * 60 + m)
         }
+        if (fichaEsServicioTercero && !(fichaTerceroNombre || '').trim()) {
+          setFichaValidationError('Debe indicar el nombre o razón social del tercero / proveedor externo.')
+          return
+        }
         const updatesPayload = {
           trabajo: fichaTrabajo,
           tecnico: fichaTecnico,
@@ -882,6 +946,20 @@ export default function OrdenesTrabajoView({
           condicion_linea: fichaCondicionLinea || null,
           tiempo_detencion_minutos: totalFichaMinutos,
           utilizo_repuestos: fichaUtilizoRepuestos === 'si'
+        }
+
+        if (isUserAdmin) {
+          updatesPayload.equipos_adicionales = (fichaEquiposAdicionales || []).filter(
+            (x) => x && x.id && x.id !== (fichaEquipoId || selectedOt.equipo_id)
+          )
+          updatesPayload.es_servicio_tercero = Boolean(fichaEsServicioTercero)
+          updatesPayload.proveedor_id = fichaEsServicioTercero ? (fichaProveedorId || null) : null
+          updatesPayload.tercero_nombre = fichaEsServicioTercero ? (fichaTerceroNombre || '').trim() || null : null
+          updatesPayload.tercero_rut = fichaEsServicioTercero ? (fichaTerceroRut || '').trim() || null : null
+          updatesPayload.tercero_contacto = fichaEsServicioTercero ? (fichaTerceroContacto || '').trim() || null : null
+          updatesPayload.tercero_tipo_servicio = fichaEsServicioTercero ? (fichaTerceroTipoServicio || null) : null
+          updatesPayload.tercero_alcance = fichaEsServicioTercero ? (fichaTerceroAlcance || '').trim() || null : null
+          updatesPayload.tercero_fecha_requerida = fichaEsServicioTercero ? (fichaTerceroFechaRequerida || null) : null
         }
 
         if (hasEquipoChanged && targetEq) {
@@ -925,6 +1003,10 @@ export default function OrdenesTrabajoView({
       setNuevaOtError('Debe ingresar la descripción del trabajo o problema.')
       return
     }
+    if (nuevaOtForm.es_servicio_tercero && !(nuevaOtForm.tercero_nombre || '').trim()) {
+      setNuevaOtError('Debe ingresar el nombre o razón social del tercero / contratista.')
+      return
+    }
 
     setNuevaOtError('')
     setNuevaOtSubmitting(true)
@@ -936,9 +1018,13 @@ export default function OrdenesTrabajoView({
         const m = parseInt(nuevaOtForm.tiempo_detencion_minutos, 10) || 0
         totalMinutos = Math.max(0, h * 60 + m)
       }
+      const userDisp = getUserDisplayInfo(session?.user)
+      const solicitanteDefault = userDisp?.name || session?.user?.email || 'Mantenimiento AGUACOL'
       const created = await createOrdenTrabajo(
         {
           ...nuevaOtForm,
+          solicitante_nombre: nuevaOtForm.es_servicio_tercero ? solicitanteDefault : undefined,
+          solicitante_area: nuevaOtForm.es_servicio_tercero ? 'Mantenimiento' : undefined,
           tiempo_detencion_minutos: totalMinutos
         },
         equiposList,
@@ -949,22 +1035,15 @@ export default function OrdenesTrabajoView({
         return [created, ...prev]
       })
       setIsNuevaOtModalOpen(false)
-      setNuevaOtForm({
-        equipo_id: '',
-        ubicacion: '',
-        trabajo: '',
-        tecnico: 'Maximiliano Badilla',
-        origen: 'Manual',
-        prioridad: 'Media',
-        tipo_intervencion: 'Correctiva',
-        es_falla: true,
-        tipo_falla: 'Mecánica',
-        condicion_linea: 'Línea produciendo',
-        tiempo_detencion_horas: '',
-        tiempo_detencion_minutos: ''
-      })
+      setNuevaOtForm(INITIAL_NUEVA_OT_FORM)
+      setNuevaOtExtraEquipoId('')
       setMobileActiveTab('Pendiente')
-      showToast(`${formatCodigoOt(created)} creada en Pendientes`, 'success')
+      if (created.es_servicio_tercero) {
+        setSelectedOtId(created.id)
+        showToast(`${formatCodigoOt(created)} creada para tercero. Documento de respaldo listo.`, 'success')
+      } else {
+        showToast(`${formatCodigoOt(created)} creada en Pendientes`, 'success')
+      }
     } catch (err) {
       setNuevaOtError(err.message || 'Error al crear la Orden de Trabajo.')
     } finally {
@@ -1086,10 +1165,33 @@ export default function OrdenesTrabajoView({
         </div>
 
         {/* Resumen siempre visible: lo justo para ubicar la OT de un vistazo */}
-        <h4 className="ot-card-equipo">{equipoNombre}</h4>
+        {(() => {
+          const allEqs = getOtEquiposList(ot, equiposList)
+          const extraCount = allEqs.length > 1 ? allEqs.length - 1 : 0
+          return (
+            <h4 className="ot-card-equipo">
+              {equipoNombre}
+              {extraCount > 0 && (
+                <span className="ot-card-multi-eq-badge" title={allEqs.map((e) => e.nombre).join(', ')}>
+                  +{extraCount} {extraCount === 1 ? 'equipo' : 'equipos'}
+                </span>
+              )}
+            </h4>
+          )
+        })()}
+        {ot.es_servicio_tercero && (
+          <div className="ot-card-tercero-strip">
+            <Icon n="doc" size="0.95em" />
+            <span>
+              <strong>Servicio a Tercero:</strong> {ot.tercero_nombre || 'Proveedor externo'}
+            </span>
+          </div>
+        )}
         <p className="ot-card-trabajo">{ot.trabajo}</p>
         <div className="ot-card-resumen">
-          <span className="ot-card-tecnico-name">{formatTecnicos(ot.tecnico)}</span>
+          <span className="ot-card-tecnico-name">
+            {ot.tecnico ? formatTecnicos(ot.tecnico) : ot.es_servicio_tercero ? `Tercero: ${ot.tercero_nombre || 'Externo'}` : formatTecnicos(ot.tecnico)}
+          </span>
           <span className="ot-card-date">{formatFechaHoraCL(ot.fecha_reporte)}</span>
           {ot.condicion_linea === 'Línea detenida' && (
             <span className="ot-condicion-badge detenida"><Icon n="stop" size="1em" /> Detenida</span>
@@ -1208,6 +1310,17 @@ export default function OrdenesTrabajoView({
               onClick={() => handleInitiateStatusChange(ot, 'En curso', 'button')}
             >
               {isUpdatingCard ? 'Actualizando...' : 'Reabrir'}
+            </button>
+          )}
+
+          {ot.es_servicio_tercero && (
+            <button
+              type="button"
+              className="ot-card-btn ot-card-btn-doc"
+              onClick={() => openOtDocumentoTercero(ot, equiposList, getUserDisplayInfo(session?.user)?.name)}
+              title="Generar documento oficial de respaldo para el tercero"
+            >
+              <Icon n="doc" size="0.95em" /> Documento
             </button>
           )}
 
@@ -1418,7 +1531,7 @@ export default function OrdenesTrabajoView({
           aria-expanded={filtrosAbiertos}
           onClick={() => setFiltrosAbiertos((v) => !v)}
         >
-          Filtros{(filterArea || filterEquipoId || filterTecnico || filterOrigen) ? ' (activos)' : ''}
+          Filtros{(filterArea || filterEquipoId || filterTecnico || filterOrigen || filterServicioTercero) ? ' (activos)' : ''}
           <Icon n={filtrosAbiertos ? 'x' : 'down'} size="1em" />
         </button>
 
@@ -1485,11 +1598,22 @@ export default function OrdenesTrabajoView({
           ))}
         </Select>
 
+        <Select
+          className="ot-filter-select-item"
+          value={filterServicioTercero}
+          onChange={(e) => setFilterServicioTercero(e.target.value)}
+          aria-label="Tipo de ejecución"
+        >
+          <option value="">Interna y Terceros</option>
+          <option value="tercero">Solo Servicio a Tercero</option>
+          <option value="interno">Solo Mantención Interna</option>
+        </Select>
+
         <button
           type="button"
           className="ot-filter-clear-btn"
           onClick={handleClearAllFilters}
-          disabled={!searchQuery && !filterArea && !filterEquipoId && !filterTecnico && !filterOrigen}
+          disabled={!searchQuery && !filterArea && !filterEquipoId && !filterTecnico && !filterOrigen && !filterServicioTercero}
         >
           Limpiar
         </button>
@@ -1688,6 +1812,11 @@ export default function OrdenesTrabajoView({
                         <span className="ot-ficha-origin-tag">
                           Origen: <strong>{selectedOt.origen || 'Manual'}</strong>
                         </span>
+                        {selectedOt.es_servicio_tercero && (
+                          <span className="ot-ficha-tercero-badge">
+                            <Icon n="doc" size="0.95em" /> Servicio a Tercero
+                          </span>
+                        )}
                         {selectedOt.solicitante_nombre && (
                           <span className="ot-ficha-origin-tag" style={{ background: '#e0f2fe', color: '#0369a1' }}>
                             Solicitante: <strong>{selectedOt.solicitante_nombre} ({selectedOt.solicitante_area || selectedOt.area || 'Planta'})</strong>
@@ -1841,6 +1970,40 @@ export default function OrdenesTrabajoView({
                             Reabrir OT
                           </button>
                         )}
+                        <button
+                          type="button"
+                          className={`ot-card-btn ${selectedOt.es_servicio_tercero || fichaEsServicioTercero ? 'ot-card-btn-doc' : 'ot-card-btn-ver'}`}
+                          onClick={() =>
+                            openOtDocumentoTercero(
+                              {
+                                ...selectedOt,
+                                equipo_id: fichaEquipoId || selectedOt.equipo_id,
+                                equipos_adicionales: fichaEquiposAdicionales,
+                                es_servicio_tercero: fichaEsServicioTercero,
+                                tercero_nombre: fichaTerceroNombre,
+                                tercero_rut: fichaTerceroRut,
+                                tercero_contacto: fichaTerceroContacto,
+                                tercero_tipo_servicio: fichaTerceroTipoServicio,
+                                tercero_alcance: fichaTerceroAlcance,
+                                tercero_fecha_requerida: fichaTerceroFechaRequerida,
+                                trabajo: fichaTrabajo,
+                                tecnico: fichaTecnico,
+                                prioridad: fichaPrioridad,
+                                solucion_definitiva: fichaSolucion,
+                                trabajo_pendiente: fichaTrabajoPendiente,
+                                condicion_linea: fichaCondicionLinea || selectedOt.condicion_linea
+                              },
+                              equiposList,
+                              getUserDisplayInfo(session?.user)?.name
+                            )
+                          }
+                          title="Abrir documento imprimible / PDF de respaldo para el tercero"
+                        >
+                          <Icon n="doc" size="0.95em" />
+                          {selectedOt.es_servicio_tercero || fichaEsServicioTercero
+                            ? 'Documento Tercero (PDF)'
+                            : 'Imprimir OT'}
+                        </button>
                         {isUserAdmin && (
                           <button
                             type="button"
@@ -1979,6 +2142,252 @@ export default function OrdenesTrabajoView({
                             ))}
                           </Select>
                         </div>
+
+                        {/* Equipos adicionales asignados a la OT */}
+                        {(isUserAdmin || fichaEquiposAdicionales.length > 0) && (
+                          <div className="form-group full-width">
+                            <label className="form-label" htmlFor="ficha-add-equipo-select">
+                              Equipos adicionales asignados ({fichaEquiposAdicionales.length})
+                            </label>
+                            {fichaEquiposAdicionales.length > 0 && (
+                              <div className="ot-multi-equipos-chips">
+                                {fichaEquiposAdicionales.map((eq) => (
+                                  <span key={eq.id} className="ot-equipo-chip">
+                                    <span>{eq.nombre}{eq.area ? ` · ${eq.area}` : ''}</span>
+                                    {isUserAdmin && (
+                                      <button
+                                        type="button"
+                                        className="ot-equipo-chip-remove"
+                                        aria-label={`Quitar ${eq.nombre}`}
+                                        onClick={() =>
+                                          setFichaEquiposAdicionales((prev) => prev.filter((x) => x.id !== eq.id))
+                                        }
+                                      >
+                                        ×
+                                      </button>
+                                    )}
+                                  </span>
+                                ))}
+                              </div>
+                            )}
+                            {isUserAdmin && (
+                              <div className="ot-multi-equipo-add-row">
+                                <Select
+                                  id="ficha-add-equipo-select"
+                                  className="form-select"
+                                  value={fichaAddEquipoId}
+                                  onChange={(e) => {
+                                    const pickedId = e.target.value
+                                    setFichaAddEquipoId('')
+                                    if (!pickedId || pickedId === fichaEquipoId) return
+                                    const eq = equiposList.find((x) => x.id === pickedId)
+                                    if (!eq) return
+                                    setFichaEquiposAdicionales((prev) =>
+                                      prev.some((x) => x.id === eq.id)
+                                        ? prev
+                                        : [...prev, { id: eq.id, codigo: eq.codigo || '', nombre: eq.nombre, area: eq.area || '' }]
+                                    )
+                                  }}
+                                >
+                                  <option value="">+ Agregar otro equipo a esta OT...</option>
+                                  {Object.entries(groupedEquipos).map(([areaName, eqs]) => (
+                                    <optgroup key={areaName} label={areaName}>
+                                      {eqs
+                                        .filter((eq) => eq.id !== fichaEquipoId && !fichaEquiposAdicionales.some((x) => x.id === eq.id))
+                                        .map((eq) => (
+                                          <option key={eq.id} value={eq.id}>
+                                            {eq.nombre} {eq.codigo ? `[${eq.codigo}]` : ''}
+                                          </option>
+                                        ))}
+                                    </optgroup>
+                                  ))}
+                                </Select>
+                              </div>
+                            )}
+                          </div>
+                        )}
+
+                        {/* Sección Necesidad de Servicio a Tercero */}
+                        {(isUserAdmin || fichaEsServicioTercero) && (
+                          <div className="form-group full-width">
+                            <div className={`ot-tercero-panel ${fichaEsServicioTercero ? 'is-active' : ''}`}>
+                              <div className="ot-tercero-panel-head">
+                                <label className="ot-tercero-toggle-label">
+                                  {isUserAdmin && (
+                                    <input
+                                      type="checkbox"
+                                      checked={fichaEsServicioTercero}
+                                      onChange={(e) => setFichaEsServicioTercero(e.target.checked)}
+                                    />
+                                  )}
+                                  <span>
+                                    <Icon n="doc" size="1em" /> Necesidad de Servicio a Tercero (Proveedor Externo)
+                                  </span>
+                                </label>
+                                {fichaEsServicioTercero && (
+                                  <button
+                                    type="button"
+                                    className="ot-card-btn ot-card-btn-doc"
+                                    onClick={() =>
+                                      openOtDocumentoTercero(
+                                        {
+                                          ...selectedOt,
+                                          equipo_id: fichaEquipoId || selectedOt.equipo_id,
+                                          equipos_adicionales: fichaEquiposAdicionales,
+                                          es_servicio_tercero: true,
+                                          tercero_nombre: fichaTerceroNombre,
+                                          tercero_rut: fichaTerceroRut,
+                                          tercero_contacto: fichaTerceroContacto,
+                                          tercero_tipo_servicio: fichaTerceroTipoServicio,
+                                          tercero_alcance: fichaTerceroAlcance,
+                                          tercero_fecha_requerida: fichaTerceroFechaRequerida,
+                                          trabajo: fichaTrabajo,
+                                          tecnico: fichaTecnico,
+                                          prioridad: fichaPrioridad,
+                                          solucion_definitiva: fichaSolucion,
+                                          trabajo_pendiente: fichaTrabajoPendiente,
+                                          condicion_linea: fichaCondicionLinea || selectedOt.condicion_linea
+                                        },
+                                        equiposList,
+                                        getUserDisplayInfo(session?.user)?.name
+                                      )
+                                    }
+                                  >
+                                    <Icon n="doc" size="0.95em" /> Ver / Imprimir Respaldo
+                                  </button>
+                                )}
+                              </div>
+
+                              {fichaEsServicioTercero && (
+                                <div className="form-grid" style={{ marginTop: '0.75rem' }}>
+                                  {isUserAdmin && proveedoresList.length > 0 && (
+                                    <div className="form-group full-width">
+                                      <label className="form-label" htmlFor="ficha-proveedor-select">
+                                        Proveedor registrado (opcional)
+                                      </label>
+                                      <Select
+                                        id="ficha-proveedor-select"
+                                        className="form-select"
+                                        value={fichaProveedorId}
+                                        onChange={(e) => {
+                                          const pid = e.target.value
+                                          setFichaProveedorId(pid)
+                                          const prov = proveedoresList.find((p) => p.id === pid)
+                                          if (prov) {
+                                            setFichaTerceroNombre(prov.razon_social || '')
+                                            setFichaTerceroRut(prov.rut_identificador || '')
+                                            const cont = [prov.contacto, prov.telefono, prov.email].filter(Boolean).join(' · ')
+                                            if (cont) setFichaTerceroContacto(cont)
+                                          }
+                                        }}
+                                      >
+                                        <option value="">-- Seleccionar proveedor o escribir manualmente --</option>
+                                        {proveedoresList.map((p) => (
+                                          <option key={p.id} value={p.id}>
+                                            {p.razon_social} {p.rut_identificador ? `(${p.rut_identificador})` : ''}
+                                          </option>
+                                        ))}
+                                      </Select>
+                                    </div>
+                                  )}
+
+                                  <div className="form-group">
+                                    <label className="form-label" htmlFor="ficha-tercero-nombre">
+                                      Empresa / Tercero <span className="required-mark">*</span>
+                                    </label>
+                                    <input
+                                      id="ficha-tercero-nombre"
+                                      type="text"
+                                      className="form-input"
+                                      disabled={!isUserAdmin}
+                                      placeholder="Ej. Maestranza Industrial SpA"
+                                      value={fichaTerceroNombre}
+                                      onChange={(e) => setFichaTerceroNombre(e.target.value)}
+                                    />
+                                  </div>
+
+                                  <div className="form-group">
+                                    <label className="form-label" htmlFor="ficha-tercero-rut">
+                                      RUT Tercero
+                                    </label>
+                                    <input
+                                      id="ficha-tercero-rut"
+                                      type="text"
+                                      className="form-input"
+                                      disabled={!isUserAdmin}
+                                      placeholder="Ej. 76.123.456-7"
+                                      value={fichaTerceroRut}
+                                      onChange={(e) => setFichaTerceroRut(e.target.value)}
+                                    />
+                                  </div>
+
+                                  <div className="form-group">
+                                    <label className="form-label" htmlFor="ficha-tercero-tipo">
+                                      Tipo de servicio
+                                    </label>
+                                    <Select
+                                      id="ficha-tercero-tipo"
+                                      className="form-select"
+                                      disabled={!isUserAdmin}
+                                      value={fichaTerceroTipoServicio}
+                                      onChange={(e) => setFichaTerceroTipoServicio(e.target.value)}
+                                    >
+                                      {TIPOS_SERVICIO_TERCERO.map((ts) => (
+                                        <option key={ts} value={ts}>
+                                          {ts}
+                                        </option>
+                                      ))}
+                                    </Select>
+                                  </div>
+
+                                  <div className="form-group">
+                                    <label className="form-label" htmlFor="ficha-tercero-fecha">
+                                      Fecha requerida
+                                    </label>
+                                    <input
+                                      id="ficha-tercero-fecha"
+                                      type="date"
+                                      className="form-input"
+                                      disabled={!isUserAdmin}
+                                      value={fichaTerceroFechaRequerida}
+                                      onChange={(e) => setFichaTerceroFechaRequerida(e.target.value)}
+                                    />
+                                  </div>
+
+                                  <div className="form-group full-width">
+                                    <label className="form-label" htmlFor="ficha-tercero-contacto">
+                                      Contacto / Teléfono / Correo del tercero
+                                    </label>
+                                    <input
+                                      id="ficha-tercero-contacto"
+                                      type="text"
+                                      className="form-input"
+                                      disabled={!isUserAdmin}
+                                      placeholder="Ej. Juan Pérez · +56 9 ... · contacto@empresa.cl"
+                                      value={fichaTerceroContacto}
+                                      onChange={(e) => setFichaTerceroContacto(e.target.value)}
+                                    />
+                                  </div>
+
+                                  <div className="form-group full-width">
+                                    <label className="form-label" htmlFor="ficha-tercero-alcance">
+                                      Alcance / Condiciones para documento de respaldo
+                                    </label>
+                                    <textarea
+                                      id="ficha-tercero-alcance"
+                                      className="form-textarea"
+                                      rows={2}
+                                      disabled={!isUserAdmin}
+                                      placeholder="Condiciones de ingreso a planta, entregables, pruebas requeridas o garantías..."
+                                      value={fichaTerceroAlcance}
+                                      onChange={(e) => setFichaTerceroAlcance(e.target.value)}
+                                    />
+                                  </div>
+                                </div>
+                              )}
+                            </div>
+                          </div>
+                        )}
 
                         <div className="form-group full-width">
                           <label className="form-label" htmlFor="ficha-tecnico-input">
@@ -2809,9 +3218,209 @@ export default function OrdenesTrabajoView({
                 )}
 
                 <div className="form-grid">
+                  {/* Selector de Modalidad: Mantenimiento Interno vs Necesidad de Servicio a Tercero */}
+                  <div className="form-group full-width">
+                    <label className="form-label">Tipo de Orden de Trabajo</label>
+                    <div className="ot-condicion-options-row">
+                      <label
+                        className={`ot-condicion-opt-card ${
+                          !nuevaOtForm.es_servicio_tercero ? 'selected-produciendo' : ''
+                        }`}
+                      >
+                        <input
+                          type="radio"
+                          name="nueva_ot_modalidad"
+                          checked={!nuevaOtForm.es_servicio_tercero}
+                          onChange={() =>
+                            setNuevaOtForm((prev) => ({
+                              ...prev,
+                              es_servicio_tercero: false
+                            }))
+                          }
+                        />
+                        <div>
+                          <div className="ot-condicion-opt-title">
+                            <Icon n="tools" size="1em" /> Mantención Interna
+                          </div>
+                          <div className="ot-condicion-opt-subtitle">Ejecución con técnicos de planta</div>
+                        </div>
+                      </label>
+
+                      <label
+                        className={`ot-condicion-opt-card ${
+                          nuevaOtForm.es_servicio_tercero ? 'selected-tercero' : ''
+                        }`}
+                      >
+                        <input
+                          type="radio"
+                          name="nueva_ot_modalidad"
+                          checked={nuevaOtForm.es_servicio_tercero}
+                          onChange={() =>
+                            setNuevaOtForm((prev) => ({
+                              ...prev,
+                              es_servicio_tercero: true
+                            }))
+                          }
+                        />
+                        <div>
+                          <div className="ot-condicion-opt-title">
+                            <Icon n="doc" size="1em" /> Servicio a Tercero
+                          </div>
+                          <div className="ot-condicion-opt-subtitle">Genera respaldo formal para contratista</div>
+                        </div>
+                      </label>
+                    </div>
+                  </div>
+
+                  {/* Datos de Necesidad de Servicio a Tercero */}
+                  {nuevaOtForm.es_servicio_tercero && (
+                    <div className="form-group full-width">
+                      <div className="ot-tercero-panel is-active">
+                        <div className="ot-tercero-panel-head">
+                          <span className="ot-tercero-toggle-label">
+                            <Icon n="doc" size="1em" /> Datos de la Solicitud de Servicio a Tercero
+                          </span>
+                        </div>
+                        <div className="form-grid" style={{ marginTop: '0.7rem' }}>
+                          {proveedoresList.length > 0 && (
+                            <div className="form-group full-width">
+                              <label className="form-label" htmlFor="nueva-ot-proveedor">
+                                Proveedor registrado (opcional)
+                              </label>
+                              <Select
+                                id="nueva-ot-proveedor"
+                                className="form-select"
+                                value={nuevaOtForm.proveedor_id}
+                                onChange={(e) => {
+                                  const pid = e.target.value
+                                  const prov = proveedoresList.find((p) => p.id === pid)
+                                  setNuevaOtForm((prev) => ({
+                                    ...prev,
+                                    proveedor_id: pid,
+                                    tercero_nombre: prov?.razon_social || prev.tercero_nombre,
+                                    tercero_rut: prov?.rut_identificador || prev.tercero_rut,
+                                    tercero_contacto:
+                                      [prov?.contacto, prov?.telefono, prov?.email].filter(Boolean).join(' · ') ||
+                                      prev.tercero_contacto
+                                  }))
+                                }}
+                              >
+                                <option value="">-- Elegir proveedor o ingresar manualmente --</option>
+                                {proveedoresList.map((p) => (
+                                  <option key={p.id} value={p.id}>
+                                    {p.razon_social} {p.rut_identificador ? `(${p.rut_identificador})` : ''}
+                                  </option>
+                                ))}
+                              </Select>
+                            </div>
+                          )}
+
+                          <div className="form-group">
+                            <label className="form-label" htmlFor="nueva-ot-tercero-nombre">
+                              Empresa / Tercero <span className="required-mark">*</span>
+                            </label>
+                            <input
+                              id="nueva-ot-tercero-nombre"
+                              type="text"
+                              className="form-input"
+                              placeholder="Ej. Maestranza / Servicio Técnico Externo"
+                              value={nuevaOtForm.tercero_nombre}
+                              onChange={(e) =>
+                                setNuevaOtForm((prev) => ({ ...prev, tercero_nombre: e.target.value }))
+                              }
+                            />
+                          </div>
+
+                          <div className="form-group">
+                            <label className="form-label" htmlFor="nueva-ot-tercero-rut">
+                              RUT Tercero (Opcional)
+                            </label>
+                            <input
+                              id="nueva-ot-tercero-rut"
+                              type="text"
+                              className="form-input"
+                              placeholder="Ej. 76.123.456-7"
+                              value={nuevaOtForm.tercero_rut}
+                              onChange={(e) =>
+                                setNuevaOtForm((prev) => ({ ...prev, tercero_rut: e.target.value }))
+                              }
+                            />
+                          </div>
+
+                          <div className="form-group">
+                            <label className="form-label" htmlFor="nueva-ot-tercero-tipo">
+                              Tipo de servicio
+                            </label>
+                            <Select
+                              id="nueva-ot-tercero-tipo"
+                              className="form-select"
+                              value={nuevaOtForm.tercero_tipo_servicio}
+                              onChange={(e) =>
+                                setNuevaOtForm((prev) => ({ ...prev, tercero_tipo_servicio: e.target.value }))
+                              }
+                            >
+                              {TIPOS_SERVICIO_TERCERO.map((ts) => (
+                                <option key={ts} value={ts}>
+                                  {ts}
+                                </option>
+                              ))}
+                            </Select>
+                          </div>
+
+                          <div className="form-group">
+                            <label className="form-label" htmlFor="nueva-ot-tercero-fecha">
+                              Fecha requerida (Opcional)
+                            </label>
+                            <input
+                              id="nueva-ot-tercero-fecha"
+                              type="date"
+                              className="form-input"
+                              value={nuevaOtForm.tercero_fecha_requerida}
+                              onChange={(e) =>
+                                setNuevaOtForm((prev) => ({ ...prev, tercero_fecha_requerida: e.target.value }))
+                              }
+                            />
+                          </div>
+
+                          <div className="form-group full-width">
+                            <label className="form-label" htmlFor="nueva-ot-tercero-contacto">
+                              Contacto / Teléfono / Correo (Opcional)
+                            </label>
+                            <input
+                              id="nueva-ot-tercero-contacto"
+                              type="text"
+                              className="form-input"
+                              placeholder="Ej. Nombre contacto · +56 9 ... · correo@empresa.cl"
+                              value={nuevaOtForm.tercero_contacto}
+                              onChange={(e) =>
+                                setNuevaOtForm((prev) => ({ ...prev, tercero_contacto: e.target.value }))
+                              }
+                            />
+                          </div>
+
+                          <div className="form-group full-width">
+                            <label className="form-label" htmlFor="nueva-ot-tercero-alcance">
+                              Alcance / Condiciones de respaldo (Opcional)
+                            </label>
+                            <textarea
+                              id="nueva-ot-tercero-alcance"
+                              className="form-textarea"
+                              rows={2}
+                              placeholder="Detalles técnicos, normas de seguridad en planta, entregables o plazos para el documento del tercero..."
+                              value={nuevaOtForm.tercero_alcance}
+                              onChange={(e) =>
+                                setNuevaOtForm((prev) => ({ ...prev, tercero_alcance: e.target.value }))
+                              }
+                            />
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
                   <div className="form-group">
                     <label className="form-label" htmlFor="nueva-ot-equipo">
-                      Equipo
+                      Equipo principal
                     </label>
                     <Select
                       id="nueva-ot-equipo"
@@ -2824,15 +3433,20 @@ export default function OrdenesTrabajoView({
                         setNuevaOtForm((prev) => ({
                           ...prev,
                           equipo_id: eqId,
+                          equipos_adicionales: (prev.equipos_adicionales || []).filter((x) => x.id !== eqId),
                           ubicacion: eq?.ubicacion || eq?.area || prev.ubicacion
                         }))
                       }}
                     >
                       <option value="">Seleccione equipo...</option>
-                      {equiposList.map((eq) => (
-                        <option key={eq.id} value={eq.id}>
-                          {eq.nombre} {eq.area ? `(${eq.area})` : ''}
-                        </option>
+                      {Object.entries(groupedEquipos).map(([areaName, eqs]) => (
+                        <optgroup key={areaName} label={areaName}>
+                          {eqs.map((eq) => (
+                            <option key={eq.id} value={eq.id}>
+                              {eq.nombre} {eq.codigo ? `[${eq.codigo}]` : ''}
+                            </option>
+                          ))}
+                        </optgroup>
                       ))}
                     </Select>
                   </div>
@@ -2852,6 +3466,83 @@ export default function OrdenesTrabajoView({
                         setNuevaOtForm((prev) => ({ ...prev, ubicacion: e.target.value }))
                       }
                     />
+                  </div>
+
+                  {/* Asignación opcional de múltiples equipos a la misma OT */}
+                  <div className="form-group full-width">
+                    <label className="form-label" htmlFor="nueva-ot-extra-equipo">
+                      Asignar equipos adicionales a esta OT (Opcional)
+                    </label>
+                    {nuevaOtForm.equipos_adicionales?.length > 0 && (
+                      <div className="ot-multi-equipos-chips">
+                        {nuevaOtForm.equipos_adicionales.map((eq) => (
+                          <span key={eq.id} className="ot-equipo-chip">
+                            <span>{eq.nombre}{eq.area ? ` · ${eq.area}` : ''}</span>
+                            <button
+                              type="button"
+                              className="ot-equipo-chip-remove"
+                              aria-label={`Quitar ${eq.nombre}`}
+                              onClick={() =>
+                                setNuevaOtForm((prev) => ({
+                                  ...prev,
+                                  equipos_adicionales: (prev.equipos_adicionales || []).filter((x) => x.id !== eq.id)
+                                }))
+                              }
+                            >
+                              ×
+                            </button>
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                    <Select
+                      id="nueva-ot-extra-equipo"
+                      className="form-select"
+                      value={nuevaOtExtraEquipoId}
+                      onChange={(e) => {
+                        const pickedId = e.target.value
+                        setNuevaOtExtraEquipoId('')
+                        if (!pickedId) return
+                        const eq = equiposList.find((x) => x.id === pickedId)
+                        if (!eq) return
+                        setNuevaOtForm((prev) => {
+                          if (!prev.equipo_id) {
+                            return {
+                              ...prev,
+                              equipo_id: eq.id,
+                              ubicacion: eq.ubicacion || eq.area || prev.ubicacion
+                            }
+                          }
+                          if (prev.equipo_id === eq.id || (prev.equipos_adicionales || []).some((x) => x.id === eq.id)) {
+                            return prev
+                          }
+                          return {
+                            ...prev,
+                            equipos_adicionales: [
+                              ...(prev.equipos_adicionales || []),
+                              { id: eq.id, codigo: eq.codigo || '', nombre: eq.nombre, area: eq.area || '' }
+                            ]
+                          }
+                        })
+                      }}
+                    >
+                      <option value="">+ Agregar otro equipo a esta OT...</option>
+                      {Object.entries(groupedEquipos).map(([areaName, eqs]) => (
+                        <optgroup key={areaName} label={areaName}>
+                          {eqs
+                            .filter(
+                              (eq) =>
+                                eq.id !== nuevaOtForm.equipo_id &&
+                                !(nuevaOtForm.equipos_adicionales || []).some((x) => x.id === eq.id)
+                            )
+                            .map((eq) => (
+                              <option key={eq.id} value={eq.id}>
+                                {eq.nombre} {eq.codigo ? `[${eq.codigo}]` : ''}
+                              </option>
+                            ))}
+                        </optgroup>
+                      ))}
+                    </Select>
                   </div>
 
                   <div className="form-group">
@@ -2897,7 +3588,9 @@ export default function OrdenesTrabajoView({
 
                   <div className="form-group full-width">
                     <label className="form-label" htmlFor="nueva-ot-tecnico">
-                      Técnico(s) asignado(s)
+                      {nuevaOtForm.es_servicio_tercero
+                        ? 'Responsable / Coordinador Mantenimiento (Opcional)'
+                        : 'Técnico(s) asignado(s)'}
                     </label>
                     <input
                       id="nueva-ot-tecnico"
@@ -3067,7 +3760,11 @@ export default function OrdenesTrabajoView({
                   className="btn-primary"
                   disabled={nuevaOtSubmitting}
                 >
-                  {nuevaOtSubmitting ? 'Creando OT...' : 'Crear OT'}
+                  {nuevaOtSubmitting
+                    ? 'Creando OT...'
+                    : nuevaOtForm.es_servicio_tercero
+                      ? 'Crear OT Servicio a Tercero'
+                      : 'Crear OT'}
                 </button>
               </div>
             </form>

@@ -6,6 +6,84 @@ export const SET_ESTADOS_OT = new Set(ESTADOS_OT)
 
 export const ORIGENES_OT = ['Manual', 'Inspección', 'WhatsApp', 'Solicitud QR']
 
+export const TIPOS_SERVICIO_TERCERO = [
+  'Reparación externa',
+  'Mantenimiento especializado',
+  'Fabricación / Maestranza',
+  'Calibración / Certificación',
+  'Instalación / Montaje',
+  'Diagnóstico técnico',
+  'Otro'
+]
+
+/**
+ * Retorna la lista completa y deduplicada de equipos asignados a una OT
+ * (equipo principal equipo_id + equipos_adicionales).
+ */
+export const getOtEquiposList = (ot, equiposList = []) => {
+  if (!ot) return []
+  const result = []
+  const seenIds = new Set()
+  const seenNames = new Set()
+
+  const pushUnique = (item) => {
+    if (!item) return
+    const idKey = item.id ? String(item.id) : ''
+    const nameKey = (item.nombre || '').trim().toLowerCase()
+    if (idKey && seenIds.has(idKey)) return
+    if (!idKey && nameKey && seenNames.has(nameKey)) return
+    if (idKey) seenIds.add(idKey)
+    if (nameKey) seenNames.add(nameKey)
+    result.push({
+      id: item.id || null,
+      codigo: item.codigo || '',
+      nombre: item.nombre || 'Equipo',
+      area: item.area || '',
+      ubicacion: item.ubicacion || ''
+    })
+  }
+
+  if (ot.equipo && ot.equipo.id) {
+    pushUnique(ot.equipo)
+  } else if (ot.equipo_id && Array.isArray(equiposList)) {
+    const primary = equiposList.find((e) => e.id === ot.equipo_id)
+    if (primary) pushUnique(primary)
+  }
+
+  const extra = Array.isArray(ot.equipos_adicionales) ? ot.equipos_adicionales : []
+  extra.forEach((raw) => {
+    if (!raw) return
+    if (typeof raw === 'string') {
+      const found = Array.isArray(equiposList) ? equiposList.find((e) => e.id === raw) : null
+      if (found) pushUnique(found)
+      return
+    }
+    const found =
+      raw.id && Array.isArray(equiposList)
+        ? equiposList.find((e) => e.id === raw.id)
+        : null
+    pushUnique(found || raw)
+  })
+
+  return result
+}
+
+/**
+ * Consulta los proveedores activos registrados en public.proveedor para asociarlos a OTs de servicio a tercero.
+ */
+export const fetchProveedoresActivos = async () => {
+  try {
+    const { data, error } = await supabase
+      .from('proveedor')
+      .select('id, rut_identificador, razon_social, contacto, telefono, email, estado')
+      .order('razon_social', { ascending: true })
+    if (error) return []
+    return (data || []).filter((p) => (p.estado || 'Activo').toLowerCase() !== 'inactivo')
+  } catch {
+    return []
+  }
+}
+
 /**
  * Calcula la duración legible de trabajo entre inicio y finalización (ej: "1 h 33 min")
  */
@@ -455,7 +533,7 @@ export const fetchOrdenesTrabajo = async (equiposList = []) => {
       .from('orden_trabajo')
       // Sin foto_url: es una imagen en base64 (~70 KB por solicitud) que la lista nunca muestra y alentaba la carga en el teléfono.
       .select(`
-        id,numero_ot,codigo_ot,equipo_id,ubicacion,area,trabajo,tecnico,estado,origen,prioridad,tipo_intervencion,es_falla,tipo_falla,solucion_definitiva,trabajo_pendiente,fecha_reporte,fecha_inicio,fecha_finalizacion,created_by,created_at,updated_at,solicitante_nombre,solicitante_area,fecha_hora_inicio_trabajo,fecha_hora_fin_trabajo,condicion_linea,utilizo_repuestos,equipo_solicitado,tiempo_detencion_minutos,kpi_validado,kpi_validado_el,kpi_validado_por,kpi_omitido,kpi_horas_aprobadas,kpi_registro_id,
+        id,numero_ot,codigo_ot,equipo_id,ubicacion,area,trabajo,tecnico,estado,origen,prioridad,tipo_intervencion,es_falla,tipo_falla,solucion_definitiva,trabajo_pendiente,fecha_reporte,fecha_inicio,fecha_finalizacion,created_by,created_at,updated_at,solicitante_nombre,solicitante_area,fecha_hora_inicio_trabajo,fecha_hora_fin_trabajo,condicion_linea,utilizo_repuestos,equipo_solicitado,tiempo_detencion_minutos,kpi_validado,kpi_validado_el,kpi_validado_por,kpi_omitido,kpi_horas_aprobadas,kpi_registro_id,es_servicio_tercero,proveedor_id,tercero_nombre,tercero_rut,tercero_contacto,tercero_tipo_servicio,tercero_alcance,tercero_fecha_requerida,equipos_adicionales,
         equipo:equipo_id (
           id,
           codigo,
@@ -523,6 +601,23 @@ export const createOrdenTrabajo = async (payload, equiposList = [], session = nu
     ? equiposList.find((e) => e.id === payload.equipo_id)
     : null
 
+  const esServicioTercero = Boolean(payload.es_servicio_tercero)
+  const terceroNombre = (payload.tercero_nombre || '').trim()
+  if (esServicioTercero && !terceroNombre) {
+    throw new Error('Debe indicar el nombre o razón social del tercero / proveedor externo.')
+  }
+
+  const normalizedExtraEquipos = Array.isArray(payload.equipos_adicionales)
+    ? payload.equipos_adicionales
+        .filter((e) => e && e.id && e.id !== payload.equipo_id)
+        .map((e) => ({
+          id: e.id,
+          codigo: e.codigo || '',
+          nombre: e.nombre || 'Equipo',
+          area: e.area || ''
+        }))
+    : []
+
   const nowIso = new Date().toISOString()
   const insertRow = {
     equipo_id: payload.equipo_id || null,
@@ -538,6 +633,8 @@ export const createOrdenTrabajo = async (payload, equiposList = [], session = nu
     tipo_falla: payload.es_falla !== false ? (payload.tipo_falla || 'Mecánica') : null,
     solucion_definitiva: (payload.solucion_definitiva || '').trim() || null,
     trabajo_pendiente: (payload.trabajo_pendiente || '').trim() || null,
+    solicitante_nombre: (payload.solicitante_nombre || '').trim() || null,
+    solicitante_area: (payload.solicitante_area || '').trim() || null,
     condicion_linea: payload.condicion_linea || null,
     tiempo_detencion_minutos:
       payload.tiempo_detencion_minutos !== undefined &&
@@ -546,6 +643,15 @@ export const createOrdenTrabajo = async (payload, equiposList = [], session = nu
         ? Math.max(0, parseInt(payload.tiempo_detencion_minutos, 10) || 0)
         : null,
     utilizo_repuestos: payload.utilizo_repuestos !== undefined ? Boolean(payload.utilizo_repuestos) : false,
+    es_servicio_tercero: esServicioTercero,
+    proveedor_id: esServicioTercero ? (payload.proveedor_id || null) : null,
+    tercero_nombre: esServicioTercero ? (terceroNombre || null) : null,
+    tercero_rut: esServicioTercero ? ((payload.tercero_rut || '').trim() || null) : null,
+    tercero_contacto: esServicioTercero ? ((payload.tercero_contacto || '').trim() || null) : null,
+    tercero_tipo_servicio: esServicioTercero ? ((payload.tercero_tipo_servicio || '').trim() || null) : null,
+    tercero_alcance: esServicioTercero ? ((payload.tercero_alcance || '').trim() || null) : null,
+    tercero_fecha_requerida: esServicioTercero ? (payload.tercero_fecha_requerida || null) : null,
+    equipos_adicionales: normalizedExtraEquipos,
     fecha_reporte: payload.fecha_reporte || nowIso,
     fecha_inicio: estadoInicial === 'En curso' || estadoInicial === 'Finalizada' ? nowIso : null,
     fecha_finalizacion: estadoInicial === 'Finalizada' ? nowIso : null,
@@ -965,6 +1071,26 @@ export const updateOrdenTrabajoDetails = async (
   if (updates.fecha_hora_inicio_trabajo !== undefined) cleanUpdates.fecha_hora_inicio_trabajo = updates.fecha_hora_inicio_trabajo
   if (updates.fecha_hora_fin_trabajo !== undefined) cleanUpdates.fecha_hora_fin_trabajo = updates.fecha_hora_fin_trabajo
   if (updates.equipo_solicitado !== undefined) cleanUpdates.equipo_solicitado = updates.equipo_solicitado || null
+  if (updates.es_servicio_tercero !== undefined) cleanUpdates.es_servicio_tercero = Boolean(updates.es_servicio_tercero)
+  if (updates.proveedor_id !== undefined) cleanUpdates.proveedor_id = updates.proveedor_id || null
+  if (updates.tercero_nombre !== undefined) cleanUpdates.tercero_nombre = String(updates.tercero_nombre || '').trim() || null
+  if (updates.tercero_rut !== undefined) cleanUpdates.tercero_rut = String(updates.tercero_rut || '').trim() || null
+  if (updates.tercero_contacto !== undefined) cleanUpdates.tercero_contacto = String(updates.tercero_contacto || '').trim() || null
+  if (updates.tercero_tipo_servicio !== undefined) cleanUpdates.tercero_tipo_servicio = String(updates.tercero_tipo_servicio || '').trim() || null
+  if (updates.tercero_alcance !== undefined) cleanUpdates.tercero_alcance = String(updates.tercero_alcance || '').trim() || null
+  if (updates.tercero_fecha_requerida !== undefined) cleanUpdates.tercero_fecha_requerida = updates.tercero_fecha_requerida || null
+  if (updates.equipos_adicionales !== undefined) {
+    cleanUpdates.equipos_adicionales = Array.isArray(updates.equipos_adicionales)
+      ? updates.equipos_adicionales
+          .filter((e) => e && e.id)
+          .map((e) => ({
+            id: e.id,
+            codigo: e.codigo || '',
+            nombre: e.nombre || 'Equipo',
+            area: e.area || ''
+          }))
+      : []
+  }
 
   const { data, error } = await supabase
     .from('orden_trabajo')
