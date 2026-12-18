@@ -3,8 +3,8 @@ import Select from './Select'
 import { useState, useEffect, useMemo, useRef } from 'react'
 import { TECNICOS_BASE } from '../config/tecnicos'
 import { parseTecnicos, formatTecnicos } from '../lib/tecnicos'
-import { getUserAllowedArea, isOtInAllowedArea, isAreaMatching, getUserRole, getUserDisplayInfo } from '../lib/authRoles'
-import { openOtDocumentoTercero } from '../lib/otDocumentoTercero'
+import { getUserAllowedArea, isOtInAllowedArea, isAreaMatching, getUserRole, getUserDisplayInfo, canEmitirVbTercero } from '../lib/authRoles'
+import { openOtDocumentoTercero, exportOtTerceroPdf } from '../lib/otDocumentoTercero'
 import {
   ESTADOS_OT,
   ORIGENES_OT,
@@ -22,7 +22,8 @@ import {
   formatMinutosLegible,
   fetchRepuestosDeOt,
   consumirRepuestoEnOt,
-  eliminarOrdenTrabajo
+  eliminarOrdenTrabajo,
+  registrarVbOtTercero
 } from '../services/ordenesTrabajoService'
 
 const formatFechaHoraCL = (val) => {
@@ -95,6 +96,7 @@ export default function OrdenesTrabajoView({
   // Administradores y técnicos de mantención pueden cambiar estado y gestionar OTs
   const canEditOtStatus = isUserAdmin || isTecnico
   const canCreateOt = isUserAdmin
+  const canStampVb = canEmitirVbTercero(session?.user)
   const readOnly = !canEditOtStatus
   // Pestaña activa en vista móvil
   const [mobileActiveTab, setMobileActiveTab] = useState('Pendiente')
@@ -174,6 +176,9 @@ export default function OrdenesTrabajoView({
   const [fichaTerceroTipoServicio, setFichaTerceroTipoServicio] = useState(TIPOS_SERVICIO_TERCERO[0])
   const [fichaTerceroAlcance, setFichaTerceroAlcance] = useState('')
   const [fichaTerceroFechaRequerida, setFichaTerceroFechaRequerida] = useState('')
+  const [fichaVbObs, setFichaVbObs] = useState('')
+  const [vbSubmitting, setVbSubmitting] = useState(false)
+  const [pdfExportingId, setPdfExportingId] = useState(null)
   const [fichaValidationError, setFichaValidationError] = useState('')
   const [fichaSaving, setFichaSaving] = useState(false)
   const [fichaPendingFinalizarMode, setFichaPendingFinalizarMode] = useState(false)
@@ -223,6 +228,7 @@ export default function OrdenesTrabajoView({
       setFichaTerceroTipoServicio(selectedOt.tercero_tipo_servicio || TIPOS_SERVICIO_TERCERO[0])
       setFichaTerceroAlcance(selectedOt.tercero_alcance || '')
       setFichaTerceroFechaRequerida(selectedOt.tercero_fecha_requerida || '')
+      setFichaVbObs(selectedOt.tercero_vb_observacion || '')
       setFichaCondicionLinea(selectedOt.condicion_linea || '')
       setFichaUtilizoRepuestos(selectedOt.utilizo_repuestos ? 'si' : 'no')
       if (selectedOt.tiempo_detencion_minutos !== undefined && selectedOt.tiempo_detencion_minutos !== null) {
@@ -845,6 +851,66 @@ export default function OrdenesTrabajoView({
     }
   }
 
+  // Exportar documento oficial en archivo PDF directo (.pdf)
+  const handleExportPdfOt = async (otObj) => {
+    if (!otObj || pdfExportingId) return
+    setPdfExportingId(otObj.id || 'export')
+    try {
+      const filename = await exportOtTerceroPdf(
+        otObj,
+        equiposList,
+        getUserDisplayInfo(session?.user)?.name
+      )
+      if (filename) {
+        showToast(`PDF descargado: ${filename}`, 'success')
+      }
+    } catch (err) {
+      showToast(err.message || 'No fue posible exportar el PDF.', 'error')
+    } finally {
+      setPdfExportingId(null)
+    }
+  }
+
+  // Estampar o revocar Timbre VB° de Reparación (exclusivo acarrasco@aguacol.cl)
+  const handleToggleVbTercero = async (aprobado) => {
+    if (!selectedOt || !canStampVb || vbSubmitting) return
+    if (!selectedOt.es_servicio_tercero) {
+      setFichaValidationError('Guarde primero los cambios de la OT como "Servicio a Tercero" antes de estampar el timbre VB°.')
+      return
+    }
+    if (!aprobado) {
+      const confirmed = window.confirm(
+        `¿Desea revocar el timbre VB° de la ${formatCodigoOt(selectedOt)}?`
+      )
+      if (!confirmed) return
+    }
+
+    setFichaValidationError('')
+    setVbSubmitting(true)
+    try {
+      const updated = await registrarVbOtTercero(
+        selectedOt.id,
+        aprobado,
+        aprobado ? fichaVbObs : '',
+        equiposList
+      )
+      setOrdenesList((prev) =>
+        prev.map((item) => (item.id === selectedOt.id ? updated : item))
+      )
+      fetchOtHistorialEstados(selectedOt.id).then((hist) => setFichaHistorial(hist || []))
+      showToast(
+        aprobado
+          ? `Timbre VB° estampado en ${formatCodigoOt(updated)} (${updated.tercero_vb_codigo || 'Aprobado'})`
+          : `Timbre VB° revocado en ${formatCodigoOt(updated)}`,
+        aprobado ? 'success' : 'info'
+      )
+    } catch (err) {
+      setFichaValidationError(err.message || 'No fue posible actualizar el timbre VB°.')
+    } finally {
+      setVbSubmitting(false)
+    }
+  }
+
   // Guardar datos o finalizar desde la Ficha Individual
   const handleSaveFichaChanges = async (e, forceFinalizar = false) => {
     if (readOnly) { if (e && e.preventDefault) e.preventDefault(); return }
@@ -1185,6 +1251,11 @@ export default function OrdenesTrabajoView({
             <span>
               <strong>Servicio a Tercero:</strong> {ot.tercero_nombre || 'Proveedor externo'}
             </span>
+            {ot.tercero_vb_aprobado && (
+              <span className="ot-card-vb-chip" title={`VB° aprobado por ${ot.tercero_vb_usuario_nombre || 'Álvaro Carrasco'}`}>
+                <Icon n="check" size="0.85em" /> V°B°
+              </span>
+            )}
           </div>
         )}
         <p className="ot-card-trabajo">{ot.trabajo}</p>
@@ -1317,10 +1388,11 @@ export default function OrdenesTrabajoView({
             <button
               type="button"
               className="ot-card-btn ot-card-btn-doc"
-              onClick={() => openOtDocumentoTercero(ot, equiposList, getUserDisplayInfo(session?.user)?.name)}
-              title="Generar documento oficial de respaldo para el tercero"
+              disabled={pdfExportingId === ot.id}
+              onClick={() => handleExportPdfOt(ot)}
+              title="Exportar documento PDF oficial de la OT de servicio a tercero"
             >
-              <Icon n="doc" size="0.95em" /> Documento
+              <Icon n="download" size="0.95em" /> {pdfExportingId === ot.id ? 'Generando...' : 'Exportar PDF'}
             </button>
           )}
 
@@ -1817,6 +1889,11 @@ export default function OrdenesTrabajoView({
                             <Icon n="doc" size="0.95em" /> Servicio a Tercero
                           </span>
                         )}
+                        {selectedOt.es_servicio_tercero && selectedOt.tercero_vb_aprobado && (
+                          <span className="ot-ficha-vb-badge" title={`Código: ${selectedOt.tercero_vb_codigo || ''}`}>
+                            <Icon n="check" size="0.95em" /> V°B° Reparación Aprobado
+                          </span>
+                        )}
                         {selectedOt.solicitante_nombre && (
                           <span className="ot-ficha-origin-tag" style={{ background: '#e0f2fe', color: '#0369a1' }}>
                             Solicitante: <strong>{selectedOt.solicitante_nombre} ({selectedOt.solicitante_area || selectedOt.area || 'Planta'})</strong>
@@ -1970,9 +2047,40 @@ export default function OrdenesTrabajoView({
                             Reabrir OT
                           </button>
                         )}
+                        {(selectedOt.es_servicio_tercero || fichaEsServicioTercero) && (
+                          <button
+                            type="button"
+                            className="ot-card-btn ot-card-btn-doc"
+                            disabled={pdfExportingId === selectedOt.id}
+                            onClick={() =>
+                              handleExportPdfOt({
+                                ...selectedOt,
+                                equipo_id: fichaEquipoId || selectedOt.equipo_id,
+                                equipos_adicionales: fichaEquiposAdicionales,
+                                es_servicio_tercero: fichaEsServicioTercero,
+                                tercero_nombre: fichaTerceroNombre,
+                                tercero_rut: fichaTerceroRut,
+                                tercero_contacto: fichaTerceroContacto,
+                                tercero_tipo_servicio: fichaTerceroTipoServicio,
+                                tercero_alcance: fichaTerceroAlcance,
+                                tercero_fecha_requerida: fichaTerceroFechaRequerida,
+                                trabajo: fichaTrabajo,
+                                tecnico: fichaTecnico,
+                                prioridad: fichaPrioridad,
+                                solucion_definitiva: fichaSolucion,
+                                trabajo_pendiente: fichaTrabajoPendiente,
+                                condicion_linea: fichaCondicionLinea || selectedOt.condicion_linea
+                              })
+                            }
+                            title="Descargar documento oficial en PDF con N° de OT, información y timbre VB°"
+                          >
+                            <Icon n="download" size="0.95em" />
+                            {pdfExportingId === selectedOt.id ? 'Generando PDF...' : 'Exportar PDF'}
+                          </button>
+                        )}
                         <button
                           type="button"
-                          className={`ot-card-btn ${selectedOt.es_servicio_tercero || fichaEsServicioTercero ? 'ot-card-btn-doc' : 'ot-card-btn-ver'}`}
+                          className="ot-card-btn ot-card-btn-ver"
                           onClick={() =>
                             openOtDocumentoTercero(
                               {
@@ -1997,12 +2105,10 @@ export default function OrdenesTrabajoView({
                               getUserDisplayInfo(session?.user)?.name
                             )
                           }
-                          title="Abrir documento imprimible / PDF de respaldo para el tercero"
+                          title="Abrir vista imprimible del documento"
                         >
                           <Icon n="doc" size="0.95em" />
-                          {selectedOt.es_servicio_tercero || fichaEsServicioTercero
-                            ? 'Documento Tercero (PDF)'
-                            : 'Imprimir OT'}
+                          Imprimir
                         </button>
                         {isUserAdmin && (
                           <button
@@ -2228,32 +2334,30 @@ export default function OrdenesTrabajoView({
                                   <button
                                     type="button"
                                     className="ot-card-btn ot-card-btn-doc"
+                                    disabled={pdfExportingId === selectedOt.id}
                                     onClick={() =>
-                                      openOtDocumentoTercero(
-                                        {
-                                          ...selectedOt,
-                                          equipo_id: fichaEquipoId || selectedOt.equipo_id,
-                                          equipos_adicionales: fichaEquiposAdicionales,
-                                          es_servicio_tercero: true,
-                                          tercero_nombre: fichaTerceroNombre,
-                                          tercero_rut: fichaTerceroRut,
-                                          tercero_contacto: fichaTerceroContacto,
-                                          tercero_tipo_servicio: fichaTerceroTipoServicio,
-                                          tercero_alcance: fichaTerceroAlcance,
-                                          tercero_fecha_requerida: fichaTerceroFechaRequerida,
-                                          trabajo: fichaTrabajo,
-                                          tecnico: fichaTecnico,
-                                          prioridad: fichaPrioridad,
-                                          solucion_definitiva: fichaSolucion,
-                                          trabajo_pendiente: fichaTrabajoPendiente,
-                                          condicion_linea: fichaCondicionLinea || selectedOt.condicion_linea
-                                        },
-                                        equiposList,
-                                        getUserDisplayInfo(session?.user)?.name
-                                      )
+                                      handleExportPdfOt({
+                                        ...selectedOt,
+                                        equipo_id: fichaEquipoId || selectedOt.equipo_id,
+                                        equipos_adicionales: fichaEquiposAdicionales,
+                                        es_servicio_tercero: true,
+                                        tercero_nombre: fichaTerceroNombre,
+                                        tercero_rut: fichaTerceroRut,
+                                        tercero_contacto: fichaTerceroContacto,
+                                        tercero_tipo_servicio: fichaTerceroTipoServicio,
+                                        tercero_alcance: fichaTerceroAlcance,
+                                        tercero_fecha_requerida: fichaTerceroFechaRequerida,
+                                        trabajo: fichaTrabajo,
+                                        tecnico: fichaTecnico,
+                                        prioridad: fichaPrioridad,
+                                        solucion_definitiva: fichaSolucion,
+                                        trabajo_pendiente: fichaTrabajoPendiente,
+                                        condicion_linea: fichaCondicionLinea || selectedOt.condicion_linea
+                                      })
                                     }
                                   >
-                                    <Icon n="doc" size="0.95em" /> Ver / Imprimir Respaldo
+                                    <Icon n="download" size="0.95em" />
+                                    {pdfExportingId === selectedOt.id ? 'Generando PDF...' : 'Exportar PDF'}
                                   </button>
                                 )}
                               </div>
@@ -2382,6 +2486,88 @@ export default function OrdenesTrabajoView({
                                       value={fichaTerceroAlcance}
                                       onChange={(e) => setFichaTerceroAlcance(e.target.value)}
                                     />
+                                  </div>
+
+                                  {/* TIMBRE DIGITAL VB° DE REPARACIÓN (EXCLUSIVO ÁLVARO CARRASCO) */}
+                                  <div className="form-group full-width">
+                                    <div className={`ot-vb-panel ${selectedOt.tercero_vb_aprobado ? 'is-approved' : ''}`}>
+                                      <div className="ot-vb-panel-header">
+                                        <span className="ot-vb-panel-title">
+                                          <Icon n="shield" size="1em" /> Timbre V°B° de Reparación (Servicio a Tercero)
+                                        </span>
+                                        {selectedOt.tercero_vb_aprobado ? (
+                                          <span className="ot-ficha-vb-badge">
+                                            <Icon n="check" size="0.9em" /> Emitido
+                                          </span>
+                                        ) : (
+                                          <span className="ot-vb-pending-pill">Pendiente V°B°</span>
+                                        )}
+                                      </div>
+
+                                      {selectedOt.tercero_vb_aprobado ? (
+                                        <div className="ot-vb-approved-layout">
+                                          <div className="ot-vb-stamp-visual">
+                                            <div className="ot-vb-stamp-main">V°B° APROBADO</div>
+                                            <div className="ot-vb-stamp-sub">REPARACIÓN CONFORME</div>
+                                            <div className="ot-vb-stamp-org">AGUACOL · MANTENIMIENTO</div>
+                                          </div>
+                                          <div className="ot-vb-details">
+                                            <div>
+                                              <strong>Aprobado por:</strong> {selectedOt.tercero_vb_usuario_nombre || 'Álvaro Carrasco'}
+                                              {selectedOt.tercero_vb_usuario_email ? ` (${selectedOt.tercero_vb_usuario_email})` : ''}
+                                            </div>
+                                            <div>
+                                              <strong>Fecha timbre:</strong> {formatFechaHoraCL(selectedOt.tercero_vb_fecha)}
+                                            </div>
+                                            {selectedOt.tercero_vb_codigo && (
+                                              <div>
+                                                <strong>Código verificación:</strong> <code>{selectedOt.tercero_vb_codigo}</code>
+                                              </div>
+                                            )}
+                                            {selectedOt.tercero_vb_observacion && (
+                                              <div style={{ marginTop: '0.2rem', fontStyle: 'italic' }}>
+                                                <strong>Obs. VB°:</strong> {selectedOt.tercero_vb_observacion}
+                                              </div>
+                                            )}
+                                            {canStampVb && (
+                                              <div style={{ marginTop: '0.55rem' }}>
+                                                <button
+                                                  type="button"
+                                                  className="ot-card-btn ot-card-btn-eliminar"
+                                                  disabled={vbSubmitting}
+                                                  onClick={() => handleToggleVbTercero(false)}
+                                                >
+                                                  {vbSubmitting ? 'Procesando...' : 'Revocar Timbre VB°'}
+                                                </button>
+                                              </div>
+                                            )}
+                                          </div>
+                                        </div>
+                                      ) : canStampVb ? (
+                                        <div className="ot-vb-action-box">
+                                          <input
+                                            type="text"
+                                            className="form-input"
+                                            placeholder="Observación opcional del V°B° (ej. Reparación verificada y operativa)"
+                                            value={fichaVbObs}
+                                            onChange={(e) => setFichaVbObs(e.target.value)}
+                                          />
+                                          <button
+                                            type="button"
+                                            className="ot-vb-approve-btn"
+                                            disabled={vbSubmitting}
+                                            onClick={() => handleToggleVbTercero(true)}
+                                          >
+                                            <Icon n="check" size="1.05em" />
+                                            {vbSubmitting ? 'Estampando VB°...' : 'Estampar Timbre VB° de Reparación'}
+                                          </button>
+                                        </div>
+                                      ) : (
+                                        <p className="ot-vb-restricted-note">
+                                          El timbre V°B° de conformidad de reparación solo puede emitirse desde la cuenta titular de Jefatura de Mantenimiento (Álvaro Carrasco).
+                                        </p>
+                                      )}
+                                    </div>
                                   </div>
                                 </div>
                               )}

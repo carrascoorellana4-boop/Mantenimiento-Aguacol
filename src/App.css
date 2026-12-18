@@ -7201,5 +7201,163 @@ dialog.native-modal-dialog[open] {
   margin-top: 0.25rem;
 }
 
+/* Timbre VB° de Reparación (Exclusivo Jefatura de Mantenimiento) */
+.ot-card-vb-chip {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  padding: 0.1rem 0.45rem;
+  border-radius: 999px;
+  background: rgba(16, 185, 129, 0.22);
+  border: 1px solid rgba(16, 185, 129, 0.55);
+  color: #6ee7b7;
+  font-size: 0.68rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.ot-ficha-vb-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.2rem 0.65rem;
+  border-radius: 999px;
+  background: rgba(16, 185, 129, 0.2);
+  border: 1px solid rgba(16, 185, 129, 0.55);
+  color: #6ee7b7;
+  font-size: 0.74rem;
+  font-weight: 700;
+}
+
+.ot-vb-panel {
+  border: 1px dashed rgba(148, 163, 184, 0.38);
+  border-radius: 12px;
+  padding: 0.85rem 1rem;
+  background: rgba(15, 23, 42, 0.42);
+}
+
+.ot-vb-panel.is-approved {
+  border: 1.5px solid rgba(16, 185, 129, 0.55);
+  background: rgba(16, 185, 129, 0.09);
+}
+
+.ot-vb-panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.65rem;
+}
+
+.ot-vb-panel-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.ot-vb-pending-pill {
+  padding: 0.16rem 0.55rem;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.16);
+  color: var(--text-secondary);
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.ot-vb-approved-layout {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.ot-vb-stamp-visual {
+  border: 3px double #34d399;
+  border-radius: 10px;
+  padding: 0.65rem 0.9rem;
+  text-align: center;
+  min-width: 175px;
+  background: rgba(6, 78, 59, 0.35);
+  color: #6ee7b7;
+  transform: rotate(-1.5deg);
+}
+
+.ot-vb-stamp-main {
+  font-size: 0.95rem;
+  font-weight: 900;
+  letter-spacing: 0.07em;
+}
+
+.ot-vb-stamp-sub {
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  margin-top: 0.15rem;
+}
+
+.ot-vb-stamp-org {
+  font-size: 0.64rem;
+  font-weight: 700;
+  margin-top: 0.3rem;
+  padding-top: 0.25rem;
+  border-top: 1px solid rgba(52, 211, 153, 0.35);
+}
+
+.ot-vb-details {
+  flex: 1;
+  min-width: 200px;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  font-size: 0.82rem;
+  color: var(--text-primary);
+}
+
+.ot-vb-action-box {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.ot-vb-approve-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  min-height: 44px;
+  padding: 0.6rem 1.1rem;
+  border: 1px solid rgba(16, 185, 129, 0.7);
+  border-radius: 10px;
+  background: linear-gradient(180deg, #10b981, #059669);
+  color: #ffffff;
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: filter 0.15s ease, transform 0.12s ease;
+}
+
+.ot-vb-approve-btn:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
+.ot-vb-approve-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.ot-vb-restricted-note {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  line-height: 1.4;
+}
+
+
 
 

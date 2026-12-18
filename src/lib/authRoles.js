@@ -314,7 +314,8 @@ export function getUserDisplayInfo(user) {
   let name = meta.nombre || ''
   if (!name) {
     const userPart = (user.email || '').split('@')[0].toUpperCase()
-    if (userPart === 'LDONOSO' || userPart === 'LIZETTE') name = 'Lizette Donoso'
+    if (userPart === 'ACARRASCO') name = 'Álvaro Carrasco'
+    else if (userPart === 'LDONOSO' || userPart === 'LIZETTE') name = 'Lizette Donoso'
     else if (userPart === 'EGALAZ') name = 'Ernesto Galaz'
     else if (userPart === 'DOTEIZA') name = 'Daniel Oteiza'
     else if (userPart === 'BOTEIZA') name = 'Bastián Oteiza'
@@ -335,6 +336,21 @@ export function getUserDisplayInfo(user) {
   else if (role === 'operador') badge = 'Operador Planta'
 
   return { name, badge, role, allowedArea: getUserAllowedArea(user) }
+}
+
+/**
+ * Titular exclusivo autorizado para estampar o revocar el timbre VB° de reparación
+ * en Órdenes de Trabajo de Servicio a Tercero (Álvaro Carrasco — acarrasco@aguacol.cl).
+ * La validación definitiva también se exige a nivel de PostgreSQL (trigger + RPC).
+ */
+export function canEmitirVbTercero(user) {
+  if (!user) return false
+  const email = String(user.email || '').trim().toLowerCase()
+  const uid = String(user.id || '').trim().toLowerCase()
+  return (
+    email === 'acarrasco@aguacol.cl' ||
+    uid === '658930a1-e88f-4b8a-9aa5-99ab22cdb663'
+  )
 }
 
 
