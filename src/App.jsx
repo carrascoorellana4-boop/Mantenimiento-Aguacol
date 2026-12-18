@@ -30,7 +30,6 @@ import {
   getUserRole,
   isOperatorRole,
   getOperatorArea,
-  getUserAllowedArea,
   getUserAllowedViews,
   getUserDisplayInfo
 } from './lib/authRoles'
@@ -383,7 +382,6 @@ function App({ onOpenPortalSelector = null, portalMode = 'web', initialSession =
   const isOperator = isOperatorRole(userRole)
   const canEditOt = userRole === 'tecnico' || userRole === 'tecnico_ot_equipos'
   const operatorArea = getOperatorArea(userRole, session?.user)
-  const userAllowedArea = getUserAllowedArea(session?.user)
   const allowedViews = useMemo(() => getUserAllowedViews(session?.user), [session?.user])
   const userDisplay = useMemo(() => getUserDisplayInfo(session?.user), [session?.user])
 
@@ -3251,308 +3249,67 @@ function App({ onOpenPortalSelector = null, portalMode = 'web', initialSession =
             </div>
           )}
 
-          {/* MÓDULO 1: PLANIFICACIÓN DE MANTENIMIENTO (PM) — AZUL */}
-          {isViewAllowed('modulo-pm') && (
-            <div className="nav-section">
-              <h3 className="nav-section-title">
-                <span className="nav-section-title-dot nav-dot-blue" aria-hidden="true" />
-                Planificación (PM)
-              </h3>
-              <ul className="nav-list">
+          {/* MÓDULOS PRINCIPALES DEL ERP (Solo los 4 módulos autorizados, sin desplegar submódulos) */}
+          <div className="nav-section">
+            <h3 className="nav-section-title">Módulos</h3>
+            <ul className="nav-list">
+              {isViewAllowed('modulo-pm') && (
                 <li>
                   <button
                     type="button"
-                    className={`nav-item ${activeView === 'modulo-pm' ? 'active' : ''}`}
+                    className={`nav-item ${activeModuleId === 'modulo-pm' ? 'active' : ''}`}
                     onClick={() => setActiveView('modulo-pm')}
                   >
                     <span className="nav-item-icon"><Icon n="tools" /></span>
-                    <span>Resumen PM</span>
+                    <span className="nav-section-title-dot nav-dot-blue" aria-hidden="true" />
+                    <span>Planificación (PM)</span>
                   </button>
                 </li>
-                {isViewAllowed('arbol-activos') && (
-                  <li>
-                    <button
-                      type="button"
-                      className={`nav-item ${activeView === 'arbol-activos' ? 'active' : ''}`}
-                      onClick={() => setActiveView('arbol-activos')}
-                    >
-                      <span className="nav-item-icon"><Icon n="tree" /></span>
-                      <span>Árbol de Activos</span>
-                    </button>
-                  </li>
-                )}
-                {isViewAllowed('gestion-componentes') && (
-                  <li>
-                    <button
-                      type="button"
-                      className={`nav-item ${activeView === 'gestion-componentes' ? 'active' : ''}`}
-                      onClick={() => setActiveView('gestion-componentes')}
-                    >
-                      <span className="nav-item-icon"><Icon n="cog" /></span>
-                      <span>Gestión de Componentes</span>
-                    </button>
-                  </li>
-                )}
-                {isViewAllowed('solicitud-mantenimiento') && (
-                  <li>
-                    <button
-                      type="button"
-                      className={`nav-item ${activeView === 'solicitud-mantenimiento' ? 'active' : ''}`}
-                      onClick={() => setActiveView('solicitud-mantenimiento')}
-                      title="Abrir formulario de Solicitud de Mantenimiento (/solicitud-mantenimiento)"
-                    >
-                      <span className="nav-item-icon"><Icon n="plus" /></span>
-                      <span>Solicitudes</span>
-                    </button>
-                  </li>
-                )}
-                {isViewAllowed('ordenes-trabajo') && (
-                  <li>
-                    <button
-                      type="button"
-                      className={`nav-item ${activeView === 'ordenes-trabajo' ? 'active' : ''}`}
-                      onClick={() => setActiveView('ordenes-trabajo')}
-                    >
-                      <span className="nav-item-icon"><Icon n="list" /></span>
-                      <span>Órdenes de Trabajo {userAllowedArea && userAllowedArea.toLowerCase() !== 'mantenimiento' ? `· ${userAllowedArea}` : ''}</span>
-                    </button>
-                  </li>
-                )}
-                {isViewAllowed('mantenimiento-preventivo') && (
-                  <li>
-                    <button
-                      type="button"
-                      className={`nav-item ${activeView === 'mantenimiento-preventivo' ? 'active' : ''}`}
-                      onClick={() => setActiveView('mantenimiento-preventivo')}
-                    >
-                      <span className="nav-item-icon"><Icon n="calendar-check" /></span>
-                      <span>Mantenimiento Preventivo</span>
-                    </button>
-                  </li>
-                )}
-                {isViewAllowed('bitacora') && (
-                  <li>
-                    <button
-                      type="button"
-                      className={`nav-item ${activeView === 'bitacora' ? 'active' : ''}`}
-                      onClick={() => {
-                        setBitacoraSuccessMessage('')
-                        setBitacoraError('')
-                        setActiveView('bitacora')
-                      }}
-                    >
-                      <span className="nav-item-icon"><Icon n="book" /></span>
-                      <span>Bitácora</span>
-                    </button>
-                  </li>
-                )}
-              </ul>
-            </div>
-          )}
+              )}
 
-          {/* MÓDULO 2: GESTIÓN DE MATERIALES (MM) — VERDE */}
-          {isViewAllowed('modulo-mm') && (
-            <div className="nav-section">
-              <h3 className="nav-section-title">
-                <span className="nav-section-title-dot nav-dot-green" aria-hidden="true" />
-                Materiales (MM)
-              </h3>
-              <ul className="nav-list">
+              {isViewAllowed('modulo-mm') && (
                 <li>
                   <button
                     type="button"
-                    className={`nav-item ${activeView === 'modulo-mm' ? 'active' : ''}`}
+                    className={`nav-item ${activeModuleId === 'modulo-mm' ? 'active' : ''}`}
                     onClick={() => setActiveView('modulo-mm')}
                   >
                     <span className="nav-item-icon"><Icon n="box" /></span>
-                    <span>Resumen MM</span>
+                    <span className="nav-section-title-dot nav-dot-green" aria-hidden="true" />
+                    <span>Materiales (MM)</span>
                   </button>
                 </li>
-                {isViewAllowed('repuestos') && (
-                  <li>
-                    <button
-                      type="button"
-                      className={`nav-item ${activeView === 'repuestos' ? 'active' : ''}`}
-                      onClick={handleCancel}
-                    >
-                      <span className="nav-item-icon"><Icon n="box" /></span>
-                      <span>Inventario (Repuestos)</span>
-                    </button>
-                  </li>
-                )}
-                {isViewAllowed('bodega') && (
-                  <li>
-                    <button
-                      type="button"
-                      className={`nav-item ${activeView === 'bodega' ? 'active' : ''}`}
-                      onClick={() => setActiveView('bodega')}
-                    >
-                      <span className="nav-item-icon"><Icon n="folder" /></span>
-                      <span>Bodega</span>
-                    </button>
-                  </li>
-                )}
-                {isAdmin && (
-                  <li>
-                    <button
-                      type="button"
-                      className={`nav-item ${activeView === 'nuevo-repuesto' ? 'active' : ''}`}
-                      onClick={() => {
-                        if (session) {
-                          setFormData(INITIAL_FORM_STATE)
-                          setErrors({})
-                          setSuccessMessage('')
-                          setServerError('')
-                          setIsSaved(false)
-                          setActiveView('nuevo-repuesto')
-                        } else {
-                          setLoginError('Inicie sesión para registrar un nuevo repuesto.')
-                          setActiveView('login')
-                        }
-                      }}
-                    >
-                      <span className="nav-item-icon"><Icon n="plus" /></span>
-                      <span>Nuevo Repuesto</span>
-                    </button>
-                  </li>
-                )}
-                {isAdmin && (
-                  <li>
-                    <button
-                      type="button"
-                      className={`nav-item ${activeView === 'retiro' ? 'active' : ''}`}
-                      onClick={() => {
-                        if (session) {
-                          setRetiroErrors({})
-                          setRetiroSuccess('')
-                          setRetiroServerError('')
-                          setActiveView('retiro')
-                        } else {
-                          setLoginError('Inicie sesión para registrar retiros de repuestos.')
-                          setActiveView('login')
-                        }
-                      }}
-                    >
-                      <span className="nav-item-icon"><Icon n="out" /></span>
-                      <span>Retiro de Repuestos</span>
-                    </button>
-                  </li>
-                )}
-                {isViewAllowed('compras') && (
-                  <li>
-                    <button
-                      type="button"
-                      className={`nav-item ${activeView === 'compras' ? 'active' : ''}`}
-                      onClick={() => setActiveView('compras')}
-                    >
-                      <span className="nav-item-icon"><Icon n="cart" /></span>
-                      <span>Compras y Proveedores</span>
-                    </button>
-                  </li>
-                )}
-              </ul>
-            </div>
-          )}
+              )}
 
-          {/* MÓDULO 3: INDICADORES KPI — NARANJA */}
-          {isViewAllowed('modulo-kpi') && (
-            <div className="nav-section">
-              <h3 className="nav-section-title">
-                <span className="nav-section-title-dot nav-dot-orange" aria-hidden="true" />
-                Indicadores KPI
-              </h3>
-              <ul className="nav-list">
+              {isViewAllowed('modulo-kpi') && (
                 <li>
                   <button
                     type="button"
-                    className={`nav-item ${activeView === 'modulo-kpi' ? 'active' : ''}`}
+                    className={`nav-item ${activeModuleId === 'modulo-kpi' ? 'active' : ''}`}
                     onClick={() => setActiveView('modulo-kpi')}
                   >
                     <span className="nav-item-icon"><Icon n="chart" /></span>
-                    <span>Panel KPI</span>
+                    <span className="nav-section-title-dot nav-dot-orange" aria-hidden="true" />
+                    <span>Indicadores KPI</span>
                   </button>
                 </li>
-                {isViewAllowed('disponibilidad') && (
-                  <li>
-                    <button
-                      type="button"
-                      className={`nav-item ${activeView === 'disponibilidad' ? 'active' : ''}`}
-                      onClick={() => setActiveView('disponibilidad')}
-                    >
-                      <span className="nav-item-icon"><Icon n="target" /></span>
-                      <span>Disponibilidad KPI</span>
-                    </button>
-                  </li>
-                )}
-                {isViewAllowed('dashboard') && (
-                  <li>
-                    <button
-                      type="button"
-                      className={`nav-item ${activeView === 'dashboard' ? 'active' : ''}`}
-                      onClick={() => setActiveView('dashboard')}
-                    >
-                      <span className="nav-item-icon"><Icon n="chart" /></span>
-                      <span>Dashboard Mantenimiento</span>
-                    </button>
-                  </li>
-                )}
-                {isViewAllowed('dashboard-inventario') && (
-                  <li>
-                    <button
-                      type="button"
-                      className={`nav-item ${activeView === 'dashboard-inventario' ? 'active' : ''}`}
-                      onClick={() => setActiveView('dashboard-inventario')}
-                    >
-                      <span className="nav-item-icon"><Icon n="box" /></span>
-                      <span>Dashboard Inventario</span>
-                    </button>
-                  </li>
-                )}
-              </ul>
-            </div>
-          )}
+              )}
 
-          {/* MÓDULO 4: USUARIOS Y ROLES — MORADO (Solo Administrador) */}
-          {isAdmin && (
-            <div className="nav-section">
-              <h3 className="nav-section-title">
-                <span className="nav-section-title-dot nav-dot-purple" aria-hidden="true" />
-                Usuarios y roles
-              </h3>
-              <ul className="nav-list">
+              {isAdmin && (
                 <li>
                   <button
                     type="button"
-                    className={`nav-item ${activeView === 'modulo-usuarios' ? 'active' : ''}`}
+                    className={`nav-item ${activeModuleId === 'modulo-usuarios' ? 'active' : ''}`}
                     onClick={() => setActiveView('modulo-usuarios')}
                   >
                     <span className="nav-item-icon"><Icon n="shield" /></span>
-                    <span>Resumen Usuarios</span>
+                    <span className="nav-section-title-dot nav-dot-purple" aria-hidden="true" />
+                    <span>Usuarios y roles</span>
                   </button>
                 </li>
-                <li>
-                  <button
-                    type="button"
-                    className={`nav-item ${activeView === 'usuarios' ? 'active' : ''}`}
-                    onClick={() => setActiveView('usuarios')}
-                  >
-                    <span className="nav-item-icon"><Icon n="user" /></span>
-                    <span>Administrar Usuarios</span>
-                  </button>
-                </li>
-                <li>
-                  <button
-                    type="button"
-                    className={`nav-item ${activeView === 'usuarios-roles-estructura' ? 'active' : ''}`}
-                    onClick={() => setActiveView('usuarios-roles-estructura')}
-                  >
-                    <span className="nav-item-icon"><Icon n="shield" /></span>
-                    <span>Roles y Permisos</span>
-                  </button>
-                </li>
-              </ul>
-            </div>
-          )}
+              )}
+            </ul>
+          </div>
 
           {(isAdmin || userRole === 'tecnico') && (
             <div className="nav-section">
