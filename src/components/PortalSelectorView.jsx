@@ -73,24 +73,24 @@ export default function PortalSelectorView({ onSelectPortal }) {
                 <span className="portal-card-icon" aria-hidden="true">
                   <Icon n="tools" size="1.3em" />
                 </span>
-                <span className="portal-card-badge">Producción · Datos reales</span>
+                <span className="portal-card-badge">Versión oficial · Móvil</span>
               </div>
 
               <div>
                 <h2 className="portal-card-title">Portal Móvil</h2>
                 <p className="portal-card-desc">
-                  Interfaz móvil adaptada para teléfonos con la misma información, dashboards completos y permisos que el Portal Web.
+                  Interfaz móvil diseñada para teléfono con navegación táctil, dashboards completos, datos reales y permisos de producción.
                 </p>
               </div>
 
               <ul className="portal-card-list">
                 <li>
                   <span className="portal-dot" aria-hidden="true" />
-                  <span>Dashboards, KPIs y módulos completos según tu perfil</span>
+                  <span>Misma información, KPIs y dashboards completos según tu perfil</span>
                 </li>
                 <li>
                   <span className="portal-dot" aria-hidden="true" />
-                  <span>Navegación inferior ergonómica y menú táctil deslizable</span>
+                  <span>Navegación inferior ergonómica, tarjetas táctiles y paneles deslizables</span>
                 </li>
                 <li>
                   <span className="portal-dot" aria-hidden="true" />

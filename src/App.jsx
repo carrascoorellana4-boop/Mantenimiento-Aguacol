@@ -25,7 +25,7 @@ import ErpHomeView from './components/ErpHomeView'
 import ErpModuleHubView from './components/ErpModuleHubView'
 import ErpBreadcrumb from './components/ErpBreadcrumb'
 import ErpSubmodulePlaceholderView from './components/ErpSubmodulePlaceholderView'
-import { ERP_MODULE_MAP, VIEW_BREADCRUMB_META } from './config/erpModules'
+import { ERP_MODULE_MAP, VIEW_BREADCRUMB_META, getBreadcrumbTrail } from './config/erpModules'
 import {
   getUserRole,
   isOperatorRole,
@@ -372,6 +372,12 @@ function App({ onOpenPortalSelector = null, portalMode = 'web', initialSession =
     window.addEventListener('popstate', handlePopState)
     return () => window.removeEventListener('popstate', handlePopState)
   }, [])
+
+  useEffect(() => {
+    if (isMobilePortal && typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, behavior: 'instant' })
+    }
+  }, [activeView, isMobilePortal])
   
   // Estado de Autenticación
   const [session, setSession] = useState(initialSession)
@@ -3154,10 +3160,16 @@ function App({ onOpenPortalSelector = null, portalMode = 'web', initialSession =
     VIEW_BREADCRUMB_META[activeView]?.moduleId ||
     (activeView in ERP_MODULE_MAP ? activeView : null)
 
+  const mobileTrail = getBreadcrumbTrail(activeView, isViewAllowed)
+  const mobileBackTarget =
+    isMobilePortal && !isOperator && mobileTrail.length >= 2
+      ? mobileTrail[mobileTrail.length - 2].view
+      : null
+
   const mobileTopbarTitle =
     activeView === 'home'
       ? isMobilePortal
-        ? 'Portal Móvil · AGUACOL'
+        ? 'AGUACOL · Móvil'
         : 'Mantenimiento AGUACOL'
       : VIEW_BREADCRUMB_META[activeView]?.label || 'Mantenimiento AGUACOL'
 
@@ -3183,22 +3195,51 @@ function App({ onOpenPortalSelector = null, portalMode = 'web', initialSession =
       }`.trim()}
     >
       <UpdateBanner />
-      {/* Teléfono / Portal Móvil: barra superior con botón de menú y selector de portal */}
+      {/* Teléfono / Portal Móvil: barra superior nativa con botón atrás inteligente, menú y selector de portal */}
       <header className="m-topbar">
-        <button type="button" className="m-topbar-btn" aria-label="Abrir menú" aria-expanded={menuAbierto} onClick={() => setMenuAbierto(true)}>
-          <Icon n="menu" size="1.4em" />
-        </button>
-        <span className="m-topbar-title">{mobileTopbarTitle}</span>
-        {onOpenPortalSelector && (
+        {mobileBackTarget ? (
           <button
             type="button"
-            className="m-topbar-portal-btn"
-            onClick={onOpenPortalSelector}
-            title="Cambiar entre Portal Web y Portal Móvil"
+            className="m-topbar-btn"
+            aria-label="Volver a la pantalla anterior"
+            onClick={() => setActiveView(mobileBackTarget)}
           >
-            <Icon n="refresh" size="0.95em" />
-            <span>{isMobilePortal ? 'Portal Web' : 'Portales'}</span>
+            <Icon n="left" size="1.35em" />
           </button>
+        ) : (
+          <button
+            type="button"
+            className="m-topbar-btn"
+            aria-label="Abrir menú"
+            aria-expanded={menuAbierto}
+            onClick={() => setMenuAbierto(true)}
+          >
+            <Icon n="menu" size="1.4em" />
+          </button>
+        )}
+        <span className="m-topbar-title">{mobileTopbarTitle}</span>
+        {mobileBackTarget ? (
+          <button
+            type="button"
+            className="m-topbar-btn m-topbar-btn-end"
+            aria-label="Abrir menú"
+            aria-expanded={menuAbierto}
+            onClick={() => setMenuAbierto(true)}
+          >
+            <Icon n="menu" size="1.35em" />
+          </button>
+        ) : (
+          onOpenPortalSelector && (
+            <button
+              type="button"
+              className="m-topbar-portal-btn"
+              onClick={onOpenPortalSelector}
+              title="Cambiar entre Portal Web y Portal Móvil"
+            >
+              <Icon n="refresh" size="0.95em" />
+              <span>{isMobilePortal ? 'Web' : 'Portales'}</span>
+            </button>
+          )
         )}
       </header>
       {menuAbierto && <div className="m-scrim" onClick={() => setMenuAbierto(false)} aria-hidden="true" />}

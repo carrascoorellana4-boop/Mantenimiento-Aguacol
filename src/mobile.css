@@ -1,4 +1,9 @@
-/* Teléfono y Portal Móvil: lo que más se usa queda a la vista y al alcance del pulgar. */
+/* Teléfono y Portal Móvil: interfaz oficial táctil, compacta y amigable a una mano. */
+html {
+  scroll-padding-top: calc(64px + env(safe-area-inset-top, 0px));
+  scroll-padding-bottom: calc(82px + env(safe-area-inset-bottom, 0px));
+}
+
 .m-bottomnav, .ot-filtros-toggle { display: none; }
 
 .m-topbar-title {
@@ -6,6 +11,11 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  letter-spacing: -0.01em;
+}
+
+.m-topbar-btn-end {
+  margin-left: auto;
 }
 
 .m-topbar-portal-btn {
@@ -14,26 +24,27 @@
   align-items: center;
   gap: .35rem;
   min-height: 38px;
-  padding: .35rem .75rem;
+  padding: .35rem .8rem;
   border-radius: 999px;
-  border: 1px solid var(--g-edge);
-  background: var(--sidebar-active-bg);
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  background: rgba(14, 165, 233, 0.14);
   color: var(--text-primary);
   font: inherit;
   font-size: .78rem;
-  font-weight: 600;
+  font-weight: 700;
   cursor: pointer;
   flex: none;
   white-space: nowrap;
 }
 
 .m-bottomnav-item {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: .2rem;
-  min-height: 56px;
+  gap: .18rem;
+  min-height: 54px;
   border: 0;
   border-radius: 14px;
   background: transparent;
@@ -42,49 +53,71 @@
   font-size: .72rem;
   font-weight: 600;
   cursor: pointer;
+  transition: background-color .18s ease, color .18s ease, transform .12s ease;
+  -webkit-tap-highlight-color: transparent;
 }
-.m-bottomnav-item.active { color: #fff; background: var(--sidebar-active-bg); }
+.m-bottomnav-item:active { transform: scale(0.95); }
+.m-bottomnav-item.active {
+  color: #fff;
+  background: rgba(56, 189, 248, 0.16);
+}
+.m-bottomnav-item.active::before {
+  content: "";
+  position: absolute;
+  top: 4px;
+  width: 20px;
+  height: 3px;
+  border-radius: 999px;
+  background: var(--g-aqua, #38bdf8);
+}
 .m-bottomnav-item.active .ico { color: var(--g-aqua); }
 
-/* Portal Móvil explícito: activa el shell móvil (barra superior, cajón lateral y barra inferior)
-   en cualquier tamaño de pantalla, mostrando el 100% de dashboards, KPIs y permisos reales. */
+/* ============================================================================
+   PORTAL MÓVIL OFICIAL (.portal-mobile-mode)
+   Diseño táctil dedicado para teléfono (y vista móvil centrada en pantallas anchas)
+   conservando el 100% de dashboards, KPIs, formularios, datos reales y permisos.
+   ============================================================================ */
 .app-layout.portal-mobile-mode {
   flex-direction: column;
   align-items: stretch;
+  min-height: 100dvh;
 }
+
 .app-layout.portal-mobile-mode .m-topbar {
   display: flex;
   align-items: center;
-  gap: .75rem;
+  gap: .65rem;
   position: sticky;
   top: 0;
   z-index: 90;
   width: 100%;
-  padding: max(.5rem, env(safe-area-inset-top)) .75rem .5rem;
-  background: rgba(3, 18, 34, .97);
+  min-height: 56px;
+  padding: max(.45rem, env(safe-area-inset-top, 0px)) max(.75rem, env(safe-area-inset-right, 0px)) .45rem max(.75rem, env(safe-area-inset-left, 0px));
+  background: rgba(3, 18, 34, .92);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
   border-bottom: 1px solid var(--g-edge);
 }
+
 .app-layout.portal-mobile-mode .m-topbar-btn {
   display: grid;
   place-items: center;
   width: 44px;
   height: 44px;
-  border: 0;
+  border: 1px solid rgba(148, 163, 184, 0.16);
   border-radius: 12px;
-  background: var(--sidebar-active-bg);
+  background: rgba(255, 255, 255, 0.06);
   color: var(--text-primary);
   cursor: pointer;
   flex: none;
 }
+
 .app-layout.portal-mobile-mode .m-topbar-title {
   font-weight: 700;
   font-size: 1rem;
   color: var(--text-primary);
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
+
 .app-layout.portal-mobile-mode .sidebar {
   position: fixed;
   z-index: 120;
@@ -92,24 +125,25 @@
   bottom: 0;
   left: 0;
   height: 100dvh;
-  width: min(86vw, 320px);
+  width: min(86vw, 310px);
   overflow-y: auto;
   overscroll-behavior: contain;
   background: #031222;
+  border-right: 1px solid var(--g-edge);
   transform: translate3d(-102%, 0, 0);
-  transition: transform .28s var(--ease-out);
+  transition: transform .26s var(--ease-out);
   will-change: transform;
 }
-.app-layout.portal-mobile-mode .sidebar.sidebar-open {
-  transform: none;
-}
+.app-layout.portal-mobile-mode .sidebar.sidebar-open { transform: none; }
 .app-layout.portal-mobile-mode .m-scrim {
   display: block;
   position: fixed;
   inset: 0;
   z-index: 110;
-  background: rgba(1, 10, 20, .7);
+  background: rgba(1, 10, 20, .72);
+  backdrop-filter: blur(2px);
 }
+
 .app-layout.portal-mobile-mode .m-bottomnav {
   display: grid;
   grid-auto-flow: column;
@@ -120,15 +154,50 @@
   right: 0;
   bottom: 0;
   z-index: 100;
-  padding: .35rem .4rem calc(.35rem + env(safe-area-inset-bottom));
-  background: #031222;
+  padding: .35rem max(.45rem, env(safe-area-inset-right, 0px)) max(.4rem, env(safe-area-inset-bottom, 0px)) max(.45rem, env(safe-area-inset-left, 0px));
+  background: rgba(3, 18, 34, .94);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
   border-top: 1px solid var(--g-edge);
 }
+
 .app-layout.portal-mobile-mode .main-content {
   width: 100%;
   min-width: 0;
-  padding-bottom: calc(82px + env(safe-area-inset-bottom));
+  min-height: calc(100dvh - 56px);
+  padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px));
 }
+
+/* En pantallas anchas, Portal Móvil se presenta como app móvil centrada y nítida */
+@media (min-width: 769px) {
+  .app-layout.portal-mobile-mode {
+    background: radial-gradient(circle at top, rgba(14, 165, 233, 0.12), transparent 55%), #020c18;
+  }
+  .app-layout.portal-mobile-mode .m-topbar,
+  .app-layout.portal-mobile-mode .main-content,
+  .app-layout.portal-mobile-mode .m-bottomnav {
+    max-width: 580px;
+    margin-inline: auto;
+  }
+  .app-layout.portal-mobile-mode .main-content {
+    border-inline: 1px solid rgba(148, 163, 184, 0.14);
+    box-shadow: 0 0 48px rgba(0, 0, 0, 0.35);
+  }
+  .app-layout.portal-mobile-mode .m-topbar {
+    border-inline: 1px solid rgba(148, 163, 184, 0.14);
+  }
+  .app-layout.portal-mobile-mode .m-bottomnav {
+    border-inline: 1px solid rgba(148, 163, 184, 0.14);
+    border-radius: 18px 18px 0 0;
+  }
+}
+
+/* Evitar doble barra de encabezado: la barra superior móvil ya integra título y botón Volver */
+.app-layout.portal-mobile-mode .erp-breadcrumb-bar {
+  display: none;
+}
+
+/* Controles táctiles (>= 44px y 16px en campos para evitar zoom automático en iOS) */
 .app-layout.portal-mobile-mode input:not([type='checkbox']):not([type='radio']),
 .app-layout.portal-mobile-mode select,
 .app-layout.portal-mobile-mode textarea {
@@ -139,9 +208,312 @@
 .app-layout.portal-mobile-mode .btn-secondary {
   min-height: 44px;
 }
+
+/* Tipografía y espaciado general móvil */
+.app-layout.portal-mobile-mode .content-header { padding: .9rem 1rem; gap: .6rem; flex-direction: column; align-items: stretch; }
+.app-layout.portal-mobile-mode .content-body { padding: .85rem 1rem; gap: .9rem; }
+.app-layout.portal-mobile-mode .page-title { font-size: 1.3rem; line-height: 1.2; text-wrap: balance; }
+.app-layout.portal-mobile-mode .page-subtitle { font-size: .85rem; }
+
+/* 1. Pantalla de Inicio móvil: saludo compacto + 4 módulos tipo app en cuadrícula 2x2 */
+.app-layout.portal-mobile-mode .erp-home-header {
+  padding: .85rem 1rem;
+  gap: .75rem;
+}
+.app-layout.portal-mobile-mode .erp-home-brand { gap: .7rem; }
+.app-layout.portal-mobile-mode .erp-home-logo-mark { width: 40px; height: 40px; font-size: .85rem; border-radius: 11px; }
+.app-layout.portal-mobile-mode .erp-home-kicker { font-size: .68rem; }
+.app-layout.portal-mobile-mode .erp-home-title { font-size: 1.15rem; text-wrap: balance; }
+.app-layout.portal-mobile-mode .erp-home-subtitle,
+.app-layout.portal-mobile-mode .erp-home-header .erp-breadcrumb-back { display: none; }
+.app-layout.portal-mobile-mode .erp-home-user-card {
+  width: 100%;
+  padding: .5rem .75rem;
+  border-radius: 12px;
+}
+.app-layout.portal-mobile-mode .erp-home-body { padding: .85rem; }
+.app-layout.portal-mobile-mode .erp-pillars-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: 1fr;
+  gap: .75rem;
+}
+@media (max-width: 340px) {
+  .app-layout.portal-mobile-mode .erp-pillars-grid { grid-template-columns: 1fr; }
+}
+.app-layout.portal-mobile-mode .erp-pillar-card {
+  padding: 1rem .9rem;
+  gap: .7rem;
+  border-radius: 18px;
+}
+.app-layout.portal-mobile-mode .erp-pillar-card:hover { transform: none; }
+.app-layout.portal-mobile-mode .erp-pillar-icon { width: 44px; height: 44px; border-radius: 12px; font-size: 1.25rem; }
+.app-layout.portal-mobile-mode .erp-pillar-code { font-size: .68rem; padding: .2rem .5rem; }
+.app-layout.portal-mobile-mode .erp-pillar-title { font-size: 1rem; line-height: 1.25; text-wrap: balance; }
+.app-layout.portal-mobile-mode .erp-pillar-tagline {
+  font-size: .78rem;
+  line-height: 1.35;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.app-layout.portal-mobile-mode .erp-pillar-list { display: none; }
+.app-layout.portal-mobile-mode .erp-pillar-footer {
+  padding-top: .6rem;
+  font-size: .78rem;
+}
+
+/* 2. Hub de módulos móvil (PM, MM, KPI, Usuarios) */
+.app-layout.portal-mobile-mode .erp-module-container {
+  padding: .85rem;
+  gap: .9rem;
+}
+.app-layout.portal-mobile-mode .erp-module-hero {
+  padding: 1rem;
+  border-radius: 16px;
+}
+.app-layout.portal-mobile-mode .erp-module-hero h1 { font-size: 1.2rem; text-wrap: balance; }
+.app-layout.portal-mobile-mode .erp-module-hero p { font-size: .84rem; }
+.app-layout.portal-mobile-mode .erp-submodules-grid {
+  grid-template-columns: 1fr;
+  gap: .75rem;
+}
+.app-layout.portal-mobile-mode .erp-sub-card {
+  padding: 1.05rem;
+  border-radius: 16px;
+  gap: .75rem;
+}
+.app-layout.portal-mobile-mode .erp-kpi-category {
+  padding: 1rem;
+  border-radius: 16px;
+}
+.app-layout.portal-mobile-mode .erp-hierarchy-flow,
+.app-layout.portal-mobile-mode .erp-disciplines-grid {
+  grid-template-columns: 1fr;
+}
+
+/* 3. Órdenes de trabajo (Kanban nativo móvil con pestañas y tarjetas compactas) */
+.app-layout.portal-mobile-mode .ot-module-wrapper {
+  padding: .65rem .75rem;
+  gap: .65rem;
+}
+.app-layout.portal-mobile-mode .ot-clean-header {
+  padding: .8rem .9rem;
+  flex-direction: column;
+  align-items: stretch;
+  gap: .55rem;
+  border-radius: 16px;
+}
+.app-layout.portal-mobile-mode .ot-clean-title { font-size: 1.2rem; }
+.app-layout.portal-mobile-mode .ot-clean-subtitle { display: none; }
+.app-layout.portal-mobile-mode .ot-clean-header-actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: .45rem;
+}
+.app-layout.portal-mobile-mode .ot-clean-header-actions .btn-secondary {
+  justify-content: center;
+  padding-inline: .45rem;
+  font-size: .82rem;
+}
+.app-layout.portal-mobile-mode .ot-btn-header-new {
+  grid-column: 1 / -1;
+  order: -1;
+  min-height: 46px;
+  font-size: .95rem;
+}
+.app-layout.portal-mobile-mode .ot-kpi-cards-grid {
+  grid-template-columns: repeat(4, 1fr);
+  gap: .4rem;
+}
+.app-layout.portal-mobile-mode .ot-kpi-card {
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: .5rem .2rem;
+  min-height: 0;
+  border-radius: 12px;
+  gap: .15rem;
+}
+.app-layout.portal-mobile-mode .ot-kpi-number { font-size: 1.25rem; line-height: 1.1; }
+.app-layout.portal-mobile-mode .ot-kpi-label { font-size: .68rem; line-height: 1.15; }
+.app-layout.portal-mobile-mode .ot-compact-filters-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .45rem;
+  padding: .55rem;
+  border-radius: 14px;
+}
+.app-layout.portal-mobile-mode .ot-filter-input-wrap { flex: 1 1 55%; min-width: 0; }
+.app-layout.portal-mobile-mode .ot-filtros-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+  min-height: 44px;
+  padding: 0 .85rem;
+  border-radius: 12px;
+  border: 1px solid var(--g-edge);
+  background: var(--sidebar-active-bg);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: .85rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.app-layout.portal-mobile-mode .ot-compact-filters-bar:not(.ot-filtros-abiertos) .ot-filter-select-item,
+.app-layout.portal-mobile-mode .ot-compact-filters-bar:not(.ot-filtros-abiertos) .ot-filter-clear-btn { display: none; }
+.app-layout.portal-mobile-mode .ot-compact-filters-bar.ot-filtros-abiertos .ot-filter-select-item,
+.app-layout.portal-mobile-mode .ot-compact-filters-bar.ot-filtros-abiertos .ot-filter-clear-btn { flex: 1 1 100%; }
+.app-layout.portal-mobile-mode .ot-mobile-tabs-bar {
+  display: grid;
+  position: sticky;
+  top: 60px;
+  z-index: 30;
+  background: rgba(3, 18, 34, .95);
+  backdrop-filter: blur(12px);
+  border-radius: 14px;
+  margin-block: 0;
+}
+.app-layout.portal-mobile-mode .ot-kanban-board { grid-template-columns: 1fr; }
+.app-layout.portal-mobile-mode .ot-kanban-column.mobile-hidden-col { display: none; }
+.app-layout.portal-mobile-mode .ot-kanban-col-body {
+  max-height: none;
+  overflow-y: visible;
+  padding: .55rem;
+  gap: .5rem;
+}
+
+/* 4. Dashboards completos y KPIs (Mantenimiento, Disponibilidad Plásticos + JJV, Inventario) */
+.app-layout.portal-mobile-mode .fracttal-dashboard-container { padding: .85rem; gap: .9rem; }
+.app-layout.portal-mobile-mode .fracttal-dashboard-header {
+  flex-direction: column;
+  align-items: stretch;
+  gap: .65rem;
+  padding: .95rem 1rem;
+  border-radius: 16px;
+}
+.app-layout.portal-mobile-mode .fracttal-page-title { font-size: 1.25rem; text-wrap: balance; }
+.app-layout.portal-mobile-mode .fracttal-header-meta {
+  display: flex;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  gap: .45rem;
+  scrollbar-width: none;
+  padding-bottom: .1rem;
+}
+.app-layout.portal-mobile-mode .fracttal-header-meta::-webkit-scrollbar { display: none; }
+.app-layout.portal-mobile-mode .fracttal-meta-pill { flex: none; }
+.app-layout.portal-mobile-mode .fracttal-filters-grid,
+.app-layout.portal-mobile-mode .filters-grid {
+  grid-template-columns: 1fr;
+  gap: .65rem;
+}
+.app-layout.portal-mobile-mode .fracttal-kpi-grid,
+.app-layout.portal-mobile-mode .fracttal-kpi-disp-grid,
+.app-layout.portal-mobile-mode .kpi-grid,
+.app-layout.portal-mobile-mode .ot-dashboard-kpi-row,
+.app-layout.portal-mobile-mode .jjv-kpi-grid,
+.app-layout.portal-mobile-mode .ficha-metrics-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .65rem;
+}
+.app-layout.portal-mobile-mode .fracttal-kpi-card,
+.app-layout.portal-mobile-mode .kpi-card {
+  padding: .85rem;
+  border-radius: 14px;
+}
+.app-layout.portal-mobile-mode .fracttal-kpi-value,
+.app-layout.portal-mobile-mode .kpi-value {
+  font-size: 1.45rem;
+}
+.app-layout.portal-mobile-mode .fracttal-grid-two-cols,
+.app-layout.portal-mobile-mode .jjv-charts-grid,
+.app-layout.portal-mobile-mode .jjv-hub-grid {
+  grid-template-columns: 1fr;
+  gap: .85rem;
+}
+.app-layout.portal-mobile-mode .jjv-bar-row {
+  grid-template-columns: 96px 1fr 64px;
+  gap: .45rem;
+}
+.app-layout.portal-mobile-mode .mp-tabs-bar,
+.app-layout.portal-mobile-mode .disp-tabs-bar,
+.app-layout.portal-mobile-mode .mp-family-bar,
+.app-layout.portal-mobile-mode .ficha-tabs-nav {
+  overflow-x: auto;
+  flex-wrap: nowrap;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.app-layout.portal-mobile-mode .mp-tabs-bar::-webkit-scrollbar,
+.app-layout.portal-mobile-mode .disp-tabs-bar::-webkit-scrollbar,
+.app-layout.portal-mobile-mode .mp-family-bar::-webkit-scrollbar,
+.app-layout.portal-mobile-mode .ficha-tabs-nav::-webkit-scrollbar { display: none; }
+.app-layout.portal-mobile-mode .mp-tabs-bar > *,
+.app-layout.portal-mobile-mode .disp-tabs-bar > *,
+.app-layout.portal-mobile-mode .mp-family-bar > *,
+.app-layout.portal-mobile-mode .ficha-tabs-nav > * { flex: none; }
+
+/* 5. Árbol de activos móvil: árbol compacto arriba + ficha completa abajo */
+.app-layout.portal-mobile-mode .activos-layout {
+  grid-template-columns: 1fr;
+  height: auto;
+  gap: .85rem;
+}
+.app-layout.portal-mobile-mode .activos-tree-panel,
+.app-layout.portal-mobile-mode .tree-panel {
+  max-height: 44dvh;
+  overflow-y: auto;
+}
+.app-layout.portal-mobile-mode .ficha-info-grid,
+.app-layout.portal-mobile-mode .ficha-formatos-grid {
+  grid-template-columns: 1fr;
+}
+
+/* 6. Formularios verticales y modales tipo hoja inferior nativa (Bottom Sheet) */
+.app-layout.portal-mobile-mode .form-grid,
+.app-layout.portal-mobile-mode .repuesto-info-box,
+.app-layout.portal-mobile-mode .ot-ficha-dates-strip,
+.app-layout.portal-mobile-mode .ot-summary-grid-2,
+.app-layout.portal-mobile-mode .ot-condicion-options-row,
+.app-layout.portal-mobile-mode .ot-repuestos-form-add {
+  grid-template-columns: 1fr;
+}
+.app-layout.portal-mobile-mode .form-group.full-width { grid-column: span 1; }
+
+.app-layout.portal-mobile-mode .modal-overlay {
+  align-items: flex-end;
+  justify-content: center;
+  padding: 0;
+}
+.app-layout.portal-mobile-mode .modal-container,
+.app-layout.portal-mobile-mode .modal-container.modal-wide,
+.app-layout.portal-mobile-mode .modal-container.modal-extra-wide {
+  width: 100%;
+  max-width: 580px;
+  max-height: 92dvh;
+  margin: 0;
+  border-radius: 22px 22px 0 0;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+.app-layout.portal-mobile-mode .modal-body {
+  padding: 1rem;
+}
+.app-layout.portal-mobile-mode .modal-footer {
+  padding: .85rem 1rem max(.85rem, env(safe-area-inset-bottom, 0px));
+  flex-wrap: wrap;
+}
+.app-layout.portal-mobile-mode .modal-footer > button {
+  flex: 1 1 120px;
+}
+
+/* 7. Tablas con desplazamiento táctil interno sin desbordar la pantalla */
 .app-layout.portal-mobile-mode .table-responsive,
 .app-layout.portal-mobile-mode .fracttal-table-wrap,
-.app-layout.portal-mobile-mode .disp-table-wrap {
+.app-layout.portal-mobile-mode .disp-table-wrap,
+.app-layout.portal-mobile-mode .jjv-table-wrap {
   max-width: 100%;
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;

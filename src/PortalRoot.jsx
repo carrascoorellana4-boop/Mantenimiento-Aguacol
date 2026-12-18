@@ -21,11 +21,11 @@ function getInitialPortal() {
   const path = window.location.pathname || '/'
   const params = new URLSearchParams(window.location.search)
 
-  // Respetar enlaces directos (QR público, notificaciones push de OT y ruta /preview/mobile)
+  // Respetar enlaces directos (QR público, notificaciones push de OT y ruta /movil)
   if (isPublicSolicitudPath() || params.has('ot')) {
     return 'web'
   }
-  if (/^\/preview\/mobile(\/|$)/.test(path)) {
+  if (/^\/(movil|preview\/mobile)(\/|$)/.test(path)) {
     return 'mobile'
   }
   const qPortal = (params.get('portal') || '').toLowerCase()
@@ -69,13 +69,27 @@ export default function PortalRoot() {
     return () => subscription.unsubscribe()
   }, [])
 
+  useEffect(() => {
+    try {
+      if (portal === 'mobile' && /^\/preview\/mobile(\/|$)/.test(window.location.pathname || '')) {
+        window.history.replaceState({}, '', '/movil')
+      }
+    } catch {
+      // Ignorar si history API no está disponible
+    }
+  }, [portal])
+
   const handleSelectPortal = (nextPortal) => {
     setLoginError('')
     setPortal(nextPortal)
     try {
-      if (nextPortal === 'mobile' && window.location.pathname === '/') {
-        window.history.replaceState({}, '', '/preview/mobile')
-      } else if ((nextPortal === 'web' || nextPortal === null) && window.location.pathname.startsWith('/preview/mobile')) {
+      const currPath = window.location.pathname || '/'
+      if (nextPortal === 'mobile' && (currPath === '/' || currPath.startsWith('/preview/mobile'))) {
+        window.history.replaceState({}, '', '/movil')
+      } else if (
+        (nextPortal === 'web' || nextPortal === null) &&
+        (currPath.startsWith('/movil') || currPath.startsWith('/preview/mobile'))
+      ) {
         window.history.replaceState({}, '', '/')
       }
     } catch {
