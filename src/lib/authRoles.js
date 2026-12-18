@@ -59,6 +59,13 @@ export const ROLES_ESPECIALES = {
     allowedViews: ['ordenes-trabajo', 'mantenimiento-preventivo', 'disponibilidad'],
     hint: 'Acceso a Mantenimiento Preventivo, KPI y Órdenes de Trabajo del área Plásticos.',
   },
+  tecnico_ot_equipos: {
+    id: 'tecnico_ot_equipos',
+    label: 'Mantención (OT y Equipos)',
+    area: null,
+    allowedViews: ['ordenes-trabajo', 'arbol-activos'],
+    hint: 'Revisión y registro de trabajo realizado en Órdenes de Trabajo (OT) y consulta de información de equipos.',
+  },
 }
 
 /**
@@ -87,6 +94,9 @@ export function getUserRole(user) {
 
   // 3. Inferencia por nombre de usuario o correo electrónico
   const strId = ((user.email || '') + ' ' + (user.user_metadata?.username || '')).toLowerCase().trim()
+  if (strId.includes('mttoaguacol')) {
+    return 'tecnico_ot_equipos'
+  }
   if (strId.includes('vmunoz')) {
     return 'tecnico'
   }
@@ -147,7 +157,7 @@ export function getUserAllowedArea(roleOrUser) {
     user = roleOrUser
     role = getUserRole(user)
     // Técnicos de mantención y administradores atienden toda la planta: sin restricción de área
-    if (role === 'tecnico' || role === 'admin') return null
+    if (role === 'tecnico' || role === 'tecnico_ot_equipos' || role === 'admin') return null
     if (user.user_metadata?.area && user.user_metadata.area !== 'Mantenimiento') {
       return user.user_metadata.area
     }
@@ -156,7 +166,7 @@ export function getUserAllowedArea(roleOrUser) {
   }
 
   // Técnicos de mantención y administradores atienden toda la planta
-  if (role === 'tecnico' || role === 'admin') return null
+  if (role === 'tecnico' || role === 'tecnico_ot_equipos' || role === 'admin') return null
   if (role === 'visor_ot_plasticos' || role === 'supervisor_plasticos') return 'Plásticos'
   if (role === 'visor_ot_jjv') return 'Producción JJV'
   if (role === 'operador_extrusion') return 'Extrusión'
@@ -310,6 +320,7 @@ export function getUserDisplayInfo(user) {
     else if (userPart === 'BOTEIZA') name = 'Bastián Oteiza'
     else if (userPart === 'VMUNOZ') name = 'Víctor Muñoz'
     else if (userPart === 'WORELLANA') name = 'Willi Orellana'
+    else if (userPart === 'MTTOAGUACOL') name = 'Mantención AGUACOL'
     else if (userPart === 'OPEXTRUSION') name = 'Operador Extrusión'
     else if (userPart === 'OPINYECCION') name = 'Operador Inyección'
     else if (userPart === 'OPSOPLADO') name = 'Operador Soplado'

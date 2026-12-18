@@ -65,6 +65,7 @@ const aRol = (r) => {
   if (
     r === 'viewer' ||
     r === 'tecnico' ||
+    r === 'tecnico_ot_equipos' ||
     r === 'operador' ||
     r === 'operador_extrusion' ||
     r === 'operador_soplado' ||
@@ -82,6 +83,7 @@ const publico = (u) => {
   let role = u.user_metadata?.role || u.app_metadata?.role
   if (!role) {
     if (u.role === ADMIN) role = 'admin'
+    else if (u.email?.includes('mttoaguacol')) role = 'tecnico_ot_equipos'
     else if (u.email?.includes('vmunoz') || u.email?.includes('worellana') || u.user_metadata?.role === 'tecnico') role = 'tecnico'
     else if (u.email?.includes('opextrusion') || u.email?.includes('operador.extrusion') || u.email?.includes('operador_extrusion')) role = 'operador_extrusion'
     else if (u.email?.includes('opsoplado') || u.email?.includes('operador.soplado') || u.email?.includes('operador_soplado')) role = 'operador_soplado'
@@ -94,7 +96,7 @@ const publico = (u) => {
     else role = 'viewer'
   }
   const area = u.user_metadata?.area || (
-    role === 'tecnico' ? 'Mantenimiento' :
+    role === 'tecnico' || role === 'tecnico_ot_equipos' ? 'Mantenimiento' :
     role === 'operador_extrusion' ? 'Extrusión' :
     role === 'operador_soplado' ? 'Soplado' :
     role === 'operador_inyeccion' ? 'Inyección' :
@@ -582,6 +584,15 @@ const OPERADORES_BASE = [
       'repuestos',
       'compras'
     ]
+  },
+  {
+    username: 'mttoaguacol',
+    email: 'mttoaguacol@aguacol.cl',
+    password: 'mtto2026',
+    role: 'tecnico_ot_equipos',
+    area: 'Mantenimiento',
+    nombre: 'Mantención AGUACOL',
+    allowed_modules: ['ordenes-trabajo', 'arbol-activos']
   }
 ]
 

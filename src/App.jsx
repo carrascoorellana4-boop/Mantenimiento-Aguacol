@@ -1051,7 +1051,8 @@ function App({ onOpenPortalSelector = null } = {}) {
         } else if (
           targetRole === 'visor_ot_plasticos' ||
           targetRole === 'visor_ot_jjv' ||
-          targetRole === 'supervisor_plasticos'
+          targetRole === 'supervisor_plasticos' ||
+          targetRole === 'tecnico_ot_equipos'
         ) {
           setActiveView('ordenes-trabajo')
         } else {

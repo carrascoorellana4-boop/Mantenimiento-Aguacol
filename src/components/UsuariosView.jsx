@@ -72,6 +72,13 @@ export const ROLES = {
     area: 'Mantenimiento',
     Cmp: ShieldCheck
   },
+  tecnico_ot_equipos: {
+    label: 'Mantención (OT y Equipos)',
+    hint: 'Revisión y registro de trabajo realizado en Órdenes de Trabajo (OT) y consulta de información de equipos.',
+    badgeClass: 'usr-rol-viewer',
+    area: 'Mantenimiento',
+    Cmp: ShieldCheck
+  },
 }
 
 const fmt = (iso) => (iso ? new Date(iso).toLocaleString('es-CL', { dateStyle: 'medium', timeStyle: 'short' }) : 'Nunca')
@@ -136,6 +143,16 @@ export const USUARIOS_SEGMENTADOS = [
     nombre: 'Willi Orellana',
     badgeClass: 'badge-plasticos',
     desc: 'Técnico de mantención oficial de planta AGUACOL.'
+  },
+  {
+    username: 'mttoaguacol',
+    email: 'mttoaguacol@aguacol.cl',
+    password: 'mtto2026',
+    role: 'tecnico_ot_equipos',
+    area: 'Mantenimiento',
+    nombre: 'Mantención AGUACOL',
+    badgeClass: 'badge-plasticos',
+    desc: 'Revisión y registro de trabajo realizado en OT + consulta de información de equipos.'
   }
 ]
 

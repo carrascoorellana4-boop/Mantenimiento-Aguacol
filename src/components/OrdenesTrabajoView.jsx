@@ -87,7 +87,7 @@ export default function OrdenesTrabajoView({
 }) {
   const userRole = getUserRole(session?.user)
   const isUserAdmin = isAdmin || userRole === 'admin' || session?.user?.role === 'mant_admin'
-  const isTecnico = userRole === 'tecnico'
+  const isTecnico = userRole === 'tecnico' || userRole === 'tecnico_ot_equipos'
   // Administradores y técnicos de mantención pueden cambiar estado y gestionar OTs
   const canEditOtStatus = isUserAdmin || isTecnico
   const canCreateOt = isUserAdmin
