@@ -124,7 +124,7 @@ const MODULE_SUBMENUS = {
   ],
 }
 
-export default function MobileErpPreviewApp() {
+export default function MobileErpPreviewApp({ onOpenPortalSelector = null, onSwitchToWeb = null }) {
   const [route, setRoute] = useState('home')
   const [phoneFrame, setPhoneFrame] = useState(true)
   const [sandbox, setSandbox] = useState(() => loadMobileSandbox())
@@ -208,9 +208,20 @@ export default function MobileErpPreviewApp() {
           <button type="button" className="mob-dev-btn" onClick={handleResetSandbox}>
             <Icon n="refresh" size="0.9em" /> Restablecer prueba
           </button>
-          <a href="/" className="mob-dev-btn" style={{ textDecoration: 'none' }}>
-            <Icon n="left" size="0.9em" /> Ir a Escritorio
-          </a>
+          {onOpenPortalSelector && (
+            <button type="button" className="mob-dev-btn" onClick={onOpenPortalSelector}>
+              <Icon n="home" size="0.9em" /> Cambiar portal
+            </button>
+          )}
+          {onSwitchToWeb ? (
+            <button type="button" className="mob-dev-btn" onClick={onSwitchToWeb}>
+              <Icon n="left" size="0.9em" /> Portal Web
+            </button>
+          ) : (
+            <a href="/?portal=web" className="mob-dev-btn" style={{ textDecoration: 'none' }}>
+              <Icon n="left" size="0.9em" /> Portal Web
+            </a>
+          )}
         </div>
       </div>
 
