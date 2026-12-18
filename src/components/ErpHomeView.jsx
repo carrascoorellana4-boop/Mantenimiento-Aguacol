@@ -15,6 +15,7 @@ export default function ErpHomeView({
   userDisplay = {},
   isViewAllowed = () => true,
   onNavigate = () => {},
+  onOpenPortalSelector = null,
 }) {
   const userName = userDisplay?.name || session?.user?.email || 'Usuario conectado'
   const userRoleBadge = userDisplay?.badge || 'Sesión activa'
@@ -33,20 +34,34 @@ export default function ErpHomeView({
           </div>
         </div>
 
-        {session && (
-          <div className="erp-home-user-card" aria-label="Usuario conectado">
-            <span className="erp-home-user-avatar">
-              <Icon n="user" size="1.1em" />
-            </span>
-            <div className="erp-home-user-meta">
-              <span className="erp-home-user-name">{userName}</span>
-              <span className="erp-home-user-role">
-                {userRoleBadge}
-                {session.user?.email ? ` · ${session.user.email}` : ''}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
+          {onOpenPortalSelector && (
+            <button
+              type="button"
+              className="erp-breadcrumb-back"
+              onClick={onOpenPortalSelector}
+              title="Elegir entre Portal Web y Portal Móvil"
+            >
+              <Icon n="refresh" size="0.95em" />
+              <span>Cambiar portal</span>
+            </button>
+          )}
+
+          {session && (
+            <div className="erp-home-user-card" aria-label="Usuario conectado">
+              <span className="erp-home-user-avatar">
+                <Icon n="user" size="1.1em" />
               </span>
+              <div className="erp-home-user-meta">
+                <span className="erp-home-user-name">{userName}</span>
+                <span className="erp-home-user-role">
+                  {userRoleBadge}
+                  {session.user?.email ? ` · ${session.user.email}` : ''}
+                </span>
+              </div>
             </div>
-          </div>
-        )}
+          )}
+        </div>
       </header>
 
       <section className="erp-home-body" aria-label="Módulos principales del ERP">

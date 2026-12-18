@@ -360,7 +360,7 @@ const checkIsSolicitudPath = () => {
   )
 }
 
-function App() {
+function App({ onOpenPortalSelector = null } = {}) {
   const [menuAbierto, setMenuAbierto] = useState(false)
   const [activeView, setActiveView] = useState(() => new URLSearchParams(window.location.search).has('ot') ? 'ordenes-trabajo' : 'home')
   const [isSolicitudRoute, setIsSolicitudRoute] = useState(() => checkIsSolicitudPath())
@@ -3620,6 +3620,7 @@ function App() {
             userDisplay={userDisplay}
             isViewAllowed={isViewAllowed}
             onNavigate={setActiveView}
+            onOpenPortalSelector={onOpenPortalSelector}
           />
         )}
 
