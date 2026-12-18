@@ -69,7 +69,7 @@ function Gear({ g, lit, onCenter }) {
 const HUEVO = 'https://www.youtube.com/watch?v=dQw4w9WgXcQ&list=RDdQw4w9WgXcQ&start_radio=1'
 const SIGNAL = 'M0,40 L30,40 L38,40 L44,18 L52,62 L60,26 L66,40 L110,40 L118,40 L124,10 L134,70 L142,22 L148,40 L200,40'
 
-export default function LoginView({ email, setEmail, password, setPassword, loading, error, onSubmit, onBack }) {
+export default function LoginView({ email, setEmail, password, setPassword, loading, error, onSubmit, onBack, backLabel = 'Volver sin iniciar sesión' }) {
   const [show, setShow] = useState(false)
   const [lit, setLit] = useState([])
   const svgRef = useRef(null)
@@ -193,7 +193,7 @@ export default function LoginView({ email, setEmail, password, setPassword, load
 
             {onBack && (
             <button type="button" className="lg-back" onClick={onBack} disabled={loading}>
-              <ArrowLeft size={15} strokeWidth={2} /> Volver sin iniciar sesión
+              <ArrowLeft size={15} strokeWidth={2} /> {backLabel}
             </button>
             )}
           </form>

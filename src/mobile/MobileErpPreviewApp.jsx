@@ -1,5 +1,6 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useMemo } from 'react'
 import Icon from '../components/Icon'
+import { getUserDisplayInfo, getUserAllowedViews, getUserRole } from '../lib/authRoles'
 import {
   createInitialMobileSandbox,
   loadMobileSandbox,
@@ -124,12 +125,55 @@ const MODULE_SUBMENUS = {
   ],
 }
 
-export default function MobileErpPreviewApp({ onOpenPortalSelector = null, onSwitchToWeb = null }) {
+export default function MobileErpPreviewApp({
+  session = null,
+  onLogout = null,
+  onOpenPortalSelector = null,
+  onSwitchToWeb = null,
+}) {
   const [route, setRoute] = useState('home')
   const [phoneFrame, setPhoneFrame] = useState(true)
   const [sandbox, setSandbox] = useState(() => loadMobileSandbox())
   const [toast, setToast] = useState('')
   const [confirmState, setConfirmState] = useState({ open: false })
+
+  const userDisplay = useMemo(() => getUserDisplayInfo(session?.user), [session?.user])
+  const userRole = useMemo(() => getUserRole(session?.user), [session?.user])
+  const allowedViews = useMemo(() => getUserAllowedViews(session?.user), [session?.user])
+
+  const isMobileRouteAllowed = useCallback(
+    (targetRoute) => {
+      if (!session?.user || allowedViews.includes('*')) return true
+      const map = {
+        home: true,
+        pm: ['ordenes-trabajo', 'arbol-activos', 'solicitud-mantenimiento', 'mantenimiento-preventivo', 'bitacora'].some((v) => allowedViews.includes(v)),
+        'pm-activos': allowedViews.includes('arbol-activos'),
+        'pm-componentes': allowedViews.includes('arbol-activos'),
+        'pm-solicitudes': allowedViews.includes('solicitud-mantenimiento'),
+        'pm-ot': allowedViews.includes('ordenes-trabajo'),
+        'pm-preventivo': allowedViews.includes('mantenimiento-preventivo'),
+        'pm-bitacora': allowedViews.includes('bitacora'),
+        mm: ['repuestos', 'dashboard-inventario', 'compras'].some((v) => allowedViews.includes(v)),
+        'mm-inventario': allowedViews.includes('repuestos'),
+        'mm-bodega': allowedViews.includes('repuestos') || allowedViews.includes('dashboard-inventario'),
+        'mm-compras': allowedViews.includes('compras'),
+        'mm-proveedores': allowedViews.includes('compras'),
+        kpi: ['disponibilidad', 'dashboard', 'dashboard-inventario'].some((v) => allowedViews.includes(v)),
+        'kpi-disponibilidad': allowedViews.includes('disponibilidad'),
+        'kpi-mant': allowedViews.includes('dashboard'),
+        'kpi-inv': allowedViews.includes('dashboard-inventario'),
+        'kpi-compras': allowedViews.includes('compras'),
+        usuarios: userRole === 'admin',
+        'usr-admin': userRole === 'admin',
+        'usr-roles': userRole === 'admin',
+      }
+      return Boolean(map[targetRoute])
+    },
+    [session?.user, allowedViews, userRole]
+  )
+
+  const connectedUserName = userDisplay.name || session?.user?.email || sandbox.meta.usuarioConectado.nombre
+  const connectedUserBadge = userDisplay.badge || sandbox.meta.usuarioConectado.rol
 
   useEffect(() => {
     saveMobileSandbox(sandbox)
@@ -222,6 +266,11 @@ export default function MobileErpPreviewApp({ onOpenPortalSelector = null, onSwi
               <Icon n="left" size="0.9em" /> Portal Web
             </a>
           )}
+          {onLogout && (
+            <button type="button" className="mob-dev-btn" onClick={onLogout}>
+              Cerrar sesión
+            </button>
+          )}
         </div>
       </div>
 
@@ -279,10 +328,10 @@ export default function MobileErpPreviewApp({ onOpenPortalSelector = null, onSwi
               <div className="mob-card">
                 <div className="mob-row-between">
                   <div>
-                    <p className="mob-text-xs">Usuario conectado (Demo)</p>
-                    <strong>{sandbox.meta.usuarioConectado.nombre}</strong>
+                    <p className="mob-text-xs">{connectedUserBadge}</p>
+                    <strong>{connectedUserName}</strong>
                   </div>
-                  <MobileBadge variant="ok">Sandbox activo</MobileBadge>
+                  <MobileBadge variant="ok">Sesión activa</MobileBadge>
                 </div>
                 <p className="mob-text-xs">
                   {sandbox.ordenesTrabajo.filter((o) => o.estado === 'Pendiente').length} OT pendientes ·{' '}
@@ -292,7 +341,7 @@ export default function MobileErpPreviewApp({ onOpenPortalSelector = null, onSwi
               </div>
 
               <div className="mob-pillar-grid">
-                {PILLARS.map((p) => (
+                {PILLARS.filter((p) => isMobileRouteAllowed(p.route)).map((p) => (
                   <button
                     key={p.route}
                     type="button"
@@ -335,7 +384,7 @@ export default function MobileErpPreviewApp({ onOpenPortalSelector = null, onSwi
           {/* HUBS DE LOS 4 MÓDULOS */}
           {(route === 'pm' || route === 'mm' || route === 'kpi' || route === 'usuarios') && (
             <>
-              {(MODULE_SUBMENUS[route] || []).map((item) => (
+              {(MODULE_SUBMENUS[route] || []).filter((item) => isMobileRouteAllowed(item.route)).map((item) => (
                 <button
                   key={item.route}
                   type="button"
@@ -388,7 +437,7 @@ export default function MobileErpPreviewApp({ onOpenPortalSelector = null, onSwi
             { id: 'mm', label: 'MM', icon: 'box', accent: 'green' },
             { id: 'kpi', label: 'KPI', icon: 'chart', accent: 'orange' },
             { id: 'usuarios', label: 'Usuarios', icon: 'shield', accent: 'purple' },
-          ].map((tab) => {
+          ].filter((tab) => isMobileRouteAllowed(tab.id)).map((tab) => {
             const isActive = meta.module === tab.id
             return (
               <button
