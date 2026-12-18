@@ -1,6 +1,151 @@
-/* Teléfono: lo que más se usa queda a la vista y al alcance del pulgar.
-   Se carga al final; solo actúa en pantallas angostas. */
+/* Teléfono y Portal Móvil: lo que más se usa queda a la vista y al alcance del pulgar. */
 .m-bottomnav, .ot-filtros-toggle { display: none; }
+
+.m-topbar-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.m-topbar-portal-btn {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+  min-height: 38px;
+  padding: .35rem .75rem;
+  border-radius: 999px;
+  border: 1px solid var(--g-edge);
+  background: var(--sidebar-active-bg);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: .78rem;
+  font-weight: 600;
+  cursor: pointer;
+  flex: none;
+  white-space: nowrap;
+}
+
+.m-bottomnav-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: .2rem;
+  min-height: 56px;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: .72rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.m-bottomnav-item.active { color: #fff; background: var(--sidebar-active-bg); }
+.m-bottomnav-item.active .ico { color: var(--g-aqua); }
+
+/* Portal Móvil explícito: activa el shell móvil (barra superior, cajón lateral y barra inferior)
+   en cualquier tamaño de pantalla, mostrando el 100% de dashboards, KPIs y permisos reales. */
+.app-layout.portal-mobile-mode {
+  flex-direction: column;
+  align-items: stretch;
+}
+.app-layout.portal-mobile-mode .m-topbar {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  position: sticky;
+  top: 0;
+  z-index: 90;
+  width: 100%;
+  padding: max(.5rem, env(safe-area-inset-top)) .75rem .5rem;
+  background: rgba(3, 18, 34, .97);
+  border-bottom: 1px solid var(--g-edge);
+}
+.app-layout.portal-mobile-mode .m-topbar-btn {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--sidebar-active-bg);
+  color: var(--text-primary);
+  cursor: pointer;
+  flex: none;
+}
+.app-layout.portal-mobile-mode .m-topbar-title {
+  font-weight: 700;
+  font-size: 1rem;
+  color: var(--text-primary);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.app-layout.portal-mobile-mode .sidebar {
+  position: fixed;
+  z-index: 120;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  height: 100dvh;
+  width: min(86vw, 320px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: #031222;
+  transform: translate3d(-102%, 0, 0);
+  transition: transform .28s var(--ease-out);
+  will-change: transform;
+}
+.app-layout.portal-mobile-mode .sidebar.sidebar-open {
+  transform: none;
+}
+.app-layout.portal-mobile-mode .m-scrim {
+  display: block;
+  position: fixed;
+  inset: 0;
+  z-index: 110;
+  background: rgba(1, 10, 20, .7);
+}
+.app-layout.portal-mobile-mode .m-bottomnav {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: .25rem;
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 100;
+  padding: .35rem .4rem calc(.35rem + env(safe-area-inset-bottom));
+  background: #031222;
+  border-top: 1px solid var(--g-edge);
+}
+.app-layout.portal-mobile-mode .main-content {
+  width: 100%;
+  min-width: 0;
+  padding-bottom: calc(82px + env(safe-area-inset-bottom));
+}
+.app-layout.portal-mobile-mode input:not([type='checkbox']):not([type='radio']),
+.app-layout.portal-mobile-mode select,
+.app-layout.portal-mobile-mode textarea {
+  font-size: 16px;
+  min-height: 44px;
+}
+.app-layout.portal-mobile-mode .btn-primary,
+.app-layout.portal-mobile-mode .btn-secondary {
+  min-height: 44px;
+}
+.app-layout.portal-mobile-mode .table-responsive,
+.app-layout.portal-mobile-mode .fracttal-table-wrap,
+.app-layout.portal-mobile-mode .disp-table-wrap {
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
 
 @media (max-width: 768px) {
   /* Espacio para la barra inferior y la muesca del teléfono */
@@ -19,12 +164,6 @@
     display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: .25rem; position: fixed; left: 0; right: 0; bottom: 0; z-index: 100;
     padding: .35rem .4rem calc(.35rem + env(safe-area-inset-bottom)); background: #031222; border-top: 1px solid var(--g-edge);
   }
-  .m-bottomnav-item {
-    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .2rem; min-height: 56px; border: 0; border-radius: 14px;
-    background: transparent; color: var(--text-muted); font: inherit; font-size: .72rem; font-weight: 600; cursor: pointer;
-  }
-  .m-bottomnav-item.active { color: #fff; background: var(--sidebar-active-bg); }
-  .m-bottomnav-item.active .ico { color: var(--g-aqua); }
 
   /* Inicio: rejilla de accesos compactos en lugar de tarjetas de pantalla completa */
   .home-header .page-subtitle, .home-header-badge, .home-card-desc, .home-card-footer, .home-card-badge { display: none; }

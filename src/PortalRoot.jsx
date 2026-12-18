@@ -1,10 +1,8 @@
-import { useState, useEffect, lazy, Suspense } from 'react'
+import { useState, useEffect } from 'react'
 import App from './App.jsx'
 import LoginView from './components/LoginView.jsx'
 import PortalSelectorView from './components/PortalSelectorView.jsx'
 import { supabase } from './lib/supabase.js'
-
-const MobileErpPreviewApp = lazy(() => import('./mobile/MobileErpPreviewApp.jsx'))
 
 function isPublicSolicitudPath() {
   if (typeof window === 'undefined') return false
@@ -126,14 +124,9 @@ export default function PortalRoot() {
     }
   }
 
-  const handleLogout = async () => {
-    await supabase.auth.signOut()
-    setSession(null)
-  }
-
   // Ruta pública QR de solicitudes: acceso directo sin login
   if (isPublicSolicitudPath()) {
-    return <App onOpenPortalSelector={() => handleSelectPortal(null)} />
+    return <App portalMode="web" onOpenPortalSelector={() => handleSelectPortal(null)} />
   }
 
   // Pantalla selectora inicial (Portal Web / Portal Móvil)
@@ -170,18 +163,12 @@ export default function PortalRoot() {
     )
   }
 
-  if (portal === 'mobile') {
-    return (
-      <Suspense fallback={<div style={{ padding: '2rem', textAlign: 'center' }}>Cargando Portal Móvil AGUACOL…</div>}>
-        <MobileErpPreviewApp
-          session={session}
-          onLogout={handleLogout}
-          onOpenPortalSelector={() => handleSelectPortal(null)}
-          onSwitchToWeb={() => handleSelectPortal('web')}
-        />
-      </Suspense>
-    )
-  }
-
-  return <App onOpenPortalSelector={() => handleSelectPortal(null)} />
+  // Portal Web y Portal Móvil comparten exactamente la misma información, dashboards y permisos reales
+  return (
+    <App
+      portalMode={portal === 'mobile' ? 'mobile' : 'web'}
+      initialSession={session}
+      onOpenPortalSelector={() => handleSelectPortal(null)}
+    />
+  )
 }

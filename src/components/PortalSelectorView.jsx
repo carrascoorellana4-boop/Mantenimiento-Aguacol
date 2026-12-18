@@ -73,28 +73,28 @@ export default function PortalSelectorView({ onSelectPortal }) {
                 <span className="portal-card-icon" aria-hidden="true">
                   <Icon n="tools" size="1.3em" />
                 </span>
-                <span className="portal-card-badge">Prototipo táctil · Sandbox</span>
+                <span className="portal-card-badge">Producción · Datos reales</span>
               </div>
 
               <div>
                 <h2 className="portal-card-title">Portal Móvil</h2>
                 <p className="portal-card-desc">
-                  Interfaz táctil adaptada para teléfonos y uso con una sola mano, con navegación inferior, formularios verticales y Kanban móvil.
+                  Interfaz móvil adaptada para teléfonos con la misma información, dashboards completos y permisos que el Portal Web.
                 </p>
               </div>
 
               <ul className="portal-card-list">
                 <li>
                   <span className="portal-dot" aria-hidden="true" />
-                  <span>Navegación inferior ergonómica y hojas deslizables</span>
+                  <span>Dashboards, KPIs y módulos completos según tu perfil</span>
                 </li>
                 <li>
                   <span className="portal-dot" aria-hidden="true" />
-                  <span>Todos los módulos ERP adaptados a pantalla móvil</span>
+                  <span>Navegación inferior ergonómica y menú táctil deslizable</span>
                 </li>
                 <li>
                   <span className="portal-dot" aria-hidden="true" />
-                  <span>Entorno aislado de prueba (sin modificar producción)</span>
+                  <span>Conectado a la base de datos de producción en tiempo real</span>
                 </li>
               </ul>
             </div>

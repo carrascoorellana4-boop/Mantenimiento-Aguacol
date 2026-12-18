@@ -25,7 +25,7 @@ import ErpHomeView from './components/ErpHomeView'
 import ErpModuleHubView from './components/ErpModuleHubView'
 import ErpBreadcrumb from './components/ErpBreadcrumb'
 import ErpSubmodulePlaceholderView from './components/ErpSubmodulePlaceholderView'
-import { ERP_MODULE_MAP } from './config/erpModules'
+import { ERP_MODULE_MAP, VIEW_BREADCRUMB_META } from './config/erpModules'
 import {
   getUserRole,
   isOperatorRole,
@@ -360,7 +360,8 @@ const checkIsSolicitudPath = () => {
   )
 }
 
-function App({ onOpenPortalSelector = null } = {}) {
+function App({ onOpenPortalSelector = null, portalMode = 'web', initialSession = null } = {}) {
+  const isMobilePortal = portalMode === 'mobile'
   const [menuAbierto, setMenuAbierto] = useState(false)
   const [activeView, setActiveView] = useState(() => new URLSearchParams(window.location.search).has('ot') ? 'ordenes-trabajo' : 'home')
   const [isSolicitudRoute, setIsSolicitudRoute] = useState(() => checkIsSolicitudPath())
@@ -374,12 +375,13 @@ function App({ onOpenPortalSelector = null } = {}) {
   }, [])
   
   // Estado de Autenticación
-  const [session, setSession] = useState(null)
-  const [authChecking, setAuthChecking] = useState(true)
+  const [session, setSession] = useState(initialSession)
+  const [authChecking, setAuthChecking] = useState(!initialSession)
   // Rol y permisos del usuario
   const userRole = getUserRole(session?.user)
   const isAdmin = userRole === 'admin'
   const isOperator = isOperatorRole(userRole)
+  const canEditOt = userRole === 'tecnico' || userRole === 'tecnico_ot_equipos'
   const operatorArea = getOperatorArea(userRole, session?.user)
   const userAllowedArea = getUserAllowedArea(session?.user)
   const allowedViews = useMemo(() => getUserAllowedViews(session?.user), [session?.user])
@@ -3150,15 +3152,56 @@ function App({ onOpenPortalSelector = null } = {}) {
     )
   }
 
+  const activeModuleId =
+    VIEW_BREADCRUMB_META[activeView]?.moduleId ||
+    (activeView in ERP_MODULE_MAP ? activeView : null)
+
+  const mobileTopbarTitle =
+    activeView === 'home'
+      ? isMobilePortal
+        ? 'Portal Móvil · AGUACOL'
+        : 'Mantenimiento AGUACOL'
+      : VIEW_BREADCRUMB_META[activeView]?.label || 'Mantenimiento AGUACOL'
+
+  const mobileBottomNavItems = isViewAllowed('home')
+    ? [
+        ['home', 'Inicio', 'home', activeView === 'home'],
+        ['modulo-pm', 'PM', 'tools', activeModuleId === 'modulo-pm'],
+        ['modulo-mm', 'MM', 'box', activeModuleId === 'modulo-mm'],
+        ['modulo-kpi', 'KPI', 'chart', activeModuleId === 'modulo-kpi'],
+      ].filter(([v]) => isViewAllowed(v))
+    : [
+        ['ordenes-trabajo', 'Órdenes', 'list', activeView === 'ordenes-trabajo'],
+        ['arbol-activos', 'Equipos', 'tree', activeView === 'arbol-activos'],
+        ['mantenimiento-preventivo', 'Preventivo', 'calendar-check', activeView === 'mantenimiento-preventivo'],
+        ['disponibilidad', 'KPI', 'target', activeView === 'disponibilidad'],
+        ['dashboard', 'Dashboard', 'chart', activeView === 'dashboard'],
+      ].filter(([v]) => isViewAllowed(v))
+
   return (
-    <div className={`app-layout ${isAdmin || isOperator ? '' : 'modo-lectura'}`}>
+    <div
+      className={`app-layout ${isAdmin || isOperator || canEditOt ? '' : 'modo-lectura'} ${
+        isMobilePortal ? 'portal-mobile-mode' : ''
+      }`.trim()}
+    >
       <UpdateBanner />
-      {/* Teléfono: barra superior con botón de menú; el menú lateral se abre como cajón */}
+      {/* Teléfono / Portal Móvil: barra superior con botón de menú y selector de portal */}
       <header className="m-topbar">
         <button type="button" className="m-topbar-btn" aria-label="Abrir menú" aria-expanded={menuAbierto} onClick={() => setMenuAbierto(true)}>
           <Icon n="menu" size="1.4em" />
         </button>
-        <span className="m-topbar-title">Mantenimiento AGUACOL</span>
+        <span className="m-topbar-title">{mobileTopbarTitle}</span>
+        {onOpenPortalSelector && (
+          <button
+            type="button"
+            className="m-topbar-portal-btn"
+            onClick={onOpenPortalSelector}
+            title="Cambiar entre Portal Web y Portal Móvil"
+          >
+            <Icon n="refresh" size="0.95em" />
+            <span>{isMobilePortal ? 'Portal Web' : 'Portales'}</span>
+          </button>
+        )}
       </header>
       {menuAbierto && <div className="m-scrim" onClick={() => setMenuAbierto(false)} aria-hidden="true" />}
       {/* Menú lateral */}
@@ -3542,6 +3585,19 @@ function App({ onOpenPortalSelector = null } = {}) {
                   {userDisplay.name ? `${userDisplay.name} (${session.user.email})` : session.user.email}
                 </span>
               </div>
+              {onOpenPortalSelector && (
+                <button
+                  type="button"
+                  className="btn-sidebar-auth"
+                  style={{ marginBottom: '0.45rem' }}
+                  onClick={() => {
+                    setMenuAbierto(false)
+                    onOpenPortalSelector()
+                  }}
+                >
+                  {isMobilePortal ? 'Cambiar a Portal Web' : 'Cambiar portal'}
+                </button>
+              )}
               <button
                 type="button"
                 className="btn-sidebar-auth"
@@ -3565,17 +3621,17 @@ function App({ onOpenPortalSelector = null } = {}) {
         </div>
       </aside>
 
-      {/* Teléfono: barra inferior con lo que más se usa, al alcance del pulgar */}
+      {/* Teléfono / Portal Móvil: barra inferior adaptada a los módulos y permisos reales del usuario */}
       {!isOperator && (
         <nav className="m-bottomnav" aria-label="Accesos rápidos">
-          {[
-            ['home', 'Inicio', 'home'],
-            ['ordenes-trabajo', 'Órdenes', 'list'],
-            ['mantenimiento-preventivo', 'Preventivo', 'calendar-check'],
-            ['solicitud-mantenimiento', 'Solicitar', 'plus'],
-          ].filter(([v]) => isViewAllowed(v)).map(([v, label, ico]) => (
-            <button key={v} type="button" className={`m-bottomnav-item ${activeView === v ? 'active' : ''}`}
-              aria-current={activeView === v ? 'page' : undefined} onClick={() => setActiveView(v)}>
+          {mobileBottomNavItems.map(([v, label, ico, isActive]) => (
+            <button
+              key={v}
+              type="button"
+              className={`m-bottomnav-item ${isActive ? 'active' : ''}`}
+              aria-current={isActive ? 'page' : undefined}
+              onClick={() => setActiveView(v)}
+            >
               <Icon n={ico} size="1.45em" />
               <span>{label}</span>
             </button>
