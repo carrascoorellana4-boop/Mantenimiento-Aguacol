@@ -72,7 +72,8 @@ const aRol = (r) => {
     r === 'operador_inyeccion' ||
     r === 'visor_ot_plasticos' ||
     r === 'visor_ot_jjv' ||
-    r === 'supervisor_plasticos'
+    r === 'supervisor_plasticos' ||
+    r === 'practicante_compras'
   ) {
     return VIEWER
   }
@@ -84,6 +85,7 @@ const publico = (u) => {
   if (!role) {
     if (u.role === ADMIN) role = 'admin'
     else if (u.email?.includes('mttoaguacol')) role = 'tecnico_ot_equipos'
+    else if (u.email?.includes('afarias')) role = 'practicante_compras'
     else if (u.email?.includes('vmunoz') || u.email?.includes('worellana') || u.user_metadata?.role === 'tecnico') role = 'tecnico'
     else if (u.email?.includes('opextrusion') || u.email?.includes('operador.extrusion') || u.email?.includes('operador_extrusion')) role = 'operador_extrusion'
     else if (u.email?.includes('opsoplado') || u.email?.includes('operador.soplado') || u.email?.includes('operador_soplado')) role = 'operador_soplado'
@@ -101,7 +103,8 @@ const publico = (u) => {
     role === 'operador_soplado' ? 'Soplado' :
     role === 'operador_inyeccion' ? 'Inyección' :
     role === 'visor_ot_plasticos' || role === 'supervisor_plasticos' ? 'Plásticos' :
-    role === 'visor_ot_jjv' ? 'Producción JJV' : null
+    role === 'visor_ot_jjv' ? 'Producción JJV' :
+    role === 'practicante_compras' ? 'Gestión de Materiales' : null
   )
   const username = u.user_metadata?.username || u.email?.replace(/@aguacol\.cl$/i, '') || u.email
   return {
@@ -129,7 +132,8 @@ async function manejarUsers(req, body, yo) {
   if (req.method === 'GET' && !id) return [200, { users: await listar() }]
 
   if (req.method === 'POST' && !id) {
-    const rol = aRol(body.role)
+    const effectiveRole = body.app_role || body.user_metadata?.role || body.role
+    const rol = aRol(effectiveRole) || aRol(body.role)
     const rawInput = String(body.username || body.email || '').trim().toLowerCase()
     if (!rol) return [400, { error: 'Debes seleccionar un rol válido.' }]
     if (String(body.password || '').length < 6) return [400, { error: 'La contraseña debe tener al menos 6 caracteres.' }]
@@ -147,29 +151,34 @@ async function manejarUsers(req, body, yo) {
       email = `${username}@aguacol.cl`
     }
 
-    const area = body.area || (
-      body.role === 'operador_extrusion' ? 'Extrusión' :
-      body.role === 'operador_soplado' ? 'Soplado' :
-      body.role === 'operador_inyeccion' ? 'Inyección' : null
+    const area = body.area || body.user_metadata?.area || (
+      effectiveRole === 'operador_extrusion' ? 'Extrusión' :
+      effectiveRole === 'operador_soplado' ? 'Soplado' :
+      effectiveRole === 'operador_inyeccion' ? 'Inyección' :
+      effectiveRole === 'practicante_compras' ? 'Gestión de Materiales' : null
     )
-    const nombre = body.nombre || (
+    const nombre = body.nombre || body.user_metadata?.nombre || (
       username === 'opextrusion' ? 'Operador Extrusión' :
       username === 'opinyeccion' ? 'Operador Inyección' :
-      username === 'opsoplado' ? 'Operador Soplado' : username
+      username === 'opsoplado' ? 'Operador Soplado' :
+      username === 'afarias' ? 'Ángela Farías' : username
     )
 
+    const extraMeta = (body.user_metadata && typeof body.user_metadata === 'object') ? body.user_metadata : {}
     const userPayload = {
       email,
       password: body.password,
       role: rol,
       user_metadata: {
-        role: body.role,
+        ...extraMeta,
+        role: effectiveRole,
         area,
         nombre,
-        username
+        username,
+        ...(body.must_change_password !== undefined ? { must_change_password: Boolean(body.must_change_password) } : {})
       },
       app_metadata: {
-        role: body.role
+        role: effectiveRole
       },
       email_confirm: true
     }
@@ -182,22 +191,27 @@ async function manejarUsers(req, body, yo) {
 
   if (req.method === 'PATCH') {
     const cambios = {}
-    if (body.role !== undefined) {
-      const rol = aRol(body.role)
+    const effectiveRole = body.app_role || body.user_metadata?.role || body.role
+    if (body.role !== undefined || body.app_role !== undefined || body.user_metadata !== undefined) {
+      const rol = aRol(effectiveRole) || aRol(body.role)
       if (!rol) return [400, { error: 'Rol inválido.' }]
       if (id === yo.sub && rol !== ADMIN) return [400, { error: 'No puedes quitarte tu propio rol de administrador.' }]
       cambios.role = rol
-      const area = body.area || (
-        body.role === 'operador_extrusion' ? 'Extrusión' :
-        body.role === 'operador_soplado' ? 'Soplado' :
-        body.role === 'operador_inyeccion' ? 'Inyección' : null
+      const area = body.area || body.user_metadata?.area || (
+        effectiveRole === 'operador_extrusion' ? 'Extrusión' :
+        effectiveRole === 'operador_soplado' ? 'Soplado' :
+        effectiveRole === 'operador_inyeccion' ? 'Inyección' :
+        effectiveRole === 'practicante_compras' ? 'Gestión de Materiales' : null
       )
+      const extraMeta = (body.user_metadata && typeof body.user_metadata === 'object') ? body.user_metadata : {}
       cambios.user_metadata = {
-        role: body.role,
-        area
+        ...extraMeta,
+        role: effectiveRole,
+        area,
+        ...(body.must_change_password !== undefined ? { must_change_password: Boolean(body.must_change_password) } : {})
       }
       cambios.app_metadata = {
-        role: body.role
+        role: effectiveRole
       }
     }
     if (body.password) {

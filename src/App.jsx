@@ -18,6 +18,12 @@ const DisponibilidadHubView = lazyView(() => import('./components/Disponibilidad
 const SolicitudMantenimientoQrView = lazyView(() => import('./components/SolicitudMantenimientoQrView'))
 const NotificacionesIphone = lazyView(() => import('./components/NotificacionesIphone'))
 const ComprasProveedoresView = lazyView(() => import('./components/ComprasProveedoresView'))
+const CentrosCostoView = lazyView(() => import('./components/CentrosCostoView'))
+const FacturasMantenimientoView = lazyView(() => import('./components/FacturasMantenimientoView'))
+const PropuestasRepuestosView = lazyView(() => import('./components/PropuestasRepuestosView'))
+const ComprasWorkflowView = lazyView(() => import('./components/ComprasWorkflowView'))
+const SolicitudesMejoraErpView = lazyView(() => import('./components/SolicitudesMejoraErpView'))
+const KpiComprasView = lazyView(() => import('./components/KpiComprasView'))
 import Icon from './components/Icon'
 import LoginView from './components/LoginView'
 import UpdateBanner from './components/UpdateBanner'
@@ -401,12 +407,19 @@ function App({ onOpenPortalSelector = null, portalMode = 'web', initialSession =
     }
     if (view === 'gestion-componentes') return allowedViews.includes('arbol-activos')
     if (view === 'bodega') return allowedViews.includes('repuestos') || allowedViews.includes('dashboard-inventario')
+    if (view === 'proveedores' || view === 'centros-costo' || view === 'facturas-mantenimiento') {
+      return allowedViews.includes(view) || allowedViews.includes('compras')
+    }
+    if (view === 'propuestas-repuestos' || view === 'solicitudes-mejora-erp') {
+      return isAdmin || allowedViews.includes(view)
+    }
     if (view === 'kpi-compras') {
       return (
-        allowedViews.includes('compras') &&
-        (allowedViews.includes('disponibilidad') ||
-          allowedViews.includes('dashboard') ||
-          allowedViews.includes('dashboard-inventario'))
+        allowedViews.includes('kpi-compras') ||
+        (allowedViews.includes('compras') &&
+          (allowedViews.includes('disponibilidad') ||
+            allowedViews.includes('dashboard') ||
+            allowedViews.includes('dashboard-inventario')))
       )
     }
     if (view === 'usuarios-roles-estructura') return isAdmin
@@ -3500,7 +3513,6 @@ function App({ onOpenPortalSelector = null, portalMode = 'web', initialSession =
         {/* VISTAS PREPARATORIAS DE SUBMÓDULOS EN EXPANSIÓN (Sin cambios a BD ni datos ficticios) */}
         {(activeView === 'gestion-componentes' ||
           activeView === 'bodega' ||
-          activeView === 'kpi-compras' ||
           activeView === 'usuarios-roles-estructura') && (
           <ErpSubmodulePlaceholderView
             view={activeView}
@@ -4533,9 +4545,27 @@ function App({ onOpenPortalSelector = null, portalMode = 'web', initialSession =
           </>
         )}
 
-        {/* VISTA: Proveedores, vínculos y compras históricas */}
+        {/* VISTAS DEL MÓDULO GESTIÓN DE MATERIALES Y COMPRAS */}
+        {activeView === 'proveedores' && (
+          <ComprasProveedoresView session={session} isAdmin={isAdmin} onNavigate={setActiveView} />
+        )}
         {activeView === 'compras' && (
-          <ComprasProveedoresView session={session} isAdmin={isAdmin} />
+          <ComprasWorkflowView session={session} onNavigate={setActiveView} />
+        )}
+        {activeView === 'facturas-mantenimiento' && (
+          <FacturasMantenimientoView session={session} onNavigate={setActiveView} />
+        )}
+        {activeView === 'centros-costo' && (
+          <CentrosCostoView session={session} onNavigate={setActiveView} />
+        )}
+        {activeView === 'propuestas-repuestos' && (
+          <PropuestasRepuestosView session={session} onNavigate={setActiveView} />
+        )}
+        {activeView === 'solicitudes-mejora-erp' && (
+          <SolicitudesMejoraErpView session={session} />
+        )}
+        {activeView === 'kpi-compras' && (
+          <KpiComprasView onNavigate={setActiveView} />
         )}
 
         {/* VISTA: Solicitud de Mantenimiento (Ventana de levantamiento) */}

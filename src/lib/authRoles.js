@@ -66,6 +66,27 @@ export const ROLES_ESPECIALES = {
     allowedViews: ['ordenes-trabajo', 'arbol-activos'],
     hint: 'Revisión y registro de trabajo realizado en Órdenes de Trabajo (OT) y consulta de información de equipos.',
   },
+  practicante_compras: {
+    id: 'practicante_compras',
+    label: 'Practicante de Compras',
+    area: 'Gestión de Materiales',
+    allowedViews: [
+      'home',
+      'modulo-mm',
+      'modulo-kpi',
+      'repuestos',
+      'dashboard-inventario',
+      'bodega',
+      'compras',
+      'proveedores',
+      'facturas-mantenimiento',
+      'centros-costo',
+      'propuestas-repuestos',
+      'solicitudes-mejora-erp',
+      'kpi-compras',
+    ],
+    hint: 'Acceso operativo a Gestión de materiales (Facturas, Proveedores, Compras, Borradores OC, Propuestas de repuestos, Mejoras ERP) e Indicadores de Compras. Sin aprobación de OC ni modificación de stock.',
+  },
 }
 
 /**
@@ -94,6 +115,9 @@ export function getUserRole(user) {
 
   // 3. Inferencia por nombre de usuario o correo electrónico
   const strId = ((user.email || '') + ' ' + (user.user_metadata?.username || '')).toLowerCase().trim()
+  if (strId.includes('afarias')) {
+    return 'practicante_compras'
+  }
   if (strId.includes('mttoaguacol')) {
     return 'tecnico_ot_equipos'
   }
@@ -156,8 +180,8 @@ export function getUserAllowedArea(roleOrUser) {
   if (typeof roleOrUser === 'object') {
     user = roleOrUser
     role = getUserRole(user)
-    // Técnicos de mantención y administradores atienden toda la planta: sin restricción de área
-    if (role === 'tecnico' || role === 'tecnico_ot_equipos' || role === 'admin') return null
+    // Técnicos de mantención, administradores y practicante de compras no se filtran por área productiva
+    if (role === 'tecnico' || role === 'tecnico_ot_equipos' || role === 'admin' || role === 'practicante_compras') return null
     if (user.user_metadata?.area && user.user_metadata.area !== 'Mantenimiento') {
       return user.user_metadata.area
     }
@@ -165,8 +189,8 @@ export function getUserAllowedArea(roleOrUser) {
     role = roleOrUser
   }
 
-  // Técnicos de mantención y administradores atienden toda la planta
-  if (role === 'tecnico' || role === 'tecnico_ot_equipos' || role === 'admin') return null
+  // Técnicos de mantención, administradores y practicante de compras no se filtran por área productiva
+  if (role === 'tecnico' || role === 'tecnico_ot_equipos' || role === 'admin' || role === 'practicante_compras') return null
   if (role === 'visor_ot_plasticos' || role === 'supervisor_plasticos') return 'Plásticos'
   if (role === 'visor_ot_jjv') return 'Producción JJV'
   if (role === 'operador_extrusion') return 'Extrusión'
@@ -322,6 +346,7 @@ export function getUserDisplayInfo(user) {
     else if (userPart === 'VMUNOZ') name = 'Víctor Muñoz'
     else if (userPart === 'WORELLANA') name = 'Willi Orellana'
     else if (userPart === 'MTTOAGUACOL') name = 'Mantención AGUACOL'
+    else if (userPart === 'AFARIAS') name = 'Ángela Farías'
     else if (userPart === 'OPEXTRUSION') name = 'Operador Extrusión'
     else if (userPart === 'OPINYECCION') name = 'Operador Inyección'
     else if (userPart === 'OPSOPLADO') name = 'Operador Soplado'
@@ -351,6 +376,29 @@ export function canEmitirVbTercero(user) {
     email === 'acarrasco@aguacol.cl' ||
     uid === '658930a1-e88f-4b8a-9aa5-99ab22cdb663'
   )
+}
+
+/**
+ * Helpers de permisos granulares del Módulo de Gestión de Materiales y Compras
+ */
+export function isPracticanteCompras(userOrRole) {
+  if (!userOrRole) return false
+  const role = typeof userOrRole === 'string' ? userOrRole : getUserRole(userOrRole)
+  return role === 'practicante_compras'
+}
+
+/** Puede operar proveedores, facturas, cotizaciones, borradores de OC y propuestas (Admin o Practicante de Compras) */
+export function canManageComprasOperativo(userOrRole) {
+  if (!userOrRole) return false
+  const role = typeof userOrRole === 'string' ? userOrRole : getUserRole(userOrRole)
+  return role === 'admin' || role === 'practicante_compras'
+}
+
+/** Puede aprobar OC, seleccionar cotizaciones, validar facturas, aprobar repuestos, crear CC o mover stock (SOLO Admin) */
+export function canApproveCompras(userOrRole) {
+  if (!userOrRole) return false
+  const role = typeof userOrRole === 'string' ? userOrRole : getUserRole(userOrRole)
+  return role === 'admin'
 }
 
 

@@ -48,6 +48,12 @@ export default function PortalRoot() {
   const [loginLoading, setLoginLoading] = useState(false)
   const [loginError, setLoginError] = useState('')
 
+  // Estado de cambio obligatorio de contraseña temporal en primer inicio de sesión
+  const [newPass, setNewPass] = useState('')
+  const [confirmPass, setConfirmPass] = useState('')
+  const [passChanging, setPassChanging] = useState(false)
+  const [passError, setPassError] = useState('')
+
   useEffect(() => {
     supabase.auth
       .getSession()
@@ -174,6 +180,194 @@ export default function PortalRoot() {
         onBack={() => handleSelectPortal(null)}
         backLabel="Volver a seleccionar portal"
       />
+    )
+  }
+
+  // Cambio obligatorio de contraseña temporal en primer ingreso (web y móvil)
+  const mustChangePassword = Boolean(session?.user?.user_metadata?.must_change_password)
+
+  const handleForcePasswordChange = async (e) => {
+    e.preventDefault()
+    setPassError('')
+    if (newPass.length < 8) {
+      setPassError('La nueva contraseña debe tener al menos 8 caracteres.')
+      return
+    }
+    if (newPass !== confirmPass) {
+      setPassError('Las contraseñas no coinciden.')
+      return
+    }
+    setPassChanging(true)
+    try {
+      const { data, error } = await supabase.auth.updateUser({
+        password: newPass,
+        data: {
+          ...(session.user.user_metadata || {}),
+          must_change_password: false,
+          password_changed_at: new Date().toISOString(),
+        },
+      })
+      if (error) throw error
+      setNewPass('')
+      setConfirmPass('')
+      if (data?.user) {
+        setSession((prev) => (prev ? { ...prev, user: data.user } : prev))
+      } else {
+        const { data: refreshed } = await supabase.auth.getSession()
+        if (refreshed?.session) setSession(refreshed.session)
+      }
+    } catch (err) {
+      setPassError(err.message || 'No se pudo actualizar la contraseña. Inténtalo nuevamente.')
+    } finally {
+      setPassChanging(false)
+    }
+  }
+
+  if (mustChangePassword) {
+    const displayName = session.user.user_metadata?.nombre || session.user.user_metadata?.username || session.user.email
+    return (
+      <div
+        style={{
+          minHeight: '100vh',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          padding: '1.25rem',
+          background: 'linear-gradient(155deg, #061529 0%, #0a2540 55%, #071930 100%)',
+          color: '#f8fafc',
+        }}
+      >
+        <div
+          style={{
+            width: '100%',
+            maxWidth: '440px',
+            background: 'rgba(15, 23, 42, 0.92)',
+            border: '1px solid rgba(56, 189, 248, 0.28)',
+            borderRadius: '18px',
+            padding: '1.75rem',
+            boxShadow: '0 24px 60px rgba(0, 0, 0, 0.45)',
+          }}
+        >
+          <div style={{ marginBottom: '1.1rem' }}>
+            <span
+              style={{
+                display: 'inline-block',
+                fontSize: '0.72rem',
+                fontWeight: 700,
+                textTransform: 'uppercase',
+                letterSpacing: '0.06em',
+                padding: '0.25rem 0.65rem',
+                borderRadius: '999px',
+                background: 'rgba(14, 165, 233, 0.16)',
+                color: '#7dd3fc',
+                marginBottom: '0.6rem',
+              }}
+            >
+              Primer inicio de sesión · Seguridad AGUACOL
+            </span>
+            <h1 style={{ margin: '0 0 0.4rem', fontSize: '1.35rem', color: '#fff' }}>
+              Actualiza tu contraseña temporal
+            </h1>
+            <p style={{ margin: 0, fontSize: '0.88rem', color: '#94a3b8', lineHeight: 1.5 }}>
+              Hola <strong>{displayName}</strong>. Por seguridad, debes definir una contraseña personal antes de ingresar al ERP de Mantenimiento.
+            </p>
+          </div>
+
+          {passError && (
+            <div
+              role="alert"
+              style={{
+                padding: '0.75rem 0.9rem',
+                borderRadius: '10px',
+                background: 'rgba(239, 68, 68, 0.14)',
+                border: '1px solid rgba(239, 68, 68, 0.4)',
+                color: '#fca5a5',
+                fontSize: '0.85rem',
+                marginBottom: '1rem',
+              }}
+            >
+              {passError}
+            </div>
+          )}
+
+          <form onSubmit={handleForcePasswordChange} style={{ display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
+            <label style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem', fontSize: '0.85rem', color: '#cbd5e1' }}>
+              <span>Nueva contraseña personal</span>
+              <input
+                type="password"
+                value={newPass}
+                onChange={(e) => setNewPass(e.target.value)}
+                placeholder="Mínimo 8 caracteres"
+                autoComplete="new-password"
+                required
+                minLength={8}
+                style={{
+                  padding: '0.7rem 0.85rem',
+                  borderRadius: '10px',
+                  border: '1px solid rgba(148, 163, 184, 0.35)',
+                  background: '#0f172a',
+                  color: '#f8fafc',
+                  fontSize: '0.95rem',
+                }}
+              />
+            </label>
+
+            <label style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem', fontSize: '0.85rem', color: '#cbd5e1' }}>
+              <span>Confirmar nueva contraseña</span>
+              <input
+                type="password"
+                value={confirmPass}
+                onChange={(e) => setConfirmPass(e.target.value)}
+                placeholder="Repite tu nueva contraseña"
+                autoComplete="new-password"
+                required
+                minLength={8}
+                style={{
+                  padding: '0.7rem 0.85rem',
+                  borderRadius: '10px',
+                  border: '1px solid rgba(148, 163, 184, 0.35)',
+                  background: '#0f172a',
+                  color: '#f8fafc',
+                  fontSize: '0.95rem',
+                }}
+              />
+            </label>
+
+            <button
+              type="submit"
+              disabled={passChanging}
+              style={{
+                marginTop: '0.4rem',
+                padding: '0.8rem 1rem',
+                borderRadius: '10px',
+                border: 'none',
+                background: 'linear-gradient(135deg, #0284c7, #0369a1)',
+                color: '#fff',
+                fontWeight: 700,
+                fontSize: '0.95rem',
+                cursor: passChanging ? 'wait' : 'pointer',
+              }}
+            >
+              {passChanging ? 'Guardando contraseña...' : 'Guardar y acceder al ERP'}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => supabase.auth.signOut()}
+              style={{
+                background: 'transparent',
+                border: 'none',
+                color: '#94a3b8',
+                fontSize: '0.82rem',
+                cursor: 'pointer',
+                padding: '0.35rem',
+              }}
+            >
+              Cerrar sesión
+            </button>
+          </form>
+        </div>
+      </div>
     )
   }
 

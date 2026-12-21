@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { ShieldCheck, Eye, UserPlus, KeyRound, Trash2, Loader2, X, Tablet, CheckCircle2 } from 'lucide-react'
+import { ShieldCheck, Eye, UserPlus, KeyRound, Trash2, Loader2, X, Tablet, CheckCircle2, Briefcase } from 'lucide-react'
 import Icon from './Icon'
 
 const DOMINIO = '@aguacol.cl'
@@ -78,6 +78,13 @@ export const ROLES = {
     badgeClass: 'usr-rol-viewer',
     area: 'Mantenimiento',
     Cmp: ShieldCheck
+  },
+  practicante_compras: {
+    label: 'Practicante de Compras',
+    hint: 'Módulo Gestión de materiales (facturas, proveedores, compras, borradores OC, propuestas de repuestos, mejoras ERP) e Indicadores de Compras. Sin aprobación de OC ni modificación de stock.',
+    badgeClass: 'usr-rol-admin',
+    area: 'Gestión de Materiales',
+    Cmp: Briefcase
   },
 }
 
@@ -162,7 +169,15 @@ export default function UsuariosView({ session }) {
   const [error, setError] = useState('')
   const [aviso, setAviso] = useState('')
   const [modal, setModal] = useState(null) // { tipo: 'crear' | 'editar' | 'eliminar', user? }
-  const [form, setForm] = useState({ nombre: '', password: '', role: 'viewer' })
+  const [form, setForm] = useState({
+    nombre: '',
+    nombreCompleto: '',
+    cargo: '',
+    supervisor: '',
+    password: '',
+    role: 'viewer',
+    mustChangePassword: false,
+  })
   const [saving, setSaving] = useState(false)
   const [formError, setFormError] = useState('')
 
@@ -189,14 +204,22 @@ export default function UsuariosView({ session }) {
     if (preset) {
       setForm({
         nombre: preset.nombre || '',
-        password: preset.password || 'Aguacol2026!',
-        role: preset.role || 'viewer'
+        nombreCompleto: preset.nombreCompleto || '',
+        cargo: preset.cargo || '',
+        supervisor: preset.supervisor || '',
+        password: preset.password !== undefined ? preset.password : '',
+        role: preset.role || 'viewer',
+        mustChangePassword: Boolean(preset.mustChangePassword),
       })
     } else {
       setForm({
         nombre: user ? user.email.replace(DOMINIO, '') : '',
+        nombreCompleto: user?.user_metadata?.nombre || '',
+        cargo: user?.user_metadata?.cargo || '',
+        supervisor: user?.user_metadata?.supervisor || '',
         password: '',
-        role: user?.role || 'viewer'
+        role: user?.user_metadata?.role || user?.role || 'viewer',
+        mustChangePassword: Boolean(user?.user_metadata?.must_change_password),
       })
     }
     setModal({ tipo, user })
@@ -228,11 +251,18 @@ export default function UsuariosView({ session }) {
           role: baseRole,
           app_role: form.role,
           area: ROLES[form.role]?.area || null,
+          nombre: form.nombreCompleto.trim() || ROLES[form.role]?.label || cleanUser,
+          must_change_password: Boolean(form.mustChangePassword),
           user_metadata: {
             role: form.role,
             area: ROLES[form.role]?.area || null,
             username: cleanUser,
-            nombre: ROLES[form.role]?.label || cleanUser
+            nombre: form.nombreCompleto.trim() || ROLES[form.role]?.label || cleanUser,
+            cargo: form.cargo.trim() || null,
+            supervisor: form.supervisor.trim() || null,
+            modulo_asignado: form.role === 'practicante_compras' ? 'Gestión de materiales' : null,
+            estado: 'Activo',
+            must_change_password: Boolean(form.mustChangePassword),
           }
         }
 
@@ -286,9 +316,16 @@ export default function UsuariosView({ session }) {
         const baseRole = form.role === 'admin' ? 'admin' : 'viewer'
         const cambios = {
           role: baseRole,
+          app_role: form.role,
+          must_change_password: Boolean(form.mustChangePassword),
           user_metadata: {
+            ...(modal.user.user_metadata || {}),
             role: form.role,
-            area: ROLES[form.role]?.area || null
+            area: ROLES[form.role]?.area || null,
+            nombre: form.nombreCompleto.trim() || modal.user.user_metadata?.nombre || modal.user.username,
+            cargo: form.cargo.trim() || modal.user.user_metadata?.cargo || null,
+            supervisor: form.supervisor.trim() || modal.user.user_metadata?.supervisor || null,
+            must_change_password: Boolean(form.mustChangePassword),
           }
         }
         if (form.password) cambios.password = form.password
@@ -686,6 +723,60 @@ export default function UsuariosView({ session }) {
           </div>
         </div>
 
+        {/* =========================================================================
+            PERFIL PRÁCTICA PROFESIONAL — GESTIÓN DE COMPRAS (SIN CLAVE EN CÓDIGO)
+           ========================================================================= */}
+        {(() => {
+          const afUser = getExistingUserByRoleOrEmail('practicante_compras', 'afarias')
+          return (
+            <div className="operadores-quick-card" style={{ marginTop: '1.5rem', marginBottom: '1.5rem' }}>
+              <div className="operadores-quick-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem' }}>
+                <div className="operadores-quick-title">
+                  <span className="operadores-quick-icon-wrap" style={{ background: 'rgba(16, 185, 129, 0.16)', color: '#34d399' }}><Briefcase size={20} /></span>
+                  <div>
+                    <h3 className="operadores-quick-heading">Practicante de Gestión de Compras — Ángela Farías (<code>afarias</code>)</h3>
+                    <p className="operadores-quick-sub">
+                      Acceso exclusivo a <strong>Gestión de materiales</strong> e <strong>Indicadores de Compras</strong>. La contraseña temporal la define el administrador y el sistema exigirá cambiarla en el primer inicio de sesión.
+                    </p>
+                  </div>
+                </div>
+                {afUser ? (
+                  <button type="button" className="btn-secondary btn-sm" onClick={() => abrir('editar', afUser)}>
+                    <KeyRound size={14} /> Gestionar cuenta afarias
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    className="btn-primary btn-sm"
+                    onClick={() =>
+                      abrir('crear', null, {
+                        nombre: 'afarias',
+                        nombreCompleto: 'Ángela Farías',
+                        cargo: 'Practicante de Gestión de Compras',
+                        supervisor: 'Álvaro Carrasco',
+                        role: 'practicante_compras',
+                        password: '',
+                        mustChangePassword: true,
+                      })
+                    }
+                  >
+                    <UserPlus size={14} /> Configurar cuenta afarias (sin clave fija)
+                  </button>
+                )}
+              </div>
+              <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', marginTop: '0.75rem', fontSize: '0.82rem', color: '#cbd5e1' }}>
+                <span><strong>Cargo:</strong> Practicante de Gestión de Compras</span>
+                <span>•</span>
+                <span><strong>Supervisor:</strong> Álvaro Carrasco</span>
+                <span>•</span>
+                <span><strong>Módulo:</strong> Gestión de materiales</span>
+                <span>•</span>
+                <span><strong>Estado:</strong> {afUser ? 'Activa en el sistema' : 'Lista para alta segura'}</span>
+              </div>
+            </div>
+          )
+        })()}
+
         {/* TABLA PRINCIPAL DE USUARIOS */}
         <div className="table-card">
           <div className="table-card-header" style={{ padding: '1rem 1.25rem', borderBottom: '1px solid var(--line)' }}>
@@ -769,25 +860,62 @@ export default function UsuariosView({ session }) {
                           className="form-input"
                           value={form.nombre}
                           onChange={(e) => setForm({ ...form, nombre: e.target.value })}
-                          placeholder="ej: opextrusion, opinyeccion, opsoplado o nombre"
+                          placeholder="ej: afarias, opextrusion o correo"
                           autoFocus
                           autoComplete="off"
                         />
                         <span style={{ fontSize: '0.78rem', color: '#94a3b8', marginTop: '4px', display: 'block' }}>
-                          Puedes ingresar solo el nombre de usuario (ej: <code>opextrusion</code>) o un correo electrónico.
+                          Puedes ingresar solo el nombre de usuario (ej: <code>afarias</code>) o un correo electrónico.
                         </span>
                       </label>
                     )}
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '0.75rem' }}>
+                      <label className="form-group">
+                        <span className="form-label">Nombre completo</span>
+                        <input
+                          className="form-input"
+                          value={form.nombreCompleto}
+                          onChange={(e) => setForm({ ...form, nombreCompleto: e.target.value })}
+                          placeholder="Ej: Ángela Farías"
+                        />
+                      </label>
+                      <label className="form-group">
+                        <span className="form-label">Cargo (opcional)</span>
+                        <input
+                          className="form-input"
+                          value={form.cargo}
+                          onChange={(e) => setForm({ ...form, cargo: e.target.value })}
+                          placeholder="Ej: Practicante de Gestión de Compras"
+                        />
+                      </label>
+                    </div>
                     <label className="form-group">
-                      <span className="form-label">{modal.tipo === 'crear' ? 'Contraseña' : 'Nueva contraseña (opcional)'}</span>
+                      <span className="form-label">Supervisor (opcional)</span>
                       <input
                         className="form-input"
-                        type="text"
+                        value={form.supervisor}
+                        onChange={(e) => setForm({ ...form, supervisor: e.target.value })}
+                        placeholder="Ej: Álvaro Carrasco"
+                      />
+                    </label>
+                    <label className="form-group">
+                      <span className="form-label">{modal.tipo === 'crear' ? 'Contraseña temporal' : 'Nueva contraseña (opcional)'}</span>
+                      <input
+                        className="form-input"
+                        type="password"
                         value={form.password}
                         onChange={(e) => setForm({ ...form, password: e.target.value })}
-                        placeholder="Mínimo 8 caracteres (ej: Aguacol2026!)"
+                        placeholder="Mínimo 8 caracteres (definida por administrador)"
                         autoComplete="new-password"
                       />
+                    </label>
+                    <label style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', fontSize: '0.86rem', color: '#cbd5e1', cursor: 'pointer', marginBottom: '0.75rem' }}>
+                      <input
+                        type="checkbox"
+                        checked={Boolean(form.mustChangePassword)}
+                        onChange={(e) => setForm({ ...form, mustChangePassword: e.target.checked })}
+                      />
+                      <span>Solicitar cambio de contraseña temporal en el primer inicio de sesión</span>
                     </label>
                     <fieldset className="usr-roles">
                       <legend className="form-label">Rol y Permisos</legend>
