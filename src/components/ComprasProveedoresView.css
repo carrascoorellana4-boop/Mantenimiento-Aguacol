@@ -116,5 +116,8 @@
 .cp-bar-row{display:grid;grid-template-columns:minmax(110px,190px) 1fr auto;gap:.75rem;align-items:center;font-size:.84rem}
 .cp-bar-track{height:10px;border-radius:999px;background:rgba(148,163,184,.18);overflow:hidden}
 .cp-bar-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,#0ea5e9,#38bdf8)}
+.cp-ocr-box{border:1px dashed rgba(56,189,248,.55);background:rgba(14,165,233,.08);border-radius:12px;padding:1rem;display:flex;flex-direction:column;gap:.75rem}
+.cp-field-missing input,.cp-field-missing select{border-color:#f59e0b !important;box-shadow:0 0 0 2px rgba(245,158,11,.22)}
+.cp-field-missing>span{color:#fcd34d}
 @media(max-width:850px){.cp-root{padding:1rem}.cp-layout{grid-template-columns:1fr}.cp-vendor-list{max-height:250px}.cp-heading{flex-wrap:wrap}.cp-grid-3,.cp-grid-4{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:550px){.cp-heading h1{font-size:1.3rem}.cp-panel{padding:.85rem}.cp-stats{grid-template-columns:1fr}.cp-contact{flex-direction:column}.cp-form-inline,.cp-purchase-form,.cp-grid-2,.cp-grid-3,.cp-grid-4{grid-template-columns:1fr}.cp-wide{grid-column:auto}.cp-tabs button{flex:1}.cp-inline-filter{width:100%;min-width:0}.cp-bar-row{grid-template-columns:1fr;gap:.3rem}}

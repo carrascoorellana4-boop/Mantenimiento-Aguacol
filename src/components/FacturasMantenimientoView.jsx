@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { canApproveCompras, canManageComprasOperativo, getUserDisplayInfo } from '../lib/authRoles'
+import { reconocerFacturaChilenaDesdeFoto } from '../lib/facturaChileOcr'
 import {
   MONEDAS,
   UNIDADES_MEDIDA,
@@ -83,6 +84,85 @@ export default function FacturasMantenimientoView({ session, onNavigate }) {
   const [showQuickProv, setShowQuickProv] = useState(false)
   const [quickProv, setQuickProv] = useState({ rut_identificador: '', razon_social: '', contacto: '', telefono: '', email: '' })
   const [savingQuickProv, setSavingQuickProv] = useState(false)
+
+  // Reconocimiento fotográfico de Factura Chilena (SII + OCR)
+  const cameraInputRef = useRef(null)
+  const galleryInputRef = useRef(null)
+  const [ocrRunning, setOcrRunning] = useState(false)
+  const [ocrProgress, setOcrProgress] = useState({ step: '', pct: 0 })
+  const [ocrResult, setOcrResult] = useState(null)
+  const [photoPreviewUrl, setPhotoPreviewUrl] = useState('')
+
+  const missingFieldSet = useMemo(
+    () => new Set((ocrResult?.missing || []).map((m) => m.field)),
+    [ocrResult]
+  )
+
+  const handleScanFacturaPhoto = async (e) => {
+    const file = e.target.files?.[0]
+    if (!file) return
+    e.target.value = ''
+    setError('')
+    setAviso('')
+    setOcrRunning(true)
+    setOcrProgress({ step: 'Iniciando lectura de factura chilena…', pct: 5 })
+    try {
+      const res = await reconocerFacturaChilenaDesdeFoto(file, proveedores, (p) => setOcrProgress(p))
+      setOcrResult(res)
+      if (res.attachment?.data) {
+        setPhotoPreviewUrl(res.attachment.data)
+      }
+
+      // Aplicar automáticamente todos los campos detectados; dejar intactos/vacíos los que falten para que Ángela los rellene
+      setForm((prev) => ({
+        ...prev,
+        tipo_documento: res.tipo_documento || prev.tipo_documento,
+        numero_documento: res.numero_documento || prev.numero_documento,
+        fecha_emision: res.fecha_emision || prev.fecha_emision,
+        fecha_vencimiento: res.fecha_vencimiento || prev.fecha_vencimiento,
+        proveedor_id: res.proveedor_match?.id || prev.proveedor_id,
+        rut_proveedor: res.rut_emisor || res.proveedor_match?.rut_identificador || prev.rut_proveedor,
+        moneda: res.moneda || 'CLP',
+        valor_neto: res.valor_neto !== null ? res.valor_neto : prev.valor_neto,
+        iva: res.iva !== null ? res.iva : prev.iva,
+        valor_total: res.valor_total !== null ? res.valor_total : prev.valor_total,
+        archivo_pdf_nombre: res.attachment?.nombre || prev.archivo_pdf_nombre,
+        archivo_pdf_data: res.attachment?.data || prev.archivo_pdf_data,
+      }))
+
+      // Si se detectaron ítems preliminares en la foto, cargarlos en el detalle (sin asignar CC automáticamente)
+      if (Array.isArray(res.items) && res.items.length > 0) {
+        setFormItems(
+          res.items.map((it) => ({
+            ...createEmptyItem(),
+            descripcion_original: it.descripcion_original || '',
+            cantidad: it.cantidad || 1,
+            precio_unitario: it.precio_unitario || 0,
+          }))
+        )
+      }
+
+      // Si el proveedor no existe aún en el maestro pero se detectó RUT o Razón social, precargar alta rápida
+      if (!res.proveedor_match && (res.rut_emisor || res.razon_social_detectada)) {
+        setQuickProv((prev) => ({
+          ...prev,
+          rut_identificador: res.rut_emisor || prev.rut_identificador,
+          razon_social: res.razon_social_detectada || prev.razon_social,
+        }))
+        setShowQuickProv(true)
+      }
+
+      setAviso(
+        res.origen_ted
+          ? 'Factura chilena reconocida mediante Timbre Electrónico SII y OCR. Revisa y completa los campos faltantes.'
+          : 'Fotografía analizada como factura chilena (OCR). Revisa los datos detectados y completa los campos marcados en amarillo.'
+      )
+    } catch (err) {
+      setError(err.message || 'No se pudo analizar la fotografía de la factura.')
+    } finally {
+      setOcrRunning(false)
+    }
+  }
 
   const handleCreateQuickProv = async () => {
     if (!canOperate) return
@@ -256,13 +336,21 @@ export default function FacturasMantenimientoView({ session, onNavigate }) {
     }
   }
 
-  const openCreate = () => {
+  const openCreate = (triggerPhoto = false) => {
     setEditingId(null)
     setForm(createEmptyFactura())
     setFormItems([createEmptyItem()])
+    setOcrResult(null)
+    setPhotoPreviewUrl('')
+    setShowQuickProv(false)
     setShowForm(true)
     setError('')
     setAviso('')
+    if (triggerPhoto) {
+      setTimeout(() => {
+        galleryInputRef.current?.click()
+      }, 80)
+    }
   }
 
   const openEdit = (fac) => {
@@ -473,9 +561,14 @@ export default function FacturasMantenimientoView({ session, onNavigate }) {
             </>
           )}
           {canOperate && (
-            <button type="button" className="cp-button cp-primary" onClick={openCreate}>
-              + Registrar factura
-            </button>
+            <>
+              <button type="button" className="cp-button cp-secondary" onClick={() => openCreate(true)}>
+                📷 Factura desde foto (Chile)
+              </button>
+              <button type="button" className="cp-button cp-primary" onClick={() => openCreate(false)}>
+                + Registrar factura
+              </button>
+            </>
           )}
         </div>
       </div>
@@ -516,8 +609,117 @@ export default function FacturasMantenimientoView({ session, onNavigate }) {
             </button>
           </div>
 
+          {/* ESCÁNER FOTOGRÁFICO DE FACTURA EMITIDA EN CHILE (SII + OCR) */}
+          <div className="cp-ocr-box">
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.65rem' }}>
+              <div>
+                <strong style={{ color: '#7dd3fc', fontSize: '0.94rem' }}>
+                  Reconocimiento automático de factura emitida en Chile (Fotografía / SII)
+                </strong>
+                <p className="cp-muted" style={{ margin: '0.2rem 0 0' }}>
+                  Toma una foto o sube una imagen de la factura chilena. El sistema lee Timbre SII / texto OCR (tipo, folio, RUT emisor, fecha y montos) y guarda la foto como respaldo. Los campos que no logre detectar quedarán destacados para que los completes manualmente.
+                </p>
+              </div>
+              <div className="cp-actions">
+                <input
+                  ref={cameraInputRef}
+                  type="file"
+                  accept="image/*"
+                  capture="environment"
+                  style={{ display: 'none' }}
+                  onChange={handleScanFacturaPhoto}
+                />
+                <input
+                  ref={galleryInputRef}
+                  type="file"
+                  accept="image/*"
+                  style={{ display: 'none' }}
+                  onChange={handleScanFacturaPhoto}
+                />
+                <button
+                  type="button"
+                  className="cp-button cp-primary cp-small"
+                  disabled={ocrRunning}
+                  onClick={() => cameraInputRef.current?.click()}
+                >
+                  📷 Tomar foto
+                </button>
+                <button
+                  type="button"
+                  className="cp-button cp-secondary cp-small"
+                  disabled={ocrRunning}
+                  onClick={() => galleryInputRef.current?.click()}
+                >
+                  Subir foto de factura
+                </button>
+              </div>
+            </div>
+
+            {ocrRunning && (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.82rem', color: '#bae6fd' }}>
+                  <span>{ocrProgress.step}</span>
+                  <strong>{ocrProgress.pct}%</strong>
+                </div>
+                <div className="cp-bar-track">
+                  <div className="cp-bar-fill" style={{ width: `${ocrProgress.pct}%` }} />
+                </div>
+              </div>
+            )}
+
+            {(photoPreviewUrl || ocrResult) && !ocrRunning && (
+              <div style={{ display: 'grid', gridTemplateColumns: photoPreviewUrl ? 'minmax(110px, 150px) 1fr' : '1fr', gap: '0.85rem', alignItems: 'start' }}>
+                {photoPreviewUrl && (
+                  <img
+                    src={photoPreviewUrl}
+                    alt="Fotografía de factura adjunta"
+                    style={{ width: '100%', maxHeight: 160, objectFit: 'cover', borderRadius: 8, border: '1px solid rgba(135,170,205,.35)' }}
+                  />
+                )}
+                {ocrResult && (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+                    {ocrResult.found.length > 0 && (
+                      <div>
+                        <small style={{ color: '#6ee7b7', fontWeight: 700, display: 'block', marginBottom: '0.25rem' }}>
+                          ✓ Campos reconocidos automáticamente ({ocrResult.found.length}):
+                        </small>
+                        <div className="cp-chip-group">
+                          {ocrResult.found.map((txt, i) => (
+                            <span key={i} className="cp-badge cp-badge-ok">{txt}</span>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                    {ocrResult.missing.length > 0 && (
+                      <div>
+                        <small style={{ color: '#fcd34d', fontWeight: 700, display: 'block', marginBottom: '0.25rem' }}>
+                          Campos no encontrados o pendientes — completar manualmente:
+                        </small>
+                        <div className="cp-chip-group">
+                          {ocrResult.missing.map((m, i) => (
+                            <span key={i} className="cp-badge cp-badge-warn">✎ {m.label}</span>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                    {ocrResult.rawText && (
+                      <details style={{ marginTop: '0.2rem' }}>
+                        <summary style={{ cursor: 'pointer', fontSize: '0.78rem', color: '#94a3b8' }}>
+                          Ver texto completo leído de la fotografía (OCR)
+                        </summary>
+                        <pre style={{ margin: '0.4rem 0 0', padding: '0.6rem', borderRadius: 8, background: 'rgba(6,24,43,.85)', color: '#cbd5e1', fontSize: '0.75rem', maxHeight: 140, overflow: 'auto', whiteSpace: 'pre-wrap' }}>
+                          {ocrResult.rawText}
+                        </pre>
+                      </details>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+
           <div className="cp-grid-4">
-            <label className="cp-field">
+            <label className={`cp-field ${missingFieldSet.has('tipo_documento') ? 'cp-field-missing' : ''}`}>
               <span>Tipo de documento *</span>
               <select
                 value={form.tipo_documento}
@@ -530,7 +732,7 @@ export default function FacturasMantenimientoView({ session, onNavigate }) {
                 {TIPOS_DOC_FACTURA.map((t) => <option key={t} value={t}>{t}</option>)}
               </select>
             </label>
-            <label className="cp-field">
+            <label className={`cp-field ${missingFieldSet.has('numero_documento') && !form.numero_documento ? 'cp-field-missing' : ''}`}>
               <span>Número / Folio *</span>
               <input
                 value={form.numero_documento}
@@ -539,7 +741,7 @@ export default function FacturasMantenimientoView({ session, onNavigate }) {
                 required
               />
             </label>
-            <label className="cp-field">
+            <label className={`cp-field ${missingFieldSet.has('fecha_emision') && !form.fecha_emision ? 'cp-field-missing' : ''}`}>
               <span>Fecha de emisión *</span>
               <input
                 type="date"
@@ -559,7 +761,7 @@ export default function FacturasMantenimientoView({ session, onNavigate }) {
           </div>
 
           <div className="cp-grid-4">
-            <label className="cp-field">
+            <label className={`cp-field ${missingFieldSet.has('proveedor_id') && !form.proveedor_id ? 'cp-field-missing' : ''}`}>
               <span style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.4rem' }}>
                 <span>Proveedor *</span>
                 {canOperate && (
