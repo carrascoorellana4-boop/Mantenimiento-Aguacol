@@ -75,6 +75,7 @@ export const ROLES_ESPECIALES = {
       'modulo-mm',
       'modulo-kpi',
       'repuestos',
+      'nuevo-repuesto',
       'dashboard-inventario',
       'bodega',
       'compras',

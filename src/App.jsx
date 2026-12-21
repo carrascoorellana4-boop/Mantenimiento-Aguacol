@@ -37,7 +37,8 @@ import {
   isOperatorRole,
   getOperatorArea,
   getUserAllowedViews,
-  getUserDisplayInfo
+  getUserDisplayInfo,
+  canManageComprasOperativo
 } from './lib/authRoles'
 
 const INITIAL_FORM_STATE = {
@@ -394,6 +395,7 @@ function App({ onOpenPortalSelector = null, portalMode = 'web', initialSession =
   const isOperator = isOperatorRole(userRole)
   const canEditOt = userRole === 'tecnico' || userRole === 'tecnico_ot_equipos'
   const operatorArea = getOperatorArea(userRole, session?.user)
+  const canCreateRepuesto = isAdmin || canManageComprasOperativo(session?.user)
   const allowedViews = useMemo(() => getUserAllowedViews(session?.user), [session?.user])
   const userDisplay = useMemo(() => getUserDisplayInfo(session?.user), [session?.user])
 
@@ -1221,7 +1223,7 @@ function App({ onOpenPortalSelector = null, portalMode = 'web', initialSession =
           ? Number(formData.stock_inicial)
           : 0
 
-      if (nuevoRepuesto && stockInicialNum > 0) {
+      if (nuevoRepuesto && isAdmin && stockInicialNum > 0) {
         const movimientoPayload = {
           repuesto_id: nuevoRepuesto.id,
           tipo_movimiento: 'Stock Inicial',
@@ -4721,7 +4723,7 @@ function App({ onOpenPortalSelector = null, portalMode = 'web', initialSession =
                 <p className="page-subtitle">Gestión del maestro de repuestos de mantenimiento.</p>
               </div>
               
-              {isAdmin && (
+              {canCreateRepuesto && (
                 <button
                   type="button"
                   className="btn-primary"
@@ -5141,7 +5143,7 @@ function App({ onOpenPortalSelector = null, portalMode = 'web', initialSession =
         )}
 
         {/* VISTA 5: Formulario Nuevo Repuesto */}
-        {activeView === 'nuevo-repuesto' && isAdmin && (
+        {activeView === 'nuevo-repuesto' && canCreateRepuesto && (
           <>
             <header className="content-header">
               <div className="header-info">
@@ -5416,27 +5418,35 @@ function App({ onOpenPortalSelector = null, portalMode = 'web', initialSession =
                     </div>
 
                     {/* Sección 4: Carga inicial */}
-                    <div className="form-section">
-                      <h3 className="form-section-title">Carga inicial</h3>
-                      <div className="form-grid">
-                        <div className="form-group">
-                          <label className="form-label" htmlFor="stock_inicial">
-                            Stock inicial
-                          </label>
-                          <input
-                            type="number"
-                            id="stock_inicial"
-                            className={`form-input ${errors.stock_inicial ? 'input-error' : ''}`}
-                            min="0"
-                            placeholder="Ej. 10 (opcional)"
-                            value={formData.stock_inicial}
-                            onChange={handleInputChange}
-                            disabled={loading || isSaved}
-                          />
-                          {errors.stock_inicial && <span className="error-message">{errors.stock_inicial}</span>}
+                    {isAdmin ? (
+                      <div className="form-section">
+                        <h3 className="form-section-title">Carga inicial</h3>
+                        <div className="form-grid">
+                          <div className="form-group">
+                            <label className="form-label" htmlFor="stock_inicial">
+                              Stock inicial
+                            </label>
+                            <input
+                              type="number"
+                              id="stock_inicial"
+                              className={`form-input ${errors.stock_inicial ? 'input-error' : ''}`}
+                              min="0"
+                              placeholder="Ej. 10 (opcional)"
+                              value={formData.stock_inicial}
+                              onChange={handleInputChange}
+                              disabled={loading || isSaved}
+                            />
+                            {errors.stock_inicial && <span className="error-message">{errors.stock_inicial}</span>}
+                          </div>
                         </div>
                       </div>
-                    </div>
+                    ) : (
+                      <div className="form-section">
+                        <div className="alert-info" role="note" style={{ padding: '0.75rem 1rem', borderRadius: '10px', background: 'rgba(14,165,233,0.12)', border: '1px solid rgba(56,189,248,0.3)', color: '#bae6fd', fontSize: '0.86rem' }}>
+                          El artículo se registrará en el maestro de inventario con stock 0. Los movimientos e ingresos físicos de stock a bodega son autorizados exclusivamente por jefatura.
+                        </div>
+                      </div>
+                    )}
 
                   </div>
 
