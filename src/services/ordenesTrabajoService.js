@@ -16,6 +16,32 @@ export const TIPOS_SERVICIO_TERCERO = [
   'Otro'
 ]
 
+export const EMPRESA_PLASTICOS_AGUACOL = {
+  id: 'plasticos',
+  label: 'Plásticos (AGUACOL LIMITADA · 76.155.566-9)',
+  razon_social: 'Industria elaboradora de objeto de plásticos y similares AGUACOL LIMITADA',
+  rut: '76.155.566-9'
+}
+
+export const isAreaPlasticosText = (text = '') => {
+  const norm = String(text || '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+  return (
+    norm.includes('plastico') ||
+    norm.includes('extrusion') ||
+    norm.includes('extrusora') ||
+    norm.includes('inyeccion') ||
+    norm.includes('inyectora') ||
+    norm.includes('soplado') ||
+    norm.includes('sopladora') ||
+    norm.includes('borche') ||
+    norm.includes('preforma') ||
+    norm.includes('embolsadora')
+  )
+}
+
 /**
  * Retorna la lista completa y deduplicada de equipos asignados a una OT
  * (equipo principal equipo_id + equipos_adicionales).
@@ -533,7 +559,7 @@ export const fetchOrdenesTrabajo = async (equiposList = []) => {
       .from('orden_trabajo')
       // Sin foto_url: es una imagen en base64 (~70 KB por solicitud) que la lista nunca muestra y alentaba la carga en el teléfono.
       .select(`
-        id,numero_ot,codigo_ot,equipo_id,ubicacion,area,trabajo,tecnico,estado,origen,prioridad,tipo_intervencion,es_falla,tipo_falla,solucion_definitiva,trabajo_pendiente,fecha_reporte,fecha_inicio,fecha_finalizacion,created_by,created_at,updated_at,solicitante_nombre,solicitante_area,fecha_hora_inicio_trabajo,fecha_hora_fin_trabajo,condicion_linea,utilizo_repuestos,equipo_solicitado,tiempo_detencion_minutos,kpi_validado,kpi_validado_el,kpi_validado_por,kpi_omitido,kpi_horas_aprobadas,kpi_registro_id,es_servicio_tercero,proveedor_id,tercero_nombre,tercero_rut,tercero_contacto,tercero_tipo_servicio,tercero_alcance,tercero_fecha_requerida,equipos_adicionales,tercero_vb_aprobado,tercero_vb_fecha,tercero_vb_usuario_id,tercero_vb_usuario_email,tercero_vb_usuario_nombre,tercero_vb_observacion,tercero_vb_codigo,
+        id,numero_ot,codigo_ot,equipo_id,ubicacion,area,trabajo,tecnico,estado,origen,prioridad,tipo_intervencion,es_falla,tipo_falla,solucion_definitiva,trabajo_pendiente,fecha_reporte,fecha_inicio,fecha_finalizacion,created_by,created_at,updated_at,solicitante_nombre,solicitante_area,fecha_hora_inicio_trabajo,fecha_hora_fin_trabajo,condicion_linea,utilizo_repuestos,equipo_solicitado,tiempo_detencion_minutos,kpi_validado,kpi_validado_el,kpi_validado_por,kpi_omitido,kpi_horas_aprobadas,kpi_registro_id,es_servicio_tercero,proveedor_id,tercero_nombre,tercero_rut,tercero_contacto,tercero_tipo_servicio,tercero_alcance,tercero_fecha_requerida,tercero_solicitante_empresa,tercero_solicitante_rut,equipos_adicionales,tercero_vb_aprobado,tercero_vb_fecha,tercero_vb_usuario_id,tercero_vb_usuario_email,tercero_vb_usuario_nombre,tercero_vb_observacion,tercero_vb_codigo,
         equipo:equipo_id (
           id,
           codigo,
@@ -651,6 +677,12 @@ export const createOrdenTrabajo = async (payload, equiposList = [], session = nu
     tercero_tipo_servicio: esServicioTercero ? ((payload.tercero_tipo_servicio || '').trim() || null) : null,
     tercero_alcance: esServicioTercero ? ((payload.tercero_alcance || '').trim() || null) : null,
     tercero_fecha_requerida: esServicioTercero ? (payload.tercero_fecha_requerida || null) : null,
+    tercero_solicitante_empresa: esServicioTercero
+      ? ((payload.tercero_solicitante_empresa || '').trim() || null)
+      : null,
+    tercero_solicitante_rut: esServicioTercero
+      ? ((payload.tercero_solicitante_rut || '').trim() || null)
+      : null,
     equipos_adicionales: normalizedExtraEquipos,
     fecha_reporte: payload.fecha_reporte || nowIso,
     fecha_inicio: estadoInicial === 'En curso' || estadoInicial === 'Finalizada' ? nowIso : null,
@@ -1079,6 +1111,12 @@ export const updateOrdenTrabajoDetails = async (
   if (updates.tercero_tipo_servicio !== undefined) cleanUpdates.tercero_tipo_servicio = String(updates.tercero_tipo_servicio || '').trim() || null
   if (updates.tercero_alcance !== undefined) cleanUpdates.tercero_alcance = String(updates.tercero_alcance || '').trim() || null
   if (updates.tercero_fecha_requerida !== undefined) cleanUpdates.tercero_fecha_requerida = updates.tercero_fecha_requerida || null
+  if (updates.tercero_solicitante_empresa !== undefined) {
+    cleanUpdates.tercero_solicitante_empresa = String(updates.tercero_solicitante_empresa || '').trim() || null
+  }
+  if (updates.tercero_solicitante_rut !== undefined) {
+    cleanUpdates.tercero_solicitante_rut = String(updates.tercero_solicitante_rut || '').trim() || null
+  }
   if (updates.equipos_adicionales !== undefined) {
     cleanUpdates.equipos_adicionales = Array.isArray(updates.equipos_adicionales)
       ? updates.equipos_adicionales

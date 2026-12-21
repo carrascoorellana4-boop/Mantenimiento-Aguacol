@@ -10,6 +10,8 @@ import {
   ORIGENES_OT,
   PRIORIDADES_OT,
   TIPOS_SERVICIO_TERCERO,
+  EMPRESA_PLASTICOS_AGUACOL,
+  isAreaPlasticosText,
   formatCodigoOt,
   resolveOtEquipoDisplay,
   getOtEquiposList,
@@ -82,18 +84,18 @@ const ESTADO_META = {
 
 export default function OrdenesTrabajoView({
   ordenesList = [],
-  setOrdenesList = () => {},
+  setOrdenesList = () => { },
   equiposList = [],
   repuestosList = [],
-  onInventarioChange = () => {},
+  onInventarioChange = () => { },
   session = null,
   isAdmin = false,
   storageMode = 'supabase',
   realtimeStatus = 'connected',
   initialLoading = false,
   backgroundRefreshing = false,
-  onRefresh = () => {},
-  onNavigateToDashboard = () => {}
+  onRefresh = () => { },
+  onNavigateToDashboard = () => { }
 }) {
   const userRole = getUserRole(session?.user)
   const isUserAdmin = isAdmin || userRole === 'admin' || session?.user?.role === 'mant_admin'
@@ -180,7 +182,8 @@ export default function OrdenesTrabajoView({
   const [fichaTerceroContacto, setFichaTerceroContacto] = useState('')
   const [fichaTerceroTipoServicio, setFichaTerceroTipoServicio] = useState(TIPOS_SERVICIO_TERCERO[0])
   const [fichaTerceroAlcance, setFichaTerceroAlcance] = useState('')
-  const [fichaTerceroFechaRequerida, setFichaTerceroFechaRequerida] = useState('')
+  const [fichaSolicitanteEmpresa, setFichaSolicitanteEmpresa] = useState(EMPRESA_PLASTICOS_AGUACOL.razon_social)
+  const [fichaSolicitanteRut, setFichaSolicitanteRut] = useState(EMPRESA_PLASTICOS_AGUACOL.rut)
   const [fichaVbObs, setFichaVbObs] = useState('')
   const [vbSubmitting, setVbSubmitting] = useState(false)
   const [pdfExportingId, setPdfExportingId] = useState(null)
@@ -236,7 +239,18 @@ export default function OrdenesTrabajoView({
       setFichaTerceroContacto(selectedOt.tercero_contacto || '')
       setFichaTerceroTipoServicio(selectedOt.tercero_tipo_servicio || TIPOS_SERVICIO_TERCERO[0])
       setFichaTerceroAlcance(selectedOt.tercero_alcance || '')
-      setFichaTerceroFechaRequerida(selectedOt.tercero_fecha_requerida || '')
+      setFichaSolicitanteEmpresa(
+        selectedOt.tercero_solicitante_empresa ||
+          (isAreaPlasticosText(`${selectedOt.area || ''} ${selectedOt.ubicacion || ''}`)
+            ? EMPRESA_PLASTICOS_AGUACOL.razon_social
+            : '')
+      )
+      setFichaSolicitanteRut(
+        selectedOt.tercero_solicitante_rut ||
+          (isAreaPlasticosText(`${selectedOt.area || ''} ${selectedOt.ubicacion || ''}`)
+            ? EMPRESA_PLASTICOS_AGUACOL.rut
+            : '')
+      )
       setFichaVbObs(selectedOt.tercero_vb_observacion || '')
       setFichaCondicionLinea(selectedOt.condicion_linea || '')
       setFichaUtilizoRepuestos(selectedOt.utilizo_repuestos ? 'si' : 'no')
@@ -315,7 +329,8 @@ export default function OrdenesTrabajoView({
     tercero_contacto: '',
     tercero_tipo_servicio: TIPOS_SERVICIO_TERCERO[0],
     tercero_alcance: '',
-    tercero_fecha_requerida: ''
+    tercero_solicitante_empresa: EMPRESA_PLASTICOS_AGUACOL.razon_social,
+    tercero_solicitante_rut: EMPRESA_PLASTICOS_AGUACOL.rut
   }
   const [nuevaOtForm, setNuevaOtForm] = useState(INITIAL_NUEVA_OT_FORM)
   const [nuevaOtExtraEquipoId, setNuevaOtExtraEquipoId] = useState('')
@@ -1123,7 +1138,12 @@ export default function OrdenesTrabajoView({
           updatesPayload.tercero_contacto = fichaEsServicioTercero ? (fichaTerceroContacto || '').trim() || null : null
           updatesPayload.tercero_tipo_servicio = fichaEsServicioTercero ? (fichaTerceroTipoServicio || null) : null
           updatesPayload.tercero_alcance = fichaEsServicioTercero ? (fichaTerceroAlcance || '').trim() || null : null
-          updatesPayload.tercero_fecha_requerida = fichaEsServicioTercero ? (fichaTerceroFechaRequerida || null) : null
+          updatesPayload.tercero_solicitante_empresa = fichaEsServicioTercero
+            ? (fichaSolicitanteEmpresa || '').trim() || null
+            : null
+          updatesPayload.tercero_solicitante_rut = fichaEsServicioTercero
+            ? (fichaSolicitanteRut || '').trim() || null
+            : null
         }
 
         if (hasEquipoChanged && targetEq) {
@@ -1317,9 +1337,8 @@ export default function OrdenesTrabajoView({
         data-testid={`ot-card-${codigo}`}
         data-ot-id={ot.id}
         data-ot-estado={ot.estado}
-        className={`ot-kanban-card ${meta.cardClass} ${isDragging ? 'is-dragging' : ''} ${
-          isUpdatingCard ? 'is-updating-card' : ''
-        } ${expandida ? 'ot-card-abierta' : 'ot-card-compacta'}`}
+        className={`ot-kanban-card ${meta.cardClass} ${isDragging ? 'is-dragging' : ''} ${isUpdatingCard ? 'is-updating-card' : ''
+          } ${expandida ? 'ot-card-abierta' : 'ot-card-compacta'}`}
         draggable={!isUpdatingCard && !readOnly}
         onDragStart={(e) => handleDragStart(e, ot)}
         onDragEnd={handleDragEnd}
@@ -1387,156 +1406,155 @@ export default function OrdenesTrabajoView({
         {expandida && (
           <div className="ot-card-detalle">
             <span className="ot-card-ubicacion">{ubicacionDisplay}</span>
-        {/* Solicitante si proviene de Solicitud QR */}
-        {ot.solicitante_nombre && (
-          <div className="ot-card-solicitante-row">
-            <span><Icon n="user" size="1em" /> Solicitante:</span>
-            <strong className="ot-card-solicitante-name">
-              {ot.solicitante_nombre} ({ot.solicitante_area || ot.area || 'Planta'})
-            </strong>
-          </div>
-        )}
+            {/* Solicitante si proviene de Solicitud QR */}
+            {ot.solicitante_nombre && (
+              <div className="ot-card-solicitante-row">
+                <span><Icon n="user" size="1em" /> Solicitante:</span>
+                <strong className="ot-card-solicitante-name">
+                  {ot.solicitante_nombre} ({ot.solicitante_area || ot.area || 'Planta'})
+                </strong>
+              </div>
+            )}
 
-        {/* Condición de línea si está definida */}
-        {ot.condicion_linea && ot.condicion_linea !== 'Línea detenida' && (
-          <div>
-            <span
-              className={`ot-condicion-badge ${
-                ot.condicion_linea === 'Línea detenida' ? 'detenida' : 'produciendo'
-              }`}
-            >
-              {ot.condicion_linea === 'Línea detenida' ? <><Icon n="stop" size="1em" /> Línea detenida</> : <><Icon n="zap" size="1em" /> Línea produciendo</>}
-            </span>
-          </div>
-        )}
+            {/* Condición de línea si está definida */}
+            {ot.condicion_linea && ot.condicion_linea !== 'Línea detenida' && (
+              <div>
+                <span
+                  className={`ot-condicion-badge ${ot.condicion_linea === 'Línea detenida' ? 'detenida' : 'produciendo'
+                    }`}
+                >
+                  {ot.condicion_linea === 'Línea detenida' ? <><Icon n="stop" size="1em" /> Línea detenida</> : <><Icon n="zap" size="1em" /> Línea produciendo</>}
+                </span>
+              </div>
+            )}
 
-        {/* Tiempo detenido / Duración de trabajo */}
-        {ot.tiempo_detencion_minutos > 0 ? (
-          <div>
-            <span className="ot-card-duracion-badge ot-badge-detencion">
-              <Icon n="stop" size="1em" /> Detenida: {formatMinutosLegible(ot.tiempo_detencion_minutos)}
-            </span>
-          </div>
-        ) : (
-          ot.estado === 'Finalizada' &&
-          (ot.fecha_hora_inicio_trabajo || ot.fecha_inicio) &&
-          (ot.fecha_hora_fin_trabajo || ot.fecha_finalizacion) && (
-            <div>
-              <span className="ot-card-duracion-badge">
-                <Icon n="timer" size="1em" /> {formatDuracionTrabajo(
-                  ot.fecha_hora_inicio_trabajo || ot.fecha_inicio,
-                  ot.fecha_hora_fin_trabajo || ot.fecha_finalizacion
-                )}
-              </span>
-            </div>
-          )
-        )}
+            {/* Tiempo detenido / Duración de trabajo */}
+            {ot.tiempo_detencion_minutos > 0 ? (
+              <div>
+                <span className="ot-card-duracion-badge ot-badge-detencion">
+                  <Icon n="stop" size="1em" /> Detenida: {formatMinutosLegible(ot.tiempo_detencion_minutos)}
+                </span>
+              </div>
+            ) : (
+              ot.estado === 'Finalizada' &&
+              (ot.fecha_hora_inicio_trabajo || ot.fecha_inicio) &&
+              (ot.fecha_hora_fin_trabajo || ot.fecha_finalizacion) && (
+                <div>
+                  <span className="ot-card-duracion-badge">
+                    <Icon n="timer" size="1em" /> {formatDuracionTrabajo(
+                      ot.fecha_hora_inicio_trabajo || ot.fecha_inicio,
+                      ot.fecha_hora_fin_trabajo || ot.fecha_finalizacion
+                    )}
+                  </span>
+                </div>
+              )
+            )}
 
-        {/* Indicador de repuestos utilizados */}
-        {ot.utilizo_repuestos && (
-          <div style={{ fontSize: '0.74rem', color: '#38bdf8', fontWeight: 600 }}>
-            <Icon n="gear" size="1em" /> Con repuestos de inventario
-          </div>
-        )}
+            {/* Indicador de repuestos utilizados */}
+            {ot.utilizo_repuestos && (
+              <div style={{ fontSize: '0.74rem', color: '#38bdf8', fontWeight: 600 }}>
+                <Icon n="gear" size="1em" /> Con repuestos de inventario
+              </div>
+            )}
 
-        {/* Solución resumida si está finalizada */}
-        {ot.estado === 'Finalizada' && ot.solucion_definitiva && (
-          <div className="ot-card-solucion-box">
-            <strong>Solución:</strong> {ot.solucion_definitiva}
-          </div>
-        )}
+            {/* Solución resumida si está finalizada */}
+            {ot.estado === 'Finalizada' && ot.solucion_definitiva && (
+              <div className="ot-card-solucion-box">
+                <strong>Solución:</strong> {ot.solucion_definitiva}
+              </div>
+            )}
 
             <div className="ot-card-meta-footer">
-          <span
-            className={`ot-card-origin-badge origin-${origenLabel
-              .toLowerCase()
-              .normalize('NFD')
-              .replace(/[̀-ͯ]/g, '')}`}
-          >
-            {origenLabel}
-          </span>
+              <span
+                className={`ot-card-origin-badge origin-${origenLabel
+                  .toLowerCase()
+                  .normalize('NFD')
+                  .replace(/[̀-ͯ]/g, '')}`}
+              >
+                {origenLabel}
+              </span>
             </div>
 
-        {/* Acciones de la tarjeta */}
-        <div
-          className="ot-card-actions-row"
-          onClick={(e) => e.stopPropagation()}
-          onKeyDown={(e) => e.stopPropagation()}
-        >
-          {canEditOtStatus && ot.estado === 'Pendiente' && (
-            <button
-              type="button"
-              className="ot-card-btn ot-card-btn-iniciar"
-              data-testid={`btn-iniciar-${codigo}`}
-              disabled={isUpdatingCard}
-              onClick={() => handleInitiateStatusChange(ot, 'En curso', 'button')}
+            {/* Acciones de la tarjeta */}
+            <div
+              className="ot-card-actions-row"
+              onClick={(e) => e.stopPropagation()}
+              onKeyDown={(e) => e.stopPropagation()}
             >
-              {isUpdatingCard ? 'Actualizando...' : 'Iniciar'}
-            </button>
-          )}
+              {canEditOtStatus && ot.estado === 'Pendiente' && (
+                <button
+                  type="button"
+                  className="ot-card-btn ot-card-btn-iniciar"
+                  data-testid={`btn-iniciar-${codigo}`}
+                  disabled={isUpdatingCard}
+                  onClick={() => handleInitiateStatusChange(ot, 'En curso', 'button')}
+                >
+                  {isUpdatingCard ? 'Actualizando...' : 'Iniciar'}
+                </button>
+              )}
 
-          {canEditOtStatus && ot.estado === 'En curso' && (
-            <button
-              type="button"
-              className="ot-card-btn ot-card-btn-finalizar"
-              data-testid={`btn-finalizar-${codigo}`}
-              disabled={isUpdatingCard}
-              onClick={() => handleInitiateStatusChange(ot, 'Finalizada', 'button')}
-            >
-              {isUpdatingCard ? 'Actualizando...' : 'Finalizar'}
-            </button>
-          )}
+              {canEditOtStatus && ot.estado === 'En curso' && (
+                <button
+                  type="button"
+                  className="ot-card-btn ot-card-btn-finalizar"
+                  data-testid={`btn-finalizar-${codigo}`}
+                  disabled={isUpdatingCard}
+                  onClick={() => handleInitiateStatusChange(ot, 'Finalizada', 'button')}
+                >
+                  {isUpdatingCard ? 'Actualizando...' : 'Finalizar'}
+                </button>
+              )}
 
-          {canEditOtStatus && ot.estado === 'Finalizada' && (
-            <button
-              type="button"
-              className="ot-card-btn ot-card-btn-reabrir"
-              data-testid={`btn-reabrir-${codigo}`}
-              disabled={isUpdatingCard}
-              onClick={() => handleInitiateStatusChange(ot, 'En curso', 'button')}
-            >
-              {isUpdatingCard ? 'Actualizando...' : 'Reabrir'}
-            </button>
-          )}
+              {canEditOtStatus && ot.estado === 'Finalizada' && (
+                <button
+                  type="button"
+                  className="ot-card-btn ot-card-btn-reabrir"
+                  data-testid={`btn-reabrir-${codigo}`}
+                  disabled={isUpdatingCard}
+                  onClick={() => handleInitiateStatusChange(ot, 'En curso', 'button')}
+                >
+                  {isUpdatingCard ? 'Actualizando...' : 'Reabrir'}
+                </button>
+              )}
 
-          {ot.es_servicio_tercero && (
-            <button
-              type="button"
-              className="ot-card-btn ot-card-btn-doc"
-              disabled={pdfExportingId === ot.id}
-              onClick={() => handleExportPdfOt(ot)}
-              title="Exportar documento PDF oficial de la OT de servicio a tercero"
-            >
-              <Icon n="download" size="0.95em" /> {pdfExportingId === ot.id ? 'Generando...' : 'Exportar PDF'}
-            </button>
-          )}
+              {ot.es_servicio_tercero && (
+                <button
+                  type="button"
+                  className="ot-card-btn ot-card-btn-doc"
+                  disabled={pdfExportingId === ot.id}
+                  onClick={() => handleExportPdfOt(ot)}
+                  title="Exportar documento PDF oficial de la OT de servicio a tercero"
+                >
+                  <Icon n="download" size="0.95em" /> {pdfExportingId === ot.id ? 'Generando...' : 'Exportar PDF'}
+                </button>
+              )}
 
-          <button
-            type="button"
-            className="ot-card-btn ot-card-btn-ver"
-            data-testid={`btn-ficha-${codigo}`}
-            onClick={() => setSelectedOtId(ot.id)}
-          >
-            {canEditOtStatus ? 'Ver OT' : 'Ver detalle'}
-          </button>
+              <button
+                type="button"
+                className="ot-card-btn ot-card-btn-ver"
+                data-testid={`btn-ficha-${codigo}`}
+                onClick={() => setSelectedOtId(ot.id)}
+              >
+                {canEditOtStatus ? 'Ver OT' : 'Ver detalle'}
+              </button>
 
-          {isUserAdmin && (
-            <button
-              type="button"
-              className="ot-card-btn ot-card-btn-eliminar"
-              data-testid={`btn-eliminar-${codigo}`}
-              disabled={deletingOtId === ot.id || isUpdatingCard}
-              onClick={(e) => {
-                e.stopPropagation()
-                handleEliminarOt(ot)
-              }}
-              title={`Eliminar permanentemente ${codigo}`}
-            >
-              <Icon n="trash" size="0.9em" />
-              {deletingOtId === ot.id ? '...' : 'Eliminar'}
-            </button>
-          )}
-        </div>
+              {isUserAdmin && (
+                <button
+                  type="button"
+                  className="ot-card-btn ot-card-btn-eliminar"
+                  data-testid={`btn-eliminar-${codigo}`}
+                  disabled={deletingOtId === ot.id || isUpdatingCard}
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    handleEliminarOt(ot)
+                  }}
+                  title={`Eliminar permanentemente ${codigo}`}
+                >
+                  <Icon n="trash" size="0.9em" />
+                  {deletingOtId === ot.id ? '...' : 'Eliminar'}
+                </button>
+              )}
+            </div>
           </div>
         )}
       </article>
@@ -1820,9 +1838,8 @@ export default function OrdenesTrabajoView({
               role="tab"
               aria-selected={isActive}
               data-testid={`mobile-tab-${estadoKey}`}
-              className={`ot-mobile-tab-btn ${isActive ? 'active' : ''} ${
-                isDragTarget ? 'drag-over' : ''
-              } tab-${estadoKey.toLowerCase().replace(/\s+/g, '')}`}
+              className={`ot-mobile-tab-btn ${isActive ? 'active' : ''} ${isDragTarget ? 'drag-over' : ''
+                } tab-${estadoKey.toLowerCase().replace(/\s+/g, '')}`}
               onClick={() => setMobileActiveTab(estadoKey)}
               onDragOver={(e) => handleDragOverColumn(e, estadoKey)}
               onDrop={(e) => handleDropOnColumn(e, estadoKey)}
@@ -1905,9 +1922,8 @@ export default function OrdenesTrabajoView({
                 key={estadoKey}
                 data-testid={`kanban-col-${estadoKey}`}
                 data-column-estado={estadoKey}
-                className={`ot-kanban-column ${meta.columnClass} ${
-                  isMobileVisible ? 'mobile-active-col' : 'mobile-hidden-col'
-                } ${showDropCue ? 'is-drag-over' : ''}`}
+                className={`ot-kanban-column ${meta.columnClass} ${isMobileVisible ? 'mobile-active-col' : 'mobile-hidden-col'
+                  } ${showDropCue ? 'is-drag-over' : ''}`}
                 onDragOver={(e) => handleDragOverColumn(e, estadoKey)}
                 onDragLeave={() => {
                   if (dragOverColumn === estadoKey) setDragOverColumn(null)
@@ -2178,7 +2194,8 @@ export default function OrdenesTrabajoView({
                                 tercero_contacto: fichaTerceroContacto,
                                 tercero_tipo_servicio: fichaTerceroTipoServicio,
                                 tercero_alcance: fichaTerceroAlcance,
-                                tercero_fecha_requerida: fichaTerceroFechaRequerida,
+                                tercero_solicitante_empresa: fichaSolicitanteEmpresa,
+                                tercero_solicitante_rut: fichaSolicitanteRut,
                                 trabajo: fichaTrabajo,
                                 tecnico: fichaTecnico,
                                 prioridad: fichaPrioridad,
@@ -2208,7 +2225,8 @@ export default function OrdenesTrabajoView({
                                 tercero_contacto: fichaTerceroContacto,
                                 tercero_tipo_servicio: fichaTerceroTipoServicio,
                                 tercero_alcance: fichaTerceroAlcance,
-                                tercero_fecha_requerida: fichaTerceroFechaRequerida,
+                                tercero_solicitante_empresa: fichaSolicitanteEmpresa,
+                                tercero_solicitante_rut: fichaSolicitanteRut,
                                 trabajo: fichaTrabajo,
                                 tecnico: fichaTecnico,
                                 prioridad: fichaPrioridad,
@@ -2294,9 +2312,9 @@ export default function OrdenesTrabajoView({
                           {selectedOt.tiempo_detencion_minutos > 0
                             ? <><Icon n="stop" size="1em" /> {formatMinutosLegible(selectedOt.tiempo_detencion_minutos)}</>
                             : formatDuracionTrabajo(
-                                selectedOt.fecha_hora_inicio_trabajo || selectedOt.fecha_inicio,
-                                selectedOt.fecha_hora_fin_trabajo || selectedOt.fecha_finalizacion
-                              )}
+                              selectedOt.fecha_hora_inicio_trabajo || selectedOt.fecha_inicio,
+                              selectedOt.fecha_hora_fin_trabajo || selectedOt.fecha_finalizacion
+                            )}
                         </strong>
                       </div>
                     </div>
@@ -2462,7 +2480,8 @@ export default function OrdenesTrabajoView({
                                         tercero_contacto: fichaTerceroContacto,
                                         tercero_tipo_servicio: fichaTerceroTipoServicio,
                                         tercero_alcance: fichaTerceroAlcance,
-                                        tercero_fecha_requerida: fichaTerceroFechaRequerida,
+                                        tercero_solicitante_empresa: fichaSolicitanteEmpresa,
+                                        tercero_solicitante_rut: fichaSolicitanteRut,
                                         trabajo: fichaTrabajo,
                                         tecnico: fichaTecnico,
                                         prioridad: fichaPrioridad,
@@ -2511,9 +2530,67 @@ export default function OrdenesTrabajoView({
                                     </div>
                                   )}
 
+                                  <div className="form-group full-width">
+                                    <label className="form-label" htmlFor="ficha-solicitante-preset">
+                                      Empresa / Área Solicitante
+                                    </label>
+                                    <Select
+                                      id="ficha-solicitante-preset"
+                                      className="form-select"
+                                      disabled={!isUserAdmin}
+                                      value={
+                                        fichaSolicitanteRut === EMPRESA_PLASTICOS_AGUACOL.rut
+                                          ? 'plasticos'
+                                          : 'otra'
+                                      }
+                                      onChange={(e) => {
+                                        if (e.target.value === 'plasticos') {
+                                          setFichaSolicitanteEmpresa(EMPRESA_PLASTICOS_AGUACOL.razon_social)
+                                          setFichaSolicitanteRut(EMPRESA_PLASTICOS_AGUACOL.rut)
+                                        } else {
+                                          setFichaSolicitanteEmpresa('')
+                                          setFichaSolicitanteRut('')
+                                        }
+                                      }}
+                                    >
+                                      <option value="plasticos">{EMPRESA_PLASTICOS_AGUACOL.label}</option>
+                                      <option value="otra">Otra razón social / Personalizada</option>
+                                    </Select>
+                                  </div>
+
+                                  <div className="form-group">
+                                    <label className="form-label" htmlFor="ficha-solicitante-empresa">
+                                      Razón Social Solicitante
+                                    </label>
+                                    <input
+                                      id="ficha-solicitante-empresa"
+                                      type="text"
+                                      className="form-input"
+                                      disabled={!isUserAdmin}
+                                      placeholder={EMPRESA_PLASTICOS_AGUACOL.razon_social}
+                                      value={fichaSolicitanteEmpresa}
+                                      onChange={(e) => setFichaSolicitanteEmpresa(e.target.value)}
+                                    />
+                                  </div>
+
+                                  <div className="form-group">
+                                    <label className="form-label" htmlFor="ficha-solicitante-rut">
+                                      RUT Solicitante
+                                    </label>
+                                    <input
+                                      id="ficha-solicitante-rut"
+                                      type="text"
+                                      className="form-input"
+                                      disabled={!isUserAdmin}
+                                      placeholder={EMPRESA_PLASTICOS_AGUACOL.rut}
+                                      value={fichaSolicitanteRut}
+                                      onChange={(e) => setFichaSolicitanteRut(e.target.value)}
+                                    />
+                                  </div>
+
                                   <div className="form-group">
                                     <label className="form-label" htmlFor="ficha-tercero-nombre">
-                                      Empresa / Tercero <span className="required-mark">*</span>
+                                      Nombre / Razón Social Proveedor <span className="required-mark">*</span>
                                     </label>
                                     <input
                                       id="ficha-tercero-nombre"
@@ -2528,7 +2605,7 @@ export default function OrdenesTrabajoView({
 
                                   <div className="form-group">
                                     <label className="form-label" htmlFor="ficha-tercero-rut">
-                                      RUT Tercero
+                                      RUT Proveedor
                                     </label>
                                     <input
                                       id="ficha-tercero-rut"
@@ -2561,29 +2638,15 @@ export default function OrdenesTrabajoView({
                                   </div>
 
                                   <div className="form-group">
-                                    <label className="form-label" htmlFor="ficha-tercero-fecha">
-                                      Fecha requerida
-                                    </label>
-                                    <input
-                                      id="ficha-tercero-fecha"
-                                      type="date"
-                                      className="form-input"
-                                      disabled={!isUserAdmin}
-                                      value={fichaTerceroFechaRequerida}
-                                      onChange={(e) => setFichaTerceroFechaRequerida(e.target.value)}
-                                    />
-                                  </div>
-
-                                  <div className="form-group full-width">
                                     <label className="form-label" htmlFor="ficha-tercero-contacto">
-                                      Contacto / Teléfono / Correo del tercero
+                                      Contacto proveedor (Opcional)
                                     </label>
                                     <input
                                       id="ficha-tercero-contacto"
                                       type="text"
                                       className="form-input"
                                       disabled={!isUserAdmin}
-                                      placeholder="Ej. Juan Pérez · +56 9 ... · contacto@empresa.cl"
+                                      placeholder="Ej. +56 9 ... / correo"
                                       value={fichaTerceroContacto}
                                       onChange={(e) => setFichaTerceroContacto(e.target.value)}
                                     />
@@ -2828,9 +2891,8 @@ export default function OrdenesTrabajoView({
                           </label>
                           <div className="ot-condicion-options-row">
                             <label
-                              className={`ot-condicion-opt-card ${
-                                fichaCondicionLinea === 'Línea detenida' ? 'selected-detenida' : ''
-                              }`}
+                              className={`ot-condicion-opt-card ${fichaCondicionLinea === 'Línea detenida' ? 'selected-detenida' : ''
+                                }`}
                             >
                               <input
                                 type="radio"
@@ -2848,9 +2910,8 @@ export default function OrdenesTrabajoView({
                             </label>
 
                             <label
-                              className={`ot-condicion-opt-card ${
-                                fichaCondicionLinea === 'Línea produciendo' ? 'selected-produciendo' : ''
-                              }`}
+                              className={`ot-condicion-opt-card ${fichaCondicionLinea === 'Línea produciendo' ? 'selected-produciendo' : ''
+                                }`}
                             >
                               <input
                                 type="radio"
@@ -3101,9 +3162,8 @@ export default function OrdenesTrabajoView({
                             id="ficha-solucion-input"
                             ref={fichaSolucionInputRef}
                             data-testid="ficha-solucion-input"
-                            className={`form-textarea ${
-                              fichaValidationError ? 'input-error' : ''
-                            }`}
+                            className={`form-textarea ${fichaValidationError ? 'input-error' : ''
+                              }`}
                             rows={3}
                             placeholder="Describa la reparación o solución definitiva ejecutada sobre el equipo..."
                             value={fichaSolucion}
@@ -3288,9 +3348,8 @@ export default function OrdenesTrabajoView({
                         </label>
                         <div className="ot-condicion-options-row">
                           <label
-                            className={`ot-condicion-opt-card ${
-                              finalizarCondicionLinea === 'Línea detenida' ? 'selected-detenida' : ''
-                            }`}
+                            className={`ot-condicion-opt-card ${finalizarCondicionLinea === 'Línea detenida' ? 'selected-detenida' : ''
+                              }`}
                           >
                             <input
                               type="radio"
@@ -3306,9 +3365,8 @@ export default function OrdenesTrabajoView({
                           </label>
 
                           <label
-                            className={`ot-condicion-opt-card ${
-                              finalizarCondicionLinea === 'Línea produciendo' ? 'selected-produciendo' : ''
-                            }`}
+                            className={`ot-condicion-opt-card ${finalizarCondicionLinea === 'Línea produciendo' ? 'selected-produciendo' : ''
+                              }`}
                           >
                             <input
                               type="radio"
@@ -3607,9 +3665,8 @@ export default function OrdenesTrabajoView({
                     <label className="form-label">Tipo de Orden de Trabajo</label>
                     <div className="ot-condicion-options-row">
                       <label
-                        className={`ot-condicion-opt-card ${
-                          !nuevaOtForm.es_servicio_tercero ? 'selected-produciendo' : ''
-                        }`}
+                        className={`ot-condicion-opt-card ${!nuevaOtForm.es_servicio_tercero ? 'selected-produciendo' : ''
+                          }`}
                       >
                         <input
                           type="radio"
@@ -3631,9 +3688,8 @@ export default function OrdenesTrabajoView({
                       </label>
 
                       <label
-                        className={`ot-condicion-opt-card ${
-                          nuevaOtForm.es_servicio_tercero ? 'selected-tercero' : ''
-                        }`}
+                        className={`ot-condicion-opt-card ${nuevaOtForm.es_servicio_tercero ? 'selected-tercero' : ''
+                          }`}
                       >
                         <input
                           type="radio"
@@ -3642,7 +3698,12 @@ export default function OrdenesTrabajoView({
                           onChange={() =>
                             setNuevaOtForm((prev) => ({
                               ...prev,
-                              es_servicio_tercero: true
+                              es_servicio_tercero: true,
+                              tecnico: prev.tecnico === 'Maximiliano Badilla' ? '' : prev.tecnico,
+                              tercero_solicitante_empresa:
+                                prev.tercero_solicitante_empresa || EMPRESA_PLASTICOS_AGUACOL.razon_social,
+                              tercero_solicitante_rut:
+                                prev.tercero_solicitante_rut || EMPRESA_PLASTICOS_AGUACOL.rut
                             }))
                           }
                         />
@@ -3699,9 +3760,74 @@ export default function OrdenesTrabajoView({
                             </div>
                           )}
 
+                          <div className="form-group full-width">
+                            <label className="form-label" htmlFor="nueva-ot-solicitante-preset">
+                              Empresa / Área Solicitante
+                            </label>
+                            <Select
+                              id="nueva-ot-solicitante-preset"
+                              className="form-select"
+                              value={
+                                nuevaOtForm.tercero_solicitante_rut === EMPRESA_PLASTICOS_AGUACOL.rut
+                                  ? 'plasticos'
+                                  : 'otra'
+                              }
+                              onChange={(e) => {
+                                if (e.target.value === 'plasticos') {
+                                  setNuevaOtForm((prev) => ({
+                                    ...prev,
+                                    tercero_solicitante_empresa: EMPRESA_PLASTICOS_AGUACOL.razon_social,
+                                    tercero_solicitante_rut: EMPRESA_PLASTICOS_AGUACOL.rut
+                                  }))
+                                } else {
+                                  setNuevaOtForm((prev) => ({
+                                    ...prev,
+                                    tercero_solicitante_empresa: '',
+                                    tercero_solicitante_rut: ''
+                                  }))
+                                }
+                              }}
+                            >
+                              <option value="plasticos">{EMPRESA_PLASTICOS_AGUACOL.label}</option>
+                              <option value="otra">Otra razón social / Personalizada</option>
+                            </Select>
+                          </div>
+
+                          <div className="form-group">
+                            <label className="form-label" htmlFor="nueva-ot-solicitante-empresa">
+                              Razón Social Solicitante
+                            </label>
+                            <input
+                              id="nueva-ot-solicitante-empresa"
+                              type="text"
+                              className="form-input"
+                              placeholder={EMPRESA_PLASTICOS_AGUACOL.razon_social}
+                              value={nuevaOtForm.tercero_solicitante_empresa}
+                              onChange={(e) =>
+                                setNuevaOtForm((prev) => ({ ...prev, tercero_solicitante_empresa: e.target.value }))
+                              }
+                            />
+                          </div>
+
+                          <div className="form-group">
+                            <label className="form-label" htmlFor="nueva-ot-solicitante-rut">
+                              RUT Solicitante
+                            </label>
+                            <input
+                              id="nueva-ot-solicitante-rut"
+                              type="text"
+                              className="form-input"
+                              placeholder={EMPRESA_PLASTICOS_AGUACOL.rut}
+                              value={nuevaOtForm.tercero_solicitante_rut}
+                              onChange={(e) =>
+                                setNuevaOtForm((prev) => ({ ...prev, tercero_solicitante_rut: e.target.value }))
+                              }
+                            />
+                          </div>
+
                           <div className="form-group">
                             <label className="form-label" htmlFor="nueva-ot-tercero-nombre">
-                              Empresa / Tercero <span className="required-mark">*</span>
+                              Nombre / Razón Social Proveedor <span className="required-mark">*</span>
                             </label>
                             <input
                               id="nueva-ot-tercero-nombre"
@@ -3717,7 +3843,7 @@ export default function OrdenesTrabajoView({
 
                           <div className="form-group">
                             <label className="form-label" htmlFor="nueva-ot-tercero-rut">
-                              RUT Tercero (Opcional)
+                              RUT Proveedor
                             </label>
                             <input
                               id="nueva-ot-tercero-rut"
@@ -3733,7 +3859,7 @@ export default function OrdenesTrabajoView({
 
                           <div className="form-group">
                             <label className="form-label" htmlFor="nueva-ot-tercero-tipo">
-                              Tipo de servicio
+                              Tipo de servicio (Opcional)
                             </label>
                             <Select
                               id="nueva-ot-tercero-tipo"
@@ -3752,29 +3878,14 @@ export default function OrdenesTrabajoView({
                           </div>
 
                           <div className="form-group">
-                            <label className="form-label" htmlFor="nueva-ot-tercero-fecha">
-                              Fecha requerida (Opcional)
-                            </label>
-                            <input
-                              id="nueva-ot-tercero-fecha"
-                              type="date"
-                              className="form-input"
-                              value={nuevaOtForm.tercero_fecha_requerida}
-                              onChange={(e) =>
-                                setNuevaOtForm((prev) => ({ ...prev, tercero_fecha_requerida: e.target.value }))
-                              }
-                            />
-                          </div>
-
-                          <div className="form-group full-width">
                             <label className="form-label" htmlFor="nueva-ot-tercero-contacto">
-                              Contacto / Teléfono / Correo (Opcional)
+                              Contacto proveedor (Opcional)
                             </label>
                             <input
                               id="nueva-ot-tercero-contacto"
                               type="text"
                               className="form-input"
-                              placeholder="Ej. Nombre contacto · +56 9 ... · correo@empresa.cl"
+                              placeholder="Ej. +56 9 ... / correo@empresa.cl"
                               value={nuevaOtForm.tercero_contacto}
                               onChange={(e) =>
                                 setNuevaOtForm((prev) => ({ ...prev, tercero_contacto: e.target.value }))
@@ -4035,11 +4146,10 @@ export default function OrdenesTrabajoView({
                     </Select>
                   </div>
 
+                  {!nuevaOtForm.es_servicio_tercero && (
                   <div className="form-group full-width">
                     <label className="form-label" htmlFor="nueva-ot-tecnico">
-                      {nuevaOtForm.es_servicio_tercero
-                        ? 'Responsable / Coordinador Mantenimiento (Opcional)'
-                        : 'Técnico(s) asignado(s)'}
+                      Técnico(s) asignado(s)
                     </label>
                     <input
                       id="nueva-ot-tecnico"
@@ -4075,6 +4185,7 @@ export default function OrdenesTrabajoView({
                       })}
                     </div>
                   </div>
+                  )}
 
                   <div className="form-group full-width">
                     <label className="form-label" htmlFor="nueva-ot-trabajo">
@@ -4100,9 +4211,8 @@ export default function OrdenesTrabajoView({
                     </label>
                     <div className="ot-condicion-options-row">
                       <label
-                        className={`ot-condicion-opt-card ${
-                          nuevaOtForm.condicion_linea === 'Línea produciendo' ? 'selected-produciendo' : ''
-                        }`}
+                        className={`ot-condicion-opt-card ${nuevaOtForm.condicion_linea === 'Línea produciendo' ? 'selected-produciendo' : ''
+                          }`}
                       >
                         <input
                           type="radio"
@@ -4120,9 +4230,8 @@ export default function OrdenesTrabajoView({
                       </label>
 
                       <label
-                        className={`ot-condicion-opt-card ${
-                          nuevaOtForm.condicion_linea === 'Línea detenida' ? 'selected-detenida' : ''
-                        }`}
+                        className={`ot-condicion-opt-card ${nuevaOtForm.condicion_linea === 'Línea detenida' ? 'selected-detenida' : ''
+                          }`}
                       >
                         <input
                           type="radio"
