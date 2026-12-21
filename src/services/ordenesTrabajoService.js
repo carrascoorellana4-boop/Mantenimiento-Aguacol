@@ -559,7 +559,7 @@ export const fetchOrdenesTrabajo = async (equiposList = []) => {
       .from('orden_trabajo')
       // Sin foto_url: es una imagen en base64 (~70 KB por solicitud) que la lista nunca muestra y alentaba la carga en el teléfono.
       .select(`
-        id,numero_ot,codigo_ot,equipo_id,ubicacion,area,trabajo,tecnico,estado,origen,prioridad,tipo_intervencion,es_falla,tipo_falla,solucion_definitiva,trabajo_pendiente,fecha_reporte,fecha_inicio,fecha_finalizacion,created_by,created_at,updated_at,solicitante_nombre,solicitante_area,fecha_hora_inicio_trabajo,fecha_hora_fin_trabajo,condicion_linea,utilizo_repuestos,equipo_solicitado,tiempo_detencion_minutos,kpi_validado,kpi_validado_el,kpi_validado_por,kpi_omitido,kpi_horas_aprobadas,kpi_registro_id,es_servicio_tercero,proveedor_id,tercero_nombre,tercero_rut,tercero_contacto,tercero_tipo_servicio,tercero_alcance,tercero_fecha_requerida,tercero_solicitante_empresa,tercero_solicitante_rut,equipos_adicionales,tercero_vb_aprobado,tercero_vb_fecha,tercero_vb_usuario_id,tercero_vb_usuario_email,tercero_vb_usuario_nombre,tercero_vb_observacion,tercero_vb_codigo,
+        id,numero_ot,codigo_ot,equipo_id,ubicacion,area,trabajo,tecnico,estado,origen,prioridad,tipo_intervencion,es_falla,tipo_falla,solucion_definitiva,trabajo_pendiente,fecha_reporte,fecha_inicio,fecha_finalizacion,created_by,created_at,updated_at,solicitante_nombre,solicitante_area,fecha_hora_inicio_trabajo,fecha_hora_fin_trabajo,condicion_linea,utilizo_repuestos,equipo_solicitado,tiempo_detencion_minutos,kpi_validado,kpi_validado_el,kpi_validado_por,kpi_omitido,kpi_horas_aprobadas,kpi_registro_id,es_servicio_tercero,proveedor_id,tercero_nombre,tercero_rut,tercero_contacto,tercero_tipo_servicio,tercero_alcance,tercero_fecha_requerida,tercero_solicitante_empresa,tercero_solicitante_rut,equipos_adicionales,tercero_vb_aprobado,tercero_vb_fecha,tercero_vb_usuario_id,tercero_vb_usuario_email,tercero_vb_usuario_nombre,tercero_vb_observacion,tercero_vb_codigo,tercero_envio_aprobado,tercero_envio_fecha,tercero_envio_usuario_id,tercero_envio_usuario_email,tercero_envio_usuario_nombre,tercero_envio_observacion,tercero_envio_codigo,
         equipo:equipo_id (
           id,
           codigo,
@@ -1540,6 +1540,33 @@ export const registrarVbOtTercero = async (
 
   if (error) {
     throw new Error(error.message || 'No fue posible registrar el timbre VB°.')
+  }
+
+  const enriched = enrichOrdenTrabajo(data, equiposList)
+  broadcastOtSyncEvent('UPDATE', enriched)
+  return enriched
+}
+
+/**
+ * 9b. Emitir o revocar el Timbre de Validación para Envío a Reparación (Tercero).
+ * Exclusivo de la cuenta acarrasco@aguacol.cl (validado por RPC + trigger en PostgreSQL).
+ */
+export const registrarEnvioOtTercero = async (
+  otId,
+  aprobado = true,
+  observacion = '',
+  equiposList = []
+) => {
+  if (!otId) throw new Error('ID de OT requerido.')
+
+  const { data, error } = await supabase.rpc('registrar_envio_ot_tercero', {
+    p_ot_id: otId,
+    p_aprobado: Boolean(aprobado),
+    p_observacion: String(observacion || '').trim() || null
+  })
+
+  if (error) {
+    throw new Error(error.message || 'No fue posible registrar el timbre de envío a reparación.')
   }
 
   const enriched = enrichOrdenTrabajo(data, equiposList)

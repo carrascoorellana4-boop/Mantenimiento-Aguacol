@@ -26,6 +26,7 @@ import {
   consumirRepuestoEnOt,
   eliminarOrdenTrabajo,
   registrarVbOtTercero,
+  registrarEnvioOtTercero,
   prepareArchivoAdjuntoFile,
   fetchAdjuntosDeOt,
   uploadAdjuntosDeOt,
@@ -186,6 +187,8 @@ export default function OrdenesTrabajoView({
   const [fichaSolicitanteRut, setFichaSolicitanteRut] = useState(EMPRESA_PLASTICOS_AGUACOL.rut)
   const [fichaVbObs, setFichaVbObs] = useState('')
   const [vbSubmitting, setVbSubmitting] = useState(false)
+  const [fichaEnvioObs, setFichaEnvioObs] = useState('')
+  const [envioSubmitting, setEnvioSubmitting] = useState(false)
   const [pdfExportingId, setPdfExportingId] = useState(null)
   const [fichaAdjuntosList, setFichaAdjuntosList] = useState([])
   const [loadingAdjuntos, setLoadingAdjuntos] = useState(false)
@@ -252,6 +255,7 @@ export default function OrdenesTrabajoView({
             : '')
       )
       setFichaVbObs(selectedOt.tercero_vb_observacion || '')
+      setFichaEnvioObs(selectedOt.tercero_envio_observacion || '')
       setFichaCondicionLinea(selectedOt.condicion_linea || '')
       setFichaUtilizoRepuestos(selectedOt.utilizo_repuestos ? 'si' : 'no')
       if (selectedOt.tiempo_detencion_minutos !== undefined && selectedOt.tiempo_detencion_minutos !== null) {
@@ -984,6 +988,46 @@ export default function OrdenesTrabajoView({
     document.body.removeChild(link)
   }
 
+  // Estampar o revocar Timbre de Validación de Envío a Reparación (exclusivo acarrasco@aguacol.cl)
+  const handleToggleEnvioTercero = async (aprobado) => {
+    if (!selectedOt || !canStampVb || envioSubmitting) return
+    if (!selectedOt.es_servicio_tercero) {
+      setFichaValidationError('Guarde primero los cambios de la OT como "Servicio a Tercero" antes de estampar el timbre de envío.')
+      return
+    }
+    if (!aprobado) {
+      const confirmed = window.confirm(
+        `¿Desea revocar el timbre de validación de envío a reparación de la ${formatCodigoOt(selectedOt)}?`
+      )
+      if (!confirmed) return
+    }
+
+    setFichaValidationError('')
+    setEnvioSubmitting(true)
+    try {
+      const updated = await registrarEnvioOtTercero(
+        selectedOt.id,
+        aprobado,
+        aprobado ? fichaEnvioObs : '',
+        equiposList
+      )
+      setOrdenesList((prev) =>
+        prev.map((item) => (item.id === selectedOt.id ? updated : item))
+      )
+      fetchOtHistorialEstados(selectedOt.id).then((hist) => setFichaHistorial(hist || []))
+      showToast(
+        aprobado
+          ? `Timbre de envío a reparación estampado en ${formatCodigoOt(updated)} (${updated.tercero_envio_codigo || 'Autorizado'})`
+          : `Timbre de envío revocado en ${formatCodigoOt(updated)}`,
+        aprobado ? 'success' : 'info'
+      )
+    } catch (err) {
+      setFichaValidationError(err.message || 'No fue posible actualizar el timbre de envío a reparación.')
+    } finally {
+      setEnvioSubmitting(false)
+    }
+  }
+
   // Estampar o revocar Timbre VB° de Reparación (exclusivo acarrasco@aguacol.cl)
   const handleToggleVbTercero = async (aprobado) => {
     if (!selectedOt || !canStampVb || vbSubmitting) return
@@ -1385,6 +1429,11 @@ export default function OrdenesTrabajoView({
             <span>
               <strong>Servicio a Tercero:</strong> {ot.tercero_nombre || 'Proveedor externo'}
             </span>
+            {ot.tercero_envio_aprobado && (
+              <span className="ot-card-envio-chip" title={`Envío validado por ${ot.tercero_envio_usuario_nombre || 'Álvaro Carrasco'}`}>
+                <Icon n="check" size="0.85em" /> Envío
+              </span>
+            )}
             {ot.tercero_vb_aprobado && (
               <span className="ot-card-vb-chip" title={`VB° aprobado por ${ot.tercero_vb_usuario_nombre || 'Álvaro Carrasco'}`}>
                 <Icon n="check" size="0.85em" /> V°B°
@@ -2018,6 +2067,11 @@ export default function OrdenesTrabajoView({
                         {selectedOt.es_servicio_tercero && (
                           <span className="ot-ficha-tercero-badge">
                             <Icon n="doc" size="0.95em" /> Servicio a Tercero
+                          </span>
+                        )}
+                        {selectedOt.es_servicio_tercero && selectedOt.tercero_envio_aprobado && (
+                          <span className="ot-ficha-envio-badge" title={`Código envío: ${selectedOt.tercero_envio_codigo || ''}`}>
+                            <Icon n="check" size="0.95em" /> Envío a Reparación Validado
                           </span>
                         )}
                         {selectedOt.es_servicio_tercero && selectedOt.tercero_vb_aprobado && (
@@ -2749,12 +2803,94 @@ export default function OrdenesTrabajoView({
                                     </div>
                                   </div>
 
-                                  {/* TIMBRE DIGITAL VB° DE REPARACIÓN (EXCLUSIVO ÁLVARO CARRASCO) */}
+                                  {/* TIMBRE 1: VALIDACIÓN DE ENVÍO A REPARACIÓN (EXCLUSIVO ÁLVARO CARRASCO) */}
+                                  <div className="form-group full-width">
+                                    <div className={`ot-vb-panel ot-envio-panel ${selectedOt.tercero_envio_aprobado ? 'is-approved' : ''}`}>
+                                      <div className="ot-vb-panel-header">
+                                        <span className="ot-vb-panel-title">
+                                          <Icon n="shield" size="1em" /> Timbre 1 · Validación de Envío a Reparación
+                                        </span>
+                                        {selectedOt.tercero_envio_aprobado ? (
+                                          <span className="ot-ficha-envio-badge">
+                                            <Icon n="check" size="0.9em" /> Autorizado
+                                          </span>
+                                        ) : (
+                                          <span className="ot-vb-pending-pill">Pendiente autorización envío</span>
+                                        )}
+                                      </div>
+
+                                      {selectedOt.tercero_envio_aprobado ? (
+                                        <div className="ot-vb-approved-layout">
+                                          <div className="ot-vb-stamp-visual ot-envio-stamp-visual">
+                                            <div className="ot-vb-stamp-main">ENVÍO AUTORIZADO</div>
+                                            <div className="ot-vb-stamp-sub">VALIDACIÓN ENVÍO A REPARACIÓN</div>
+                                            <div className="ot-vb-stamp-org">AGUACOL · MANTENIMIENTO</div>
+                                          </div>
+                                          <div className="ot-vb-details">
+                                            <div>
+                                              <strong>Validado por:</strong> {selectedOt.tercero_envio_usuario_nombre || 'Álvaro Carrasco'}
+                                              {selectedOt.tercero_envio_usuario_email ? ` (${selectedOt.tercero_envio_usuario_email})` : ''}
+                                            </div>
+                                            <div>
+                                              <strong>Fecha timbre:</strong> {formatFechaHoraCL(selectedOt.tercero_envio_fecha)}
+                                            </div>
+                                            {selectedOt.tercero_envio_codigo && (
+                                              <div>
+                                                <strong>Código verificación:</strong> <code>{selectedOt.tercero_envio_codigo}</code>
+                                              </div>
+                                            )}
+                                            {selectedOt.tercero_envio_observacion && (
+                                              <div style={{ marginTop: '0.2rem', fontStyle: 'italic' }}>
+                                                <strong>Obs. envío:</strong> {selectedOt.tercero_envio_observacion}
+                                              </div>
+                                            )}
+                                            {canStampVb && (
+                                              <div style={{ marginTop: '0.55rem' }}>
+                                                <button
+                                                  type="button"
+                                                  className="ot-card-btn ot-card-btn-eliminar"
+                                                  disabled={envioSubmitting}
+                                                  onClick={() => handleToggleEnvioTercero(false)}
+                                                >
+                                                  {envioSubmitting ? 'Procesando...' : 'Revocar Timbre Envío'}
+                                                </button>
+                                              </div>
+                                            )}
+                                          </div>
+                                        </div>
+                                      ) : canStampVb ? (
+                                        <div className="ot-vb-action-box">
+                                          <input
+                                            type="text"
+                                            className="form-input"
+                                            placeholder="Observación opcional para el envío a reparación (ej. Se adjunta plano RevA)"
+                                            value={fichaEnvioObs}
+                                            onChange={(e) => setFichaEnvioObs(e.target.value)}
+                                          />
+                                          <button
+                                            type="button"
+                                            className="ot-envio-approve-btn"
+                                            disabled={envioSubmitting}
+                                            onClick={() => handleToggleEnvioTercero(true)}
+                                          >
+                                            <Icon n="check" size="1.05em" />
+                                            {envioSubmitting ? 'Estampando validación...' : 'Estampar Timbre de Envío a Reparación'}
+                                          </button>
+                                        </div>
+                                      ) : (
+                                        <p className="ot-vb-restricted-note">
+                                          La validación para envío a reparación solo puede emitirse desde la cuenta titular de Jefatura de Mantenimiento (Álvaro Carrasco).
+                                        </p>
+                                      )}
+                                    </div>
+                                  </div>
+
+                                  {/* TIMBRE 2: V°B° DE RECEPCIÓN / REPARACIÓN CONFORME (EXCLUSIVO ÁLVARO CARRASCO) */}
                                   <div className="form-group full-width">
                                     <div className={`ot-vb-panel ${selectedOt.tercero_vb_aprobado ? 'is-approved' : ''}`}>
                                       <div className="ot-vb-panel-header">
                                         <span className="ot-vb-panel-title">
-                                          <Icon n="shield" size="1em" /> Timbre V°B° de Reparación (Servicio a Tercero)
+                                          <Icon n="shield" size="1em" /> Timbre 2 · V°B° Recepción / Reparación Conforme
                                         </span>
                                         {selectedOt.tercero_vb_aprobado ? (
                                           <span className="ot-ficha-vb-badge">

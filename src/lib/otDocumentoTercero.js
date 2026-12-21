@@ -94,16 +94,14 @@ function resolveDocModel(ot, equiposList = [], issuerName = '', adjuntos = []) {
   const terceroRut = ot?.tercero_rut || '—'
   const terceroContacto = (ot?.tercero_contacto || '').trim()
   const tipoServicio = (ot?.tercero_tipo_servicio || '').trim()
-  const prioridad = ot?.prioridad || 'Media'
   const estado = ot?.estado || 'Pendiente'
-  const ubicacionSector = ot?.ubicacion || ot?.area || fallbackEq.ubicacionDisplay || 'Planta AGUACOL'
   const trabajo = ot?.trabajo || '—'
   const alcance = (ot?.tercero_alcance || '').trim()
   const solucion = (ot?.solucion_definitiva || '').trim()
   const esTercero = Boolean(ot?.es_servicio_tercero)
 
-  // Resolver Razón Social y RUT de la empresa solicitante:
-  // Si viene explícita en la OT usarla; si el área/equipo corresponde a Plásticos, usar AGUACOL LIMITADA (76.155.566-9).
+  // Detectar internamente si corresponde a Plásticos para completar Razón Social/RUT
+  // (sin exponer nombres de máquinas internas en el documento externo).
   const areaProbe = [
     ot?.area,
     ot?.ubicacion,
@@ -123,6 +121,15 @@ function resolveDocModel(ot, equiposList = [], issuerName = '', adjuntos = []) {
     (ot?.tercero_solicitante_rut || '').trim() ||
     (isPlasticos ? EMPRESA_PLASTICOS_AGUACOL.rut : '—')
 
+  // Timbre 1: Validación de Envío a Reparación
+  const envioAprobado = Boolean(ot?.tercero_envio_aprobado)
+  const envioFecha = ot?.tercero_envio_fecha ? formatFechaCL(ot.tercero_envio_fecha, true) : ''
+  const envioFirmante = ot?.tercero_envio_usuario_nombre || 'Álvaro Carrasco'
+  const envioEmail = ot?.tercero_envio_usuario_email || 'acarrasco@aguacol.cl'
+  const envioCodigo = ot?.tercero_envio_codigo || ''
+  const envioObservacion = (ot?.tercero_envio_observacion || '').trim()
+
+  // Timbre 2: V°B° Recepción / Reparación Conforme
   const vbAprobado = Boolean(ot?.tercero_vb_aprobado)
   const vbFecha = ot?.tercero_vb_fecha ? formatFechaCL(ot.tercero_vb_fecha, true) : ''
   const vbFirmante = ot?.tercero_vb_usuario_nombre || 'Álvaro Carrasco'
@@ -130,22 +137,10 @@ function resolveDocModel(ot, equiposList = [], issuerName = '', adjuntos = []) {
   const vbCodigo = ot?.tercero_vb_codigo || ''
   const vbObservacion = (ot?.tercero_vb_observacion || '').trim()
 
-  const equiposTabla =
-    equiposAsignados.length > 0
-      ? equiposAsignados
-      : [
-          {
-            codigo: '—',
-            nombre: fallbackEq.equipoNombre,
-            area: ubicacionSector,
-          },
-        ]
-
   const adjuntosNorm = Array.isArray(adjuntos) ? adjuntos.filter(Boolean) : []
 
   return {
     codigo,
-    equiposTabla,
     fechaEmision,
     fechaEmisionCorta,
     solicitante,
@@ -155,13 +150,17 @@ function resolveDocModel(ot, equiposList = [], issuerName = '', adjuntos = []) {
     terceroRut,
     terceroContacto,
     tipoServicio,
-    prioridad,
     estado,
-    ubicacionSector,
     trabajo,
     alcance,
     solucion,
     esTercero,
+    envioAprobado,
+    envioFecha,
+    envioFirmante,
+    envioEmail,
+    envioCodigo,
+    envioObservacion,
     vbAprobado,
     vbFecha,
     vbFirmante,
@@ -174,13 +173,12 @@ function resolveDocModel(ot, equiposList = [], issuerName = '', adjuntos = []) {
 
 /**
  * Genera el PDF binario final (Uint8Array) en formato compacto de 1 SOLA HOJA A4
- * para la OT de Servicio a Tercero (anexando imágenes y PDFs adjuntos en hojas siguientes):
- *  - Empresa solicitante (Razón Social + RUT)
- *  - Datos del proveedor / tercero (Nombre + RUT)
- *  - Equipos asignados
- *  - Trabajo solicitado (+ alcance/reparación)
- *  - Validación / Timbre VB° + Firmas
- *  - Índice compacto de adjuntos
+ * para la OT de Servicio a Tercero (sin exponer a qué máquina interna corresponde):
+ *  - 1. Empresa Solicitante (Razón Social + RUT)
+ *  - 2. Datos del Proveedor / Tercero (Nombre + RUT)
+ *  - 3. Trabajo Solicitado (+ alcance / reparación si existe)
+ *  - 4. Validación de Envío a Reparación y V°B° de Recepción (2 timbres digitales + firmas)
+ *  - Índice compacto de adjuntos (y hojas anexas con fotos/PDFs adjuntos a partir de Hoja 2)
  */
 export async function generateOtTerceroPdfBytes(ot, equiposList = [], issuerName = '', adjuntos = []) {
   const { jsPDF } = await import('jspdf')
@@ -207,7 +205,7 @@ export async function generateOtTerceroPdfBytes(ot, equiposList = [], issuerName
     }
   }
 
-  // ---- 1. CABECERA COMPACTA AGUACOL (24 mm) ----
+  // ---- CABECERA COMPACTA AGUACOL (24 mm) ----
   doc.setFillColor(9, 30, 58)
   doc.rect(0, 0, pageWidth, 24, 'F')
 
@@ -234,7 +232,7 @@ export async function generateOtTerceroPdfBytes(ot, equiposList = [], issuerName
   doc.setFont('helvetica', 'normal')
   doc.setFontSize(7.4)
   doc.setTextColor(203, 213, 225)
-  doc.text('Documento oficial de solicitud, respaldo y validación de servicio', margin + 16.5, 19.6)
+  doc.text('Documento oficial de solicitud, autorización de envío y validación de servicio', margin + 16.5, 19.6)
 
   const otBoxW = 50
   const otBoxX = pageWidth - margin - otBoxW
@@ -254,59 +252,56 @@ export async function generateOtTerceroPdfBytes(ot, equiposList = [], issuerName
   doc.setTextColor(71, 85, 105)
   doc.text(`${m.fechaEmision} · ${m.estado}`, otBoxX + otBoxW / 2, 17.5, { align: 'center' })
 
-  y = 28
+  y = 29
 
   const drawSectionTitle = (title) => {
     ensureSpace(8)
     doc.setFillColor(241, 245, 249)
-    doc.rect(margin, y, contentW, 5.6, 'F')
+    doc.rect(margin, y, contentW, 5.8, 'F')
     doc.setFillColor(2, 132, 199)
-    doc.rect(margin, y, 2.2, 5.6, 'F')
+    doc.rect(margin, y, 2.2, 5.8, 'F')
     doc.setFont('helvetica', 'bold')
-    doc.setFontSize(8)
+    doc.setFontSize(8.2)
     doc.setTextColor(9, 30, 58)
-    doc.text(title.toUpperCase(), margin + 4.5, y + 3.9)
-    y += 7.2
+    doc.text(title.toUpperCase(), margin + 4.5, y + 4)
+    y += 7.5
   }
 
-  // Helper de fila 2 columnas con proporción personalizable (restaurando siempre fillColor blanco antes de cada caja)
-  const drawTwoColBoxes = (leftLabel, leftVal, rightLabel, rightVal, leftRatio = 0.68) => {
+  const drawTwoColBoxes = (leftLabel, leftVal, rightLabel, rightVal, leftRatio = 0.72) => {
     const gap = 3
     const leftW = (contentW - gap) * leftRatio
     const rightW = contentW - gap - leftW
     const lLines = doc.splitTextToSize(String(leftVal || '—'), leftW - 5)
     const rLines = doc.splitTextToSize(String(rightVal || '—'), rightW - 5)
-    const boxH = Math.max(lLines.length, rLines.length) * 3.7 + 6.2
+    const boxH = Math.max(lLines.length, rLines.length) * 3.8 + 6.5
     ensureSpace(boxH + 2)
 
-    // Caja izquierda (siempre fondo blanco)
     doc.setDrawColor(203, 213, 225)
     doc.setFillColor(255, 255, 255)
     doc.roundedRect(margin, y, leftW, boxH, 1.5, 1.5, 'FD')
     doc.setFont('helvetica', 'bold')
-    doc.setFontSize(6.4)
+    doc.setFontSize(6.5)
     doc.setTextColor(100, 116, 139)
-    doc.text(leftLabel.toUpperCase(), margin + 2.5, y + 3.4)
+    doc.text(leftLabel.toUpperCase(), margin + 2.5, y + 3.5)
     doc.setFont('helvetica', 'bold')
-    doc.setFontSize(8.5)
+    doc.setFontSize(8.6)
     doc.setTextColor(15, 23, 42)
-    doc.text(lLines, margin + 2.5, y + 7.2)
+    doc.text(lLines, margin + 2.5, y + 7.5)
 
-    // Caja derecha (re-establecer fillColor blanco explícitamente antes de dibujar)
     const rx = margin + leftW + gap
     doc.setDrawColor(203, 213, 225)
     doc.setFillColor(255, 255, 255)
     doc.roundedRect(rx, y, rightW, boxH, 1.5, 1.5, 'FD')
     doc.setFont('helvetica', 'bold')
-    doc.setFontSize(6.4)
+    doc.setFontSize(6.5)
     doc.setTextColor(100, 116, 139)
-    doc.text(rightLabel.toUpperCase(), rx + 2.5, y + 3.4)
+    doc.text(rightLabel.toUpperCase(), rx + 2.5, y + 3.5)
     doc.setFont('helvetica', 'bold')
-    doc.setFontSize(8.5)
+    doc.setFontSize(8.6)
     doc.setTextColor(15, 23, 42)
-    doc.text(rLines, rx + 2.5, y + 7.2)
+    doc.text(rLines, rx + 2.5, y + 7.5)
 
-    y += boxH + 2.4
+    y += boxH + 2.8
   }
 
   // ---- 1. EMPRESA SOLICITANTE ----
@@ -319,158 +314,155 @@ export async function generateOtTerceroPdfBytes(ot, equiposList = [], issuerName
   const provDisplay = provExtra ? `${m.terceroNombre}\n${provExtra}` : m.terceroNombre
   drawTwoColBoxes('Nombre / Razón Social Proveedor', provDisplay, 'RUT Proveedor', m.terceroRut, 0.72)
 
-  // ---- 3. EQUIPOS ASIGNADOS ----
-  drawSectionTitle(`3. Equipos Asignados (${m.equiposTabla.length})`)
-  const colIdxW = 8
-  const colCodW = 38
-  const colNomW = 78
-  const colAreaW = contentW - colIdxW - colCodW - colNomW
+  // ---- 3. TRABAJO SOLICITADO (sin datos internos de máquinas) ----
+  drawSectionTitle('3. Trabajo Solicitado')
 
-  ensureSpace(9)
-  doc.setFillColor(248, 250, 252)
-  doc.setDrawColor(203, 213, 225)
-  doc.rect(margin, y, contentW, 5.5, 'FD')
-  doc.setFont('helvetica', 'bold')
-  doc.setFontSize(6.8)
-  doc.setTextColor(51, 65, 85)
-  doc.text('#', margin + 2.8, y + 3.8)
-  doc.text('CÓDIGO', margin + colIdxW + 2, y + 3.8)
-  doc.text('EQUIPO', margin + colIdxW + colCodW + 2, y + 3.8)
-  doc.text('ÁREA / UBICACIÓN', margin + colIdxW + colCodW + colNomW + 2, y + 3.8)
-  y += 5.5
-
-  m.equiposTabla.forEach((eq, idx) => {
-    const codLines = doc.splitTextToSize(String(eq.codigo || '—'), colCodW - 3)
-    const nomLabel = idx === 0 && m.equiposTabla.length > 1 ? `${eq.nombre} (Principal)` : eq.nombre
-    const nomLines = doc.splitTextToSize(String(nomLabel || 'Equipo'), colNomW - 3)
-    const areaLines = doc.splitTextToSize(String(eq.area || eq.ubicacion || m.ubicacionSector), colAreaW - 3)
-    const rowH = Math.max(codLines.length, nomLines.length, areaLines.length) * 3.5 + 2.5
-    ensureSpace(rowH + 1)
-
-    doc.setDrawColor(203, 213, 225)
-    doc.setFillColor(idx % 2 === 0 ? 255 : 248, idx % 2 === 0 ? 255 : 250, idx % 2 === 0 ? 255 : 252)
-    doc.rect(margin, y, contentW, rowH, 'FD')
-
-    doc.setFont('helvetica', 'normal')
-    doc.setFontSize(7.8)
-    doc.setTextColor(15, 23, 42)
-    doc.text(String(idx + 1), margin + 2.8, y + 3.8)
-    doc.setFont('courier', 'normal')
-    doc.setFontSize(7.2)
-    doc.text(codLines, margin + colIdxW + 2, y + 3.8)
-    doc.setFont('helvetica', 'bold')
-    doc.setFontSize(7.8)
-    doc.text(nomLines, margin + colIdxW + colCodW + 2, y + 3.8)
-    doc.setFont('helvetica', 'normal')
-    doc.text(areaLines, margin + colIdxW + colCodW + colNomW + 2, y + 3.8)
-    y += rowH
-  })
-
-  y += 3
-
-  // ---- 4. TRABAJO SOLICITADO ----
-  drawSectionTitle('4. Trabajo Solicitado')
-
-  const drawCompactBlock = (label, text, minH = 12) => {
+  const drawCompactBlock = (label, text, minH = 14) => {
     const lines = doc.splitTextToSize(String(text || '—'), contentW - 6)
-    const boxH = Math.max(minH, lines.length * 3.9 + 5.5)
+    const boxH = Math.max(minH, lines.length * 4 + 6)
     ensureSpace(boxH + 4)
     doc.setFont('helvetica', 'bold')
-    doc.setFontSize(6.6)
+    doc.setFontSize(6.8)
     doc.setTextColor(71, 85, 105)
     doc.text(label.toUpperCase(), margin, y + 2.5)
-    y += 3.6
+    y += 3.8
     doc.setFillColor(248, 250, 252)
     doc.setDrawColor(203, 213, 225)
     doc.roundedRect(margin, y, contentW, boxH, 1.5, 1.5, 'FD')
     doc.setFont('helvetica', 'normal')
-    doc.setFontSize(8.5)
+    doc.setFontSize(8.8)
     doc.setTextColor(15, 23, 42)
-    doc.text(lines, margin + 3, y + 4.3)
-    y += boxH + 2.4
+    doc.text(lines, margin + 3, y + 4.5)
+    y += boxH + 2.8
   }
 
-  drawCompactBlock('Descripción del Trabajo / Necesidad', m.trabajo, 14)
+  drawCompactBlock('Descripción del Trabajo / Necesidad', m.trabajo, 16)
   if (m.alcance) {
-    drawCompactBlock('Alcance Técnico / Condiciones de Ejecución', m.alcance, 11)
+    drawCompactBlock('Alcance Técnico / Condiciones de Ejecución', m.alcance, 13)
   }
   if (m.solucion) {
-    drawCompactBlock('Reparación / Trabajo Realizado', m.solucion, 11)
+    drawCompactBlock('Reparación / Trabajo Realizado', m.solucion, 13)
   }
 
-  y += 1
+  y += 1.5
 
-  // ---- 5. VALIDACIÓN Y VISTO BUENO (V°B°) ----
-  drawSectionTitle('5. Validación y Visto Bueno (V°B°)')
+  // ---- 4. TIMBRES DE VALIDACIÓN (ENVÍO A REPARACIÓN + V°B° RECEPCIÓN) Y FIRMAS ----
+  drawSectionTitle('4. Validación de Envío a Reparación y V°B° de Recepción')
 
-  if (m.vbAprobado) {
-    const vbBoxH = m.vbObservacion ? 26 : 21.5
-    ensureSpace(vbBoxH + 26)
+  const stampGap = 4
+  const stampCardW = (contentW - stampGap) / 2
+  const hasAnyObs = Boolean(m.envioObservacion || m.vbObservacion)
+  const stampCardH = hasAnyObs ? 44 : 39
+  ensureSpace(stampCardH + 28)
 
-    doc.setFillColor(236, 253, 245)
-    doc.setDrawColor(5, 150, 105)
-    doc.setLineWidth(0.65)
-    doc.roundedRect(margin, y, contentW, vbBoxH, 2, 2, 'FD')
+  const drawStampCard = (x, cfg) => {
+    if (cfg.approved) {
+      doc.setFillColor(...cfg.bgRgb)
+      doc.setDrawColor(...cfg.borderRgb)
+      doc.setLineWidth(0.65)
+      doc.roundedRect(x, y, stampCardW, stampCardH, 2, 2, 'FD')
 
-    const stampW = 48
-    const stampH = 16.5
-    doc.setFillColor(255, 255, 255)
-    doc.setDrawColor(4, 120, 87)
-    doc.setLineWidth(0.8)
-    doc.roundedRect(margin + 3.5, y + 2.5, stampW, stampH, 1.8, 1.8, 'FD')
-    doc.setLineWidth(0.25)
-    doc.roundedRect(margin + 4.5, y + 3.5, stampW - 2, stampH - 2, 1.2, 1.2, 'S')
+      // Sello visual centrado arriba
+      const sealW = stampCardW - 10
+      const sealH = 14.5
+      const sealX = x + 5
+      const sealY = y + 3
+      doc.setFillColor(255, 255, 255)
+      doc.setDrawColor(...cfg.sealRgb)
+      doc.setLineWidth(0.75)
+      doc.roundedRect(sealX, sealY, sealW, sealH, 1.6, 1.6, 'FD')
+      doc.setLineWidth(0.25)
+      doc.roundedRect(sealX + 1, sealY + 1, sealW - 2, sealH - 2, 1.1, 1.1, 'S')
 
-    doc.setTextColor(4, 120, 87)
-    doc.setFont('helvetica', 'bold')
-    doc.setFontSize(9.5)
-    doc.text('V°B° APROBADO', margin + 3.5 + stampW / 2, y + 8.4, { align: 'center' })
-    doc.setFontSize(6.6)
-    doc.text('REPARACIÓN CONFORME', margin + 3.5 + stampW / 2, y + 12.2, { align: 'center' })
-    doc.setFont('helvetica', 'normal')
-    doc.setFontSize(6)
-    doc.text('AGUACOL · MANTENIMIENTO', margin + 3.5 + stampW / 2, y + 15.8, { align: 'center' })
+      doc.setTextColor(...cfg.sealRgb)
+      doc.setFont('helvetica', 'bold')
+      doc.setFontSize(9.2)
+      doc.text(cfg.sealTitle, sealX + sealW / 2, sealY + 6.2, { align: 'center' })
+      doc.setFontSize(6.6)
+      doc.text(cfg.sealSub, sealX + sealW / 2, sealY + 10, { align: 'center' })
+      doc.setFont('helvetica', 'normal')
+      doc.setFontSize(5.8)
+      doc.text('AGUACOL · MANTENIMIENTO', sealX + sealW / 2, sealY + 13.1, { align: 'center' })
 
-    const infoX = margin + stampW + 8
-    doc.setTextColor(6, 95, 70)
-    doc.setFont('helvetica', 'bold')
-    doc.setFontSize(8.8)
-    doc.text(`Validado por: ${m.vbFirmante} (${m.vbEmail})`, infoX, y + 7)
-    doc.setFont('helvetica', 'normal')
-    doc.setFontSize(7.8)
-    doc.setTextColor(15, 23, 42)
-    doc.text(`Fecha y hora timbre: ${m.vbFecha}`, infoX, y + 11.4)
-    doc.setFont('courier', 'bold')
-    doc.setFontSize(7.6)
-    doc.setTextColor(4, 120, 87)
-    doc.text(`Código: ${m.vbCodigo}`, infoX, y + 15.8)
+      // Datos auditables debajo del sello
+      doc.setTextColor(...cfg.titleRgb)
+      doc.setFont('helvetica', 'bold')
+      doc.setFontSize(8)
+      doc.text(`${cfg.firmante} (${cfg.email})`, x + 4, y + 22.5)
+      doc.setFont('helvetica', 'normal')
+      doc.setFontSize(7.4)
+      doc.setTextColor(15, 23, 42)
+      doc.text(`Fecha timbre: ${cfg.fecha}`, x + 4, y + 26.8)
+      doc.setFont('courier', 'bold')
+      doc.setFontSize(7.1)
+      doc.setTextColor(...cfg.sealRgb)
+      doc.text(`Cód: ${cfg.codigo}`, x + 4, y + 31.2)
 
-    if (m.vbObservacion) {
-      doc.setFont('helvetica', 'italic')
-      doc.setFontSize(7.5)
-      doc.setTextColor(30, 41, 59)
-      const obsLines = doc.splitTextToSize(`Obs. VB°: ${m.vbObservacion}`, contentW - 8)
-      doc.text(obsLines[0] || '', margin + 3.5, y + 23)
+      if (cfg.obs) {
+        doc.setFont('helvetica', 'italic')
+        doc.setFontSize(7)
+        doc.setTextColor(30, 41, 59)
+        const obsLine = doc.splitTextToSize(`Obs: ${cfg.obs}`, stampCardW - 8)[0] || ''
+        doc.text(obsLine, x + 4, y + 36)
+      }
+      doc.setLineWidth(0.2)
+    } else {
+      doc.setFillColor(248, 250, 252)
+      doc.setDrawColor(148, 163, 184)
+      doc.setLineWidth(0.35)
+      doc.roundedRect(x, y, stampCardW, stampCardH, 2, 2, 'FD')
+
+      doc.setFont('helvetica', 'bold')
+      doc.setFontSize(7.8)
+      doc.setTextColor(51, 65, 85)
+      doc.text(cfg.pendingTitle, x + stampCardW / 2, y + 14, { align: 'center' })
+
+      doc.setFont('helvetica', 'normal')
+      doc.setFontSize(7.2)
+      doc.setTextColor(100, 116, 139)
+      doc.text(cfg.pendingSub, x + stampCardW / 2, y + 20.5, { align: 'center' })
+      doc.text('Exclusivo Jefatura de Mantenimiento', x + stampCardW / 2, y + 25.5, { align: 'center' })
+      doc.setLineWidth(0.2)
     }
-
-    doc.setLineWidth(0.2)
-    y += vbBoxH + 3.5
-  } else {
-    ensureSpace(12)
-    doc.setFillColor(248, 250, 252)
-    doc.setDrawColor(148, 163, 184)
-    doc.roundedRect(margin, y, contentW, 10, 1.8, 1.8, 'FD')
-    doc.setFont('helvetica', 'bold')
-    doc.setFontSize(7.8)
-    doc.setTextColor(100, 116, 139)
-    doc.text(
-      'VALIDACIÓN V°B°: PENDIENTE DE TIMBRE DE JEFATURA DE MANTENIMIENTO (AGUACOL)',
-      margin + contentW / 2,
-      y + 6.2,
-      { align: 'center' }
-    )
-    y += 12.5
   }
+
+  // Izquierda: Timbre de Validación Envío a Reparación (Azul corporativo)
+  drawStampCard(margin, {
+    approved: m.envioAprobado,
+    bgRgb: [239, 246, 255],
+    borderRgb: [2, 132, 199],
+    sealRgb: [3, 105, 161],
+    titleRgb: [7, 89, 133],
+    sealTitle: 'ENVÍO AUTORIZADO',
+    sealSub: 'VALIDACIÓN ENVÍO A REPARACIÓN',
+    firmante: m.envioFirmante,
+    email: m.envioEmail,
+    fecha: m.envioFecha,
+    codigo: m.envioCodigo,
+    obs: m.envioObservacion,
+    pendingTitle: 'VALIDACIÓN ENVÍO A REPARACIÓN',
+    pendingSub: 'Pendiente de timbre de autorización',
+  })
+
+  // Derecha: Timbre V°B° Reparación Conforme (Verde esmeralda)
+  drawStampCard(margin + stampCardW + stampGap, {
+    approved: m.vbAprobado,
+    bgRgb: [236, 253, 245],
+    borderRgb: [5, 150, 105],
+    sealRgb: [4, 120, 87],
+    titleRgb: [6, 95, 70],
+    sealTitle: 'V°B° APROBADO',
+    sealSub: 'REPARACIÓN CONFORME',
+    firmante: m.vbFirmante,
+    email: m.vbEmail,
+    fecha: m.vbFecha,
+    codigo: m.vbCodigo,
+    obs: m.vbObservacion,
+    pendingTitle: 'V°B° RECEPCIÓN DE REPARACIÓN',
+    pendingSub: 'Pendiente de timbre de conformidad',
+  })
+
+  y += stampCardH + 4
 
   // 3 Casillas compactas de firma (23 mm)
   ensureSpace(25)
@@ -479,9 +471,9 @@ export async function generateOtTerceroPdfBytes(ot, equiposList = [], issuerName
   const sigH = 22.5
   const sigItems = [
     {
-      role: 'SOLICITADO POR MANTENIMIENTO',
-      line1: m.solicitante,
-      line2: `AGUACOL · ${m.fechaEmisionCorta}`,
+      role: 'ENVÍO A REPARACIÓN (AGUACOL)',
+      line1: m.envioAprobado ? `${m.envioFirmante} (Timbre Digital)` : m.solicitante,
+      line2: m.envioAprobado ? `Autorizado: ${m.envioFecha}` : `AGUACOL · ${m.fechaEmisionCorta}`,
     },
     {
       role: 'RECIBIDO / EJECUTADO (TERCERO)',
@@ -489,9 +481,9 @@ export async function generateOtTerceroPdfBytes(ot, equiposList = [], issuerName
       line2: 'RUT / Fecha:',
     },
     {
-      role: 'VALIDACIÓN / V°B° REPARACIÓN',
+      role: 'V°B° RECEPCIÓN REPARACIÓN',
       line1: m.vbAprobado ? `${m.vbFirmante} (Timbre Digital)` : 'Nombre y Firma:',
-      line2: m.vbAprobado ? `Aprobado: ${m.vbFecha}` : 'Fecha Validación:',
+      line2: m.vbAprobado ? `Aprobado: ${m.vbFecha}` : 'Fecha Recepción:',
     },
   ]
 
@@ -518,11 +510,8 @@ export async function generateOtTerceroPdfBytes(ot, equiposList = [], issuerName
   })
   y += sigH + 3.5
 
-  // ---- 6. ÍNDICE COMPACTO DE ARCHIVOS ADJUNTOS EN LA MISMA HOJA ----
+  // ---- ÍNDICE COMPACTO DE ARCHIVOS ADJUNTOS EN LA MISMA HOJA ----
   if (m.adjuntos.length > 0) {
-    ensureSpace(12)
-    doc.setFillColor(248, 250, 252)
-    doc.setDrawColor(203, 213, 225)
     const adjSummaryText = m.adjuntos
       .map((a, idx) => {
         const tag = isAdjuntoPdf(a) ? 'PDF anexado' : isAdjuntoImagen(a) ? 'Foto anexa' : 'Ref. ERP'
@@ -532,6 +521,8 @@ export async function generateOtTerceroPdfBytes(ot, equiposList = [], issuerName
     const adjLines = doc.splitTextToSize(adjSummaryText, contentW - 6)
     const adjH = adjLines.length * 3.5 + 6.5
     ensureSpace(adjH + 1)
+    doc.setFillColor(248, 250, 252)
+    doc.setDrawColor(203, 213, 225)
     doc.roundedRect(margin, y, contentW, adjH, 1.5, 1.5, 'FD')
     doc.setFont('helvetica', 'bold')
     doc.setFontSize(6.6)
@@ -582,7 +573,6 @@ export async function generateOtTerceroPdfBytes(ot, equiposList = [], issuerName
     }
   }
 
-  // Pie de página en páginas generadas por jsPDF
   const basePageCount = doc.getNumberOfPages()
   for (let p = 1; p <= basePageCount; p++) {
     doc.setPage(p)
@@ -591,14 +581,8 @@ export async function generateOtTerceroPdfBytes(ot, equiposList = [], issuerName
     doc.setFont('helvetica', 'normal')
     doc.setFontSize(7)
     doc.setTextColor(100, 116, 139)
-    doc.text(
-      `AGUACOL · mantenimiento.aguacol.cl · ${m.codigo}`,
-      margin,
-      pageHeight - 6
-    )
-    doc.text(`Hoja ${p} de ${basePageCount}`, pageWidth - margin, pageHeight - 6, {
-      align: 'right',
-    })
+    doc.text(`AGUACOL · mantenimiento.aguacol.cl · ${m.codigo}`, margin, pageHeight - 6)
+    doc.text(`Hoja ${p} de ${basePageCount}`, pageWidth - margin, pageHeight - 6, { align: 'right' })
   }
 
   const filename = `${m.codigo}-servicio-tercero.pdf`
@@ -644,9 +628,6 @@ export async function generateOtTerceroPdfBytes(ot, equiposList = [], issuerName
   }
 }
 
-/**
- * Descarga directamente el PDF unificado de la OT de Servicio a Tercero.
- */
 export async function exportOtTerceroPdf(ot, equiposList = [], issuerName = '', adjuntosOverride = null) {
   if (!ot) return false
   let adjuntos = Array.isArray(adjuntosOverride) ? adjuntosOverride : null
@@ -674,7 +655,7 @@ export async function exportOtTerceroPdf(ot, equiposList = [], issuerName = '', 
 }
 
 /**
- * Construye el HTML imprimible compacto en 1 hoja A4 del Documento Formal de Respaldo.
+ * Construye el HTML imprimible compacto en 1 hoja A4 (sin máquina interna y con ambos timbres).
  */
 export function buildOtDocumentoTerceroHtml(ot, equiposList = [], issuerName = '', adjuntos = []) {
   const m = resolveDocModel(ot, equiposList, issuerName, adjuntos)
@@ -682,33 +663,39 @@ export function buildOtDocumentoTerceroHtml(ot, equiposList = [], issuerName = '
     ? 'ORDEN DE TRABAJO — SERVICIO A TERCERO'
     : 'ORDEN DE TRABAJO DE MANTENIMIENTO'
 
-  const equiposRowsHtml = m.equiposTabla
-    .map(
-      (eq, idx) => `
-          <tr>
-            <td style="text-align:center;width:32px;">${idx + 1}</td>
-            <td><code>${escapeHtml(eq.codigo || '—')}</code></td>
-            <td><strong>${escapeHtml(eq.nombre || 'Equipo')}</strong>${idx === 0 && m.equiposTabla.length > 1 ? ' <span class="tag-primary">Principal</span>' : ''}</td>
-            <td>${escapeHtml(eq.area || eq.ubicacion || m.ubicacionSector)}</td>
-          </tr>`
-    )
-    .join('')
-
-  const vbSectionHtml = m.vbAprobado
+  const envioCardHtml = m.envioAprobado
     ? `
-      <div class="vb-approved-box">
-        <div class="vb-stamp-seal">
-          <div class="vb-stamp-title">V°B° APROBADO</div>
-          <div class="vb-stamp-sub">REPARACIÓN CONFORME</div>
-          <div class="vb-stamp-org">AGUACOL · MANTENIMIENTO</div>
+      <div class="stamp-card stamp-card-envio">
+        <div class="stamp-seal stamp-seal-envio">
+          <div class="stamp-title">ENVÍO AUTORIZADO</div>
+          <div class="stamp-sub">VALIDACIÓN ENVÍO A REPARACIÓN</div>
+          <div class="stamp-org">AGUACOL · MANTENIMIENTO</div>
         </div>
-        <div class="vb-meta">
-          <div class="vb-meta-name">Validado por: ${escapeHtml(m.vbFirmante)} (${escapeHtml(m.vbEmail)})</div>
-          <div>Fecha timbre: <strong>${escapeHtml(m.vbFecha)}</strong> · Código: <code>${escapeHtml(m.vbCodigo)}</code></div>
-          ${m.vbObservacion ? `<div class="vb-obs">Obs. VB°: ${escapeHtml(m.vbObservacion)}</div>` : ''}
+        <div class="stamp-meta">
+          <strong>${escapeHtml(m.envioFirmante)}</strong> (${escapeHtml(m.envioEmail)})<br />
+          Fecha: <strong>${escapeHtml(m.envioFecha)}</strong><br />
+          Cód: <code>${escapeHtml(m.envioCodigo)}</code>
+          ${m.envioObservacion ? `<div class="stamp-obs">Obs: ${escapeHtml(m.envioObservacion)}</div>` : ''}
         </div>
       </div>`
-    : `<div class="vb-pending-box">VALIDACIÓN V°B°: PENDIENTE DE TIMBRE DE JEFATURA DE MANTENIMIENTO (AGUACOL)</div>`
+    : `<div class="stamp-pending"><strong>VALIDACIÓN ENVÍO A REPARACIÓN</strong><span>Pendiente de timbre de autorización</span></div>`
+
+  const vbCardHtml = m.vbAprobado
+    ? `
+      <div class="stamp-card stamp-card-vb">
+        <div class="stamp-seal stamp-seal-vb">
+          <div class="stamp-title">V°B° APROBADO</div>
+          <div class="stamp-sub">REPARACIÓN CONFORME</div>
+          <div class="stamp-org">AGUACOL · MANTENIMIENTO</div>
+        </div>
+        <div class="stamp-meta">
+          <strong>${escapeHtml(m.vbFirmante)}</strong> (${escapeHtml(m.vbEmail)})<br />
+          Fecha: <strong>${escapeHtml(m.vbFecha)}</strong><br />
+          Cód: <code>${escapeHtml(m.vbCodigo)}</code>
+          ${m.vbObservacion ? `<div class="stamp-obs">Obs: ${escapeHtml(m.vbObservacion)}</div>` : ''}
+        </div>
+      </div>`
+    : `<div class="stamp-pending"><strong>V°B° RECEPCIÓN DE REPARACIÓN</strong><span>Pendiente de timbre de conformidad</span></div>`
 
   const adjuntosHtml =
     m.adjuntos.length > 0
@@ -757,27 +744,27 @@ export function buildOtDocumentoTerceroHtml(ot, equiposList = [], issuerName = '
     .ot-box { text-align: right; background: #f8fafc; border: 1.5px solid #cbd5e1; border-radius: 8px; padding: 7px 12px; min-width: 170px; }
     .ot-code { font-size: 16px; font-weight: 800; color: #091e3a; }
     .ot-meta { font-size: 10.5px; color: #475569; margin-top: 2px; }
-    .section { margin-bottom: 10px; }
+    .section { margin-bottom: 11px; }
     .section-title { font-size: 10.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: #091e3a; background: #f1f5f9; border-left: 3.5px solid #0284c7; padding: 4px 8px; border-radius: 0 5px 5px 0; margin: 0 0 6px; }
     .grid-pair { display: grid; grid-template-columns: 7fr 3fr; gap: 8px; }
     .field { border: 1px solid #cbd5e1; border-radius: 6px; padding: 6px 9px; background: #fff; }
     .field-label { font-size: 9.5px; font-weight: 700; text-transform: uppercase; color: #64748b; }
     .field-value { font-size: 12px; font-weight: 700; color: #0f172a; margin-top: 2px; }
-    table { width: 100%; border-collapse: collapse; font-size: 11.5px; }
-    th, td { border: 1px solid #cbd5e1; padding: 5px 7px; text-align: left; }
-    th { background: #f8fafc; font-size: 10px; text-transform: uppercase; color: #334155; }
-    code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11px; background: #f1f5f9; padding: 1px 4px; border-radius: 3px; }
-    .tag-primary { display: inline-block; margin-left: 5px; padding: 1px 5px; border-radius: 999px; font-size: 9.5px; font-weight: 700; background: #e0f2fe; color: #0369a1; }
+    code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 10.5px; background: #f1f5f9; padding: 1px 4px; border-radius: 3px; }
     .text-block { border: 1px solid #cbd5e1; border-radius: 6px; padding: 8px 10px; background: #f8fafc; white-space: pre-wrap; margin-bottom: 6px; }
-    .vb-approved-box { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; border: 1.5px solid #059669; background: #ecfdf5; border-radius: 8px; padding: 10px 12px; margin-bottom: 8px; }
-    .vb-stamp-seal { border: 2.5px double #047857; background: #fff; color: #047857; border-radius: 6px; padding: 6px 10px; text-align: center; min-width: 170px; }
-    .vb-stamp-title { font-size: 13px; font-weight: 900; }
-    .vb-stamp-sub { font-size: 9.5px; font-weight: 800; }
-    .vb-stamp-org { font-size: 8.5px; font-weight: 700; border-top: 1px solid #a7f3d0; margin-top: 3px; padding-top: 2px; }
-    .vb-meta { flex: 1; font-size: 11.5px; }
-    .vb-meta-name { font-weight: 800; color: #065f46; }
-    .vb-obs { font-style: italic; color: #334155; margin-top: 3px; }
-    .vb-pending-box { border: 1px dashed #94a3b8; background: #f8fafc; color: #64748b; border-radius: 6px; padding: 7px 10px; text-align: center; font-size: 10.5px; font-weight: 700; margin-bottom: 8px; }
+    .stamps-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+    .stamp-card { border-radius: 8px; padding: 10px; }
+    .stamp-card-envio { border: 1.5px solid #0284c7; background: #eff6ff; }
+    .stamp-card-vb { border: 1.5px solid #059669; background: #ecfdf5; }
+    .stamp-seal { background: #fff; border-radius: 6px; padding: 6px 8px; text-align: center; margin-bottom: 8px; }
+    .stamp-seal-envio { border: 2.5px double #0369a1; color: #0369a1; }
+    .stamp-seal-vb { border: 2.5px double #047857; color: #047857; }
+    .stamp-title { font-size: 12.5px; font-weight: 900; }
+    .stamp-sub { font-size: 9px; font-weight: 800; }
+    .stamp-org { font-size: 8px; font-weight: 700; border-top: 1px solid #cbd5e1; margin-top: 3px; padding-top: 2px; }
+    .stamp-meta { font-size: 10.8px; color: #0f172a; line-height: 1.4; }
+    .stamp-obs { font-style: italic; color: #334155; margin-top: 3px; }
+    .stamp-pending { border: 1px dashed #94a3b8; background: #f8fafc; color: #64748b; border-radius: 8px; padding: 16px 10px; text-align: center; display: flex; flex-direction: column; justify-content: center; gap: 4px; font-size: 10.5px; }
     .signatures { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
     .sig-box { border: 1px solid #cbd5e1; border-radius: 6px; padding: 7px 8px; min-height: 76px; display: flex; flex-direction: column; justify-content: space-between; }
     .sig-role { font-size: 9.5px; font-weight: 800; color: #091e3a; text-transform: uppercase; }
@@ -785,7 +772,7 @@ export function buildOtDocumentoTerceroHtml(ot, equiposList = [], issuerName = '
     .adj-inline-box { border: 1px solid #cbd5e1; background: #f8fafc; border-radius: 6px; padding: 6px 9px; font-size: 11px; color: #334155; }
     .doc-footer { margin-top: 10px; padding-top: 6px; border-top: 1px solid #e2e8f0; display: flex; justify-content: space-between; font-size: 10px; color: #64748b; }
     @media print { body { background: #fff; padding: 0; } .toolbar { display: none !important; } .sheet { box-shadow: none; border-radius: 0; padding: 0; max-width: none; } }
-    @media (max-width: 640px) { .doc-header { flex-direction: column; align-items: stretch; } .ot-box { text-align: left; } .grid-pair, .signatures { grid-template-columns: 1fr; } }
+    @media (max-width: 640px) { .doc-header { flex-direction: column; align-items: stretch; } .ot-box { text-align: left; } .grid-pair, .stamps-grid, .signatures { grid-template-columns: 1fr; } }
   </style>
 </head>
 <body>
@@ -828,15 +815,7 @@ export function buildOtDocumentoTerceroHtml(ot, equiposList = [], issuerName = '
     </section>
 
     <section class="section">
-      <h2 class="section-title">3. Equipos Asignados (${m.equiposTabla.length})</h2>
-      <table>
-        <thead><tr><th style="width:32px;text-align:center;">#</th><th style="width:130px;">Código</th><th>Equipo</th><th>Área / Ubicación</th></tr></thead>
-        <tbody>${equiposRowsHtml}</tbody>
-      </table>
-    </section>
-
-    <section class="section">
-      <h2 class="section-title">4. Trabajo Solicitado</h2>
+      <h2 class="section-title">3. Trabajo Solicitado</h2>
       <div class="field-label" style="margin-bottom:3px;">Descripción del Trabajo / Necesidad</div>
       <div class="text-block">${escapeHtml(m.trabajo)}</div>
       ${m.alcance ? `<div class="field-label" style="margin-bottom:3px;">Alcance Técnico / Condiciones</div><div class="text-block">${escapeHtml(m.alcance)}</div>` : ''}
@@ -844,12 +823,15 @@ export function buildOtDocumentoTerceroHtml(ot, equiposList = [], issuerName = '
     </section>
 
     <section class="section">
-      <h2 class="section-title">5. Validación y Visto Bueno (V°B°)</h2>
-      ${vbSectionHtml}
+      <h2 class="section-title">4. Validación de Envío a Reparación y V°B° de Recepción</h2>
+      <div class="stamps-grid">
+        ${envioCardHtml}
+        ${vbCardHtml}
+      </div>
       <div class="signatures">
-        <div class="sig-box"><div class="sig-role">Solicitado por Mantenimiento</div><div class="sig-line"><strong>${escapeHtml(m.solicitante)}</strong><br />AGUACOL · ${escapeHtml(m.fechaEmisionCorta)}</div></div>
+        <div class="sig-box"><div class="sig-role">Envío a Reparación (AGUACOL)</div><div class="sig-line">${m.envioAprobado ? `<strong>${escapeHtml(m.envioFirmante)} (Timbre Digital)</strong><br />Autorizado: ${escapeHtml(m.envioFecha)}` : `<strong>${escapeHtml(m.solicitante)}</strong><br />AGUACOL · ${escapeHtml(m.fechaEmisionCorta)}`}</div></div>
         <div class="sig-box"><div class="sig-role">Recibido / Ejecutado (Tercero)</div><div class="sig-line">Nombre y Firma: _________________<br />RUT / Fecha: ____________________</div></div>
-        <div class="sig-box"><div class="sig-role">Validación / V°B° Reparación</div><div class="sig-line">${m.vbAprobado ? `<strong>${escapeHtml(m.vbFirmante)} (Timbre Digital)</strong><br />Aprobado: ${escapeHtml(m.vbFecha)}` : 'Nombre y Firma: _________________<br />Fecha Validación: _______________'}</div></div>
+        <div class="sig-box"><div class="sig-role">V°B° Recepción Reparación</div><div class="sig-line">${m.vbAprobado ? `<strong>${escapeHtml(m.vbFirmante)} (Timbre Digital)</strong><br />Aprobado: ${escapeHtml(m.vbFecha)}` : 'Nombre y Firma: _________________<br />Fecha Recepción: ________________'}</div></div>
       </div>
     </section>
 
