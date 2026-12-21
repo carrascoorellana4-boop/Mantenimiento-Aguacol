@@ -2,6 +2,8 @@ import {
   formatCodigoOt,
   getOtEquiposList,
   resolveOtEquipoDisplay,
+  fetchAdjuntosDeOt,
+  formatBytesLegible,
 } from '../services/ordenesTrabajoService.js'
 import { formatTecnicos } from './tecnicos.js'
 
@@ -36,7 +38,53 @@ function formatFechaCL(val, withTime = true) {
   }
 }
 
-function resolveDocModel(ot, equiposList = [], issuerName = '') {
+export function isAdjuntoPdf(adj) {
+  if (!adj) return false
+  const mime = String(adj.tipo_mime || '').toLowerCase()
+  const name = String(adj.nombre_archivo || '').toLowerCase()
+  return mime === 'application/pdf' || name.endsWith('.pdf')
+}
+
+export function isAdjuntoImagen(adj) {
+  if (!adj) return false
+  const mime = String(adj.tipo_mime || '').toLowerCase()
+  const name = String(adj.nombre_archivo || '').toLowerCase()
+  return (
+    mime.startsWith('image/') ||
+    /\.(png|jpe?g|webp|gif)$/i.test(name)
+  )
+}
+
+function dataUrlToUint8Array(dataUrl) {
+  const str = String(dataUrl || '')
+  const b64 = str.includes(',') ? str.split(',')[1] : str
+  const binary = globalThis.atob(b64)
+  const bytes = new Uint8Array(binary.length)
+  for (let i = 0; i < binary.length; i++) {
+    bytes[i] = binary.charCodeAt(i)
+  }
+  return bytes
+}
+
+function getImageDimensions(dataUrl) {
+  return new Promise((resolve) => {
+    if (typeof Image === 'undefined') {
+      resolve({ width: 1200, height: 900 })
+      return
+    }
+    const img = new Image()
+    img.onload = () => {
+      resolve({
+        width: img.naturalWidth || img.width || 1200,
+        height: img.naturalHeight || img.height || 900,
+      })
+    }
+    img.onerror = () => resolve({ width: 1200, height: 900 })
+    img.src = dataUrl
+  })
+}
+
+function resolveDocModel(ot, equiposList = [], issuerName = '', adjuntos = []) {
   const codigo = formatCodigoOt(ot)
   const equiposAsignados = getOtEquiposList(ot, equiposList)
   const fallbackEq = resolveOtEquipoDisplay(ot, equiposList)
@@ -80,6 +128,8 @@ function resolveDocModel(ot, equiposList = [], issuerName = '') {
           },
         ]
 
+  const adjuntosNorm = Array.isArray(adjuntos) ? adjuntos.filter(Boolean) : []
+
   return {
     codigo,
     equiposTabla,
@@ -107,18 +157,22 @@ function resolveDocModel(ot, equiposList = [], issuerName = '') {
     vbEmail,
     vbCodigo,
     vbObservacion,
+    adjuntos: adjuntosNorm,
   }
 }
 
 /**
- * Genera y descarga un archivo PDF oficial (A4) de la Orden de Trabajo de Servicio a Tercero,
- * incluyendo el N° de OT, toda la información técnica/equipos y el timbre digital VB° cuando está emitido.
+ * Genera el PDF binario final (Uint8Array) de la OT de Servicio a Tercero:
+ *  - Portada oficial AGUACOL con N° OT, proveedor, equipos, trabajo, reparación, timbre VB° y firmas
+ *  - Tabla índice de archivos adjuntos (si existen)
+ *  - Páginas de Anexo Fotográfico por cada imagen adjunta (JPG/PNG/WEBP)
+ *  - Fusión real de todas las páginas de cada archivo PDF adjunto mediante pdf-lib
  *
- * @returns {Promise<{ filename: string, doc: import('jspdf').jsPDF }>}
+ * @returns {Promise<{ filename: string, pdfBytes: Uint8Array, pageCount: number, mergedPdfCount: number, embeddedImageCount: number }>}
  */
-export async function generateOtTerceroPdfDoc(ot, equiposList = [], issuerName = '') {
+export async function generateOtTerceroPdfBytes(ot, equiposList = [], issuerName = '', adjuntos = []) {
   const { jsPDF } = await import('jspdf')
-  const m = resolveDocModel(ot, equiposList, issuerName)
+  const m = resolveDocModel(ot, equiposList, issuerName, adjuntos)
 
   const doc = new jsPDF({
     orientation: 'portrait',
@@ -145,7 +199,6 @@ export async function generateOtTerceroPdfDoc(ot, equiposList = [], issuerName =
   doc.setFillColor(9, 30, 58)
   doc.rect(0, 0, pageWidth, 34, 'F')
 
-  // Emblema AG
   doc.setFillColor(14, 165, 233)
   doc.roundedRect(margin, 7, 15, 15, 3, 3, 'F')
   doc.setTextColor(255, 255, 255)
@@ -153,7 +206,6 @@ export async function generateOtTerceroPdfDoc(ot, equiposList = [], issuerName =
   doc.setFontSize(12)
   doc.text('AG', margin + 7.5, 16.5, { align: 'center' })
 
-  // Títulos
   doc.setFont('helvetica', 'bold')
   doc.setFontSize(8.5)
   doc.setTextColor(125, 211, 252)
@@ -172,7 +224,6 @@ export async function generateOtTerceroPdfDoc(ot, equiposList = [], issuerName =
   doc.setTextColor(203, 213, 225)
   doc.text('Documento oficial de respaldo y conformidad de servicio', margin + 19, 23.5)
 
-  // Caja destacada N° OT a la derecha
   const otBoxW = 54
   const otBoxX = pageWidth - margin - otBoxW
   doc.setFillColor(248, 250, 252)
@@ -194,7 +245,6 @@ export async function generateOtTerceroPdfDoc(ot, equiposList = [], issuerName =
 
   y = 40
 
-  // Helper de encabezado de sección
   const drawSectionTitle = (title) => {
     ensureSpace(12)
     doc.setFillColor(241, 245, 249)
@@ -208,7 +258,6 @@ export async function generateOtTerceroPdfDoc(ot, equiposList = [], issuerName =
     y += 9.5
   }
 
-  // Helper de fila de 2 columnas de campos
   const drawFieldRow = (leftLabel, leftVal, rightLabel, rightVal) => {
     const colW = (contentW - 4) / 2
     const lLines = doc.splitTextToSize(String(leftVal || '—'), colW - 6)
@@ -216,7 +265,6 @@ export async function generateOtTerceroPdfDoc(ot, equiposList = [], issuerName =
     const boxH = Math.max(lLines.length, rLines.length) * 4.2 + 7.5
     ensureSpace(boxH + 2)
 
-    // Left box
     doc.setDrawColor(226, 232, 240)
     doc.setFillColor(255, 255, 255)
     doc.roundedRect(margin, y, colW, boxH, 1.8, 1.8, 'FD')
@@ -224,19 +272,16 @@ export async function generateOtTerceroPdfDoc(ot, equiposList = [], issuerName =
     doc.setFontSize(7)
     doc.setTextColor(100, 116, 139)
     doc.text(leftLabel.toUpperCase(), margin + 3, y + 4)
-    doc.setFont('helvetica', 'bold')
     doc.setFontSize(9)
     doc.setTextColor(15, 23, 42)
     doc.text(lLines, margin + 3, y + 8.5)
 
-    // Right box
     const rx = margin + colW + 4
     doc.roundedRect(rx, y, colW, boxH, 1.8, 1.8, 'FD')
     doc.setFont('helvetica', 'bold')
     doc.setFontSize(7)
     doc.setTextColor(100, 116, 139)
     doc.text(rightLabel.toUpperCase(), rx + 3, y + 4)
-    doc.setFont('helvetica', 'bold')
     doc.setFontSize(9)
     doc.setTextColor(15, 23, 42)
     doc.text(rLines, rx + 3, y + 8.5)
@@ -355,18 +400,15 @@ export async function generateOtTerceroPdfDoc(ot, equiposList = [], issuerName =
   ensureSpace(64)
   drawSectionTitle('5. Visto Bueno (V°B°) de Reparación y Firmas de Respaldo')
 
-  // Caja del Timbre Digital VB°
   if (m.vbAprobado) {
     const vbBoxH = m.vbObservacion ? 32 : 26
     ensureSpace(vbBoxH + 34)
 
-    // Fondo esmeralda suave
     doc.setFillColor(236, 253, 245)
     doc.setDrawColor(5, 150, 105)
     doc.setLineWidth(0.7)
     doc.roundedRect(margin, y, contentW, vbBoxH, 2.5, 2.5, 'FD')
 
-    // Sello visual estilo timbre oficial a la izquierda
     const stampW = 54
     const stampH = 20
     doc.setFillColor(255, 255, 255)
@@ -386,7 +428,6 @@ export async function generateOtTerceroPdfDoc(ot, equiposList = [], issuerName =
     doc.setFontSize(6.6)
     doc.text('AGUACOL · MANTENIMIENTO', margin + 4 + stampW / 2, y + 18.8, { align: 'center' })
 
-    // Datos auditables del timbre a la derecha
     const infoX = margin + stampW + 10
     doc.setTextColor(6, 95, 70)
     doc.setFont('helvetica', 'bold')
@@ -474,10 +515,103 @@ export async function generateOtTerceroPdfDoc(ot, equiposList = [], issuerName =
     doc.setTextColor(100, 116, 139)
     doc.text(doc.splitTextToSize(s.line2, sigW - 5)[0] || '', sx + 3, y + 25.6)
   })
+  y += sigH + 5
 
-  // Pie de página en todas las páginas
-  const totalPages = doc.getNumberOfPages()
-  for (let p = 1; p <= totalPages; p++) {
+  // ---- 7. ÍNDICE DE ARCHIVOS ADJUNTOS (SI EXISTEN) ----
+  if (m.adjuntos.length > 0) {
+    drawSectionTitle(`6. Archivos Adjuntos / Anexos (${m.adjuntos.length})`)
+    const aColIdx = 10
+    const aColNom = 90
+    const aColTipo = 28
+    const aColTam = 24
+
+    ensureSpace(10)
+    doc.setFillColor(248, 250, 252)
+    doc.setDrawColor(203, 213, 225)
+    doc.rect(margin, y, contentW, 6.5, 'FD')
+    doc.setFont('helvetica', 'bold')
+    doc.setFontSize(7.2)
+    doc.setTextColor(51, 65, 85)
+    doc.text('#', margin + 3.5, y + 4.3)
+    doc.text('ARCHIVO', margin + aColIdx + 2, y + 4.3)
+    doc.text('TIPO', margin + aColIdx + aColNom + 2, y + 4.3)
+    doc.text('TAMAÑO', margin + aColIdx + aColNom + aColTipo + 2, y + 4.3)
+    doc.text('EN PDF', margin + aColIdx + aColNom + aColTipo + aColTam + 2, y + 4.3)
+    y += 6.5
+
+    m.adjuntos.forEach((adj, idx) => {
+      const esImg = isAdjuntoImagen(adj)
+      const esPdf = isAdjuntoPdf(adj)
+      const tipoLabel = esPdf ? 'PDF' : esImg ? 'Imagen' : 'Archivo'
+      const estadoPdf = esPdf
+        ? 'Anexado'
+        : esImg
+          ? 'Anexo foto'
+          : 'Solo ERP'
+      const nomLines = doc.splitTextToSize(String(adj.nombre_archivo || 'archivo'), aColNom - 4)
+      const rowH = Math.max(1, nomLines.length) * 4 + 3.2
+      ensureSpace(rowH + 1)
+
+      doc.setDrawColor(203, 213, 225)
+      doc.setFillColor(idx % 2 === 0 ? 255 : 249, idx % 2 === 0 ? 255 : 250, idx % 2 === 0 ? 255 : 252)
+      doc.rect(margin, y, contentW, rowH, 'FD')
+      doc.setFont('helvetica', 'normal')
+      doc.setFontSize(8)
+      doc.setTextColor(15, 23, 42)
+      doc.text(String(idx + 1), margin + 3.5, y + 4.3)
+      doc.setFont('helvetica', 'bold')
+      doc.text(nomLines, margin + aColIdx + 2, y + 4.3)
+      doc.setFont('helvetica', 'normal')
+      doc.text(tipoLabel, margin + aColIdx + aColNom + 2, y + 4.3)
+      doc.text(formatBytesLegible(adj.tamano_bytes), margin + aColIdx + aColNom + aColTipo + 2, y + 4.3)
+      doc.text(estadoPdf, margin + aColIdx + aColNom + aColTipo + aColTam + 2, y + 4.3)
+      y += rowH
+    })
+    y += 4
+  }
+
+  // ---- 8. ANEXOS FOTOGRÁFICOS (CADA IMAGEN ADJUNTA EN SU PROPIA PÁGINA) ----
+  const imageAdjuntos = m.adjuntos.filter((a) => isAdjuntoImagen(a) && a.contenido_base64)
+  let embeddedImageCount = 0
+  for (let i = 0; i < imageAdjuntos.length; i++) {
+    const imgAdj = imageAdjuntos[i]
+    try {
+      doc.addPage()
+      // Encabezado de anexo
+      doc.setFillColor(9, 30, 58)
+      doc.rect(0, 0, pageWidth, 22, 'F')
+      doc.setFont('helvetica', 'bold')
+      doc.setFontSize(8)
+      doc.setTextColor(125, 211, 252)
+      doc.text(`AGUACOL · ANEXO FOTOGRÁFICO ${i + 1} DE ${imageAdjuntos.length}`, margin, 9)
+      doc.setFontSize(11)
+      doc.setTextColor(255, 255, 255)
+      const titleImg = doc.splitTextToSize(`${m.codigo} — ${imgAdj.nombre_archivo}`, contentW)[0] || m.codigo
+      doc.text(titleImg, margin, 16)
+
+      const maxBoxW = contentW
+      const maxBoxH = pageHeight - 46
+      const dims = await getImageDimensions(imgAdj.contenido_base64)
+      const ratio = Math.min(maxBoxW / Math.max(1, dims.width), maxBoxH / Math.max(1, dims.height))
+      const drawW = Math.max(20, dims.width * ratio)
+      const drawH = Math.max(20, dims.height * ratio)
+      const drawX = margin + (maxBoxW - drawW) / 2
+      const drawY = 28 + (maxBoxH - drawH) / 2
+
+      const mimeLower = String(imgAdj.tipo_mime || '').toLowerCase()
+      const imgFmt = mimeLower.includes('png') ? 'PNG' : 'JPEG'
+      doc.setDrawColor(203, 213, 225)
+      doc.rect(drawX - 1, drawY - 1, drawW + 2, drawH + 2, 'S')
+      doc.addImage(imgAdj.contenido_base64, imgFmt, drawX, drawY, drawW, drawH, undefined, 'FAST')
+      embeddedImageCount += 1
+    } catch (imgErr) {
+      console.warn('No se pudo incrustar imagen adjunta en PDF:', imgAdj.nombre_archivo, imgErr)
+    }
+  }
+
+  // Pie de página en todas las páginas generadas por jsPDF
+  const basePageCount = doc.getNumberOfPages()
+  for (let p = 1; p <= basePageCount; p++) {
     doc.setPage(p)
     doc.setDrawColor(226, 232, 240)
     doc.line(margin, pageHeight - 13, pageWidth - margin, pageHeight - 13)
@@ -489,22 +623,80 @@ export async function generateOtTerceroPdfDoc(ot, equiposList = [], issuerName =
       margin,
       pageHeight - 8.5
     )
-    doc.text(`Página ${p} de ${totalPages}`, pageWidth - margin, pageHeight - 8.5, {
+    doc.text(`Página ${p} de ${basePageCount}`, pageWidth - margin, pageHeight - 8.5, {
       align: 'right',
     })
   }
 
   const filename = `${m.codigo}-servicio-tercero.pdf`
-  return { filename, doc }
+  let finalBytes = new Uint8Array(doc.output('arraybuffer'))
+  let totalPages = basePageCount
+  let mergedPdfCount = 0
+
+  // ---- 9. FUSIÓN REAL DE ARCHIVOS PDF ADJUNTOS (pdf-lib) ----
+  const pdfAdjuntos = m.adjuntos.filter((a) => isAdjuntoPdf(a) && a.contenido_base64)
+  if (pdfAdjuntos.length > 0) {
+    try {
+      const { PDFDocument } = await import('pdf-lib')
+      const masterPdf = await PDFDocument.load(finalBytes)
+
+      for (const pdfAdj of pdfAdjuntos) {
+        try {
+          const adjBytes = dataUrlToUint8Array(pdfAdj.contenido_base64)
+          const srcPdf = await PDFDocument.load(adjBytes, { ignoreEncryption: true })
+          const copiedPages = await masterPdf.copyPages(srcPdf, srcPdf.getPageIndices())
+          copiedPages.forEach((page) => masterPdf.addPage(page))
+          mergedPdfCount += 1
+        } catch (pdfErr) {
+          console.warn('No se pudo anexar PDF adjunto:', pdfAdj.nombre_archivo, pdfErr)
+        }
+      }
+
+      if (mergedPdfCount > 0) {
+        finalBytes = await masterPdf.save()
+        totalPages = masterPdf.getPageCount()
+      }
+    } catch (libErr) {
+      console.warn('Error al fusionar PDFs adjuntos con pdf-lib:', libErr)
+    }
+  }
+
+  return {
+    filename,
+    pdfBytes: finalBytes,
+    pageCount: totalPages,
+    mergedPdfCount,
+    embeddedImageCount,
+  }
 }
 
 /**
- * Descarga directamente el PDF de la OT de Servicio a Tercero (con timbre VB° si fue emitido).
+ * Descarga directamente el PDF unificado de la OT de Servicio a Tercero
+ * (incluyendo automáticamente sus archivos adjuntos guardados en BD y el timbre VB°).
  */
-export async function exportOtTerceroPdf(ot, equiposList = [], issuerName = '') {
+export async function exportOtTerceroPdf(ot, equiposList = [], issuerName = '', adjuntosOverride = null) {
   if (!ot) return false
-  const { filename, doc } = await generateOtTerceroPdfDoc(ot, equiposList, issuerName)
-  doc.save(filename)
+  let adjuntos = Array.isArray(adjuntosOverride) ? adjuntosOverride : null
+  if (adjuntos === null && ot.id) {
+    adjuntos = await fetchAdjuntosDeOt(ot.id, true)
+  }
+
+  const { filename, pdfBytes } = await generateOtTerceroPdfBytes(
+    ot,
+    equiposList,
+    issuerName,
+    adjuntos || []
+  )
+
+  const blob = new Blob([pdfBytes], { type: 'application/pdf' })
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = filename
+  document.body.appendChild(link)
+  link.click()
+  document.body.removeChild(link)
+  setTimeout(() => URL.revokeObjectURL(url), 10000)
   return filename
 }
 
@@ -512,8 +704,8 @@ export async function exportOtTerceroPdf(ot, equiposList = [], issuerName = '') 
  * Construye el HTML imprimible del Documento Formal de Respaldo
  * para Órdenes de Trabajo con Necesidad de Servicio a Tercero — AGUACOL.
  */
-export function buildOtDocumentoTerceroHtml(ot, equiposList = [], issuerName = '') {
-  const m = resolveDocModel(ot, equiposList, issuerName)
+export function buildOtDocumentoTerceroHtml(ot, equiposList = [], issuerName = '', adjuntos = []) {
+  const m = resolveDocModel(ot, equiposList, issuerName, adjuntos)
   const tituloDoc = m.esTercero
     ? 'ORDEN DE TRABAJO — SOLICITUD DE SERVICIO A TERCERO'
     : 'ORDEN DE TRABAJO DE MANTENIMIENTO'
@@ -547,6 +739,42 @@ export function buildOtDocumentoTerceroHtml(ot, equiposList = [], issuerName = '
         </div>
       </div>`
     : `<div class="vb-pending-box">TIMBRE V°B° DE REPARACIÓN: PENDIENTE DE APROBACIÓN POR JEFATURA DE MANTENIMIENTO</div>`
+
+  const adjuntosHtml =
+    m.adjuntos.length > 0
+      ? `
+      <section class="section">
+        <h2 class="section-title">6. Archivos Adjuntos / Anexos (${m.adjuntos.length})</h2>
+        <table>
+          <thead>
+            <tr><th style="width:40px;text-align:center;">#</th><th>Archivo</th><th style="width:100px;">Tipo</th><th style="width:90px;">Tamaño</th></tr>
+          </thead>
+          <tbody>
+            ${m.adjuntos
+              .map(
+                (a, idx) => `
+              <tr>
+                <td style="text-align:center;">${idx + 1}</td>
+                <td><strong>${escapeHtml(a.nombre_archivo)}</strong></td>
+                <td>${isAdjuntoPdf(a) ? 'PDF' : isAdjuntoImagen(a) ? 'Imagen' : 'Archivo'}</td>
+                <td>${escapeHtml(formatBytesLegible(a.tamano_bytes))}</td>
+              </tr>`
+              )
+              .join('')}
+          </tbody>
+        </table>
+        ${m.adjuntos
+          .filter((a) => isAdjuntoImagen(a) && a.contenido_base64)
+          .map(
+            (img) => `
+          <figure style="margin:14px 0;page-break-inside:avoid;border:1px solid #cbd5e1;border-radius:8px;padding:10px;text-align:center;">
+            <img src="${img.contenido_base64}" alt="${escapeHtml(img.nombre_archivo)}" style="max-width:100%;max-height:520px;object-fit:contain;" />
+            <figcaption style="margin-top:6px;font-size:11px;color:#475569;">${escapeHtml(img.nombre_archivo)}</figcaption>
+          </figure>`
+          )
+          .join('')}
+      </section>`
+      : ''
 
   return `<!doctype html>
 <html lang="es">
@@ -582,47 +810,13 @@ export function buildOtDocumentoTerceroHtml(ot, equiposList = [], issuerName = '
     }
     .toolbar-info { font-size: 13px; font-weight: 600; }
     .toolbar-actions { display: flex; gap: 8px; }
-    .btn {
-      border: 0;
-      border-radius: 8px;
-      padding: 9px 15px;
-      font: inherit;
-      font-weight: 700;
-      cursor: pointer;
-    }
+    .btn { border: 0; border-radius: 8px; padding: 9px 15px; font: inherit; font-weight: 700; cursor: pointer; }
     .btn-print { background: #0ea5e9; color: #fff; }
     .btn-close { background: rgba(255,255,255,0.14); color: #fff; }
-    .sheet {
-      max-width: 820px;
-      margin: 0 auto;
-      background: #ffffff;
-      border-radius: 12px;
-      padding: 28px 32px;
-      box-shadow: 0 12px 32px rgba(15, 23, 42, 0.12);
-    }
-    .doc-header {
-      display: flex;
-      align-items: flex-start;
-      justify-content: space-between;
-      gap: 16px;
-      padding-bottom: 16px;
-      border-bottom: 3px solid #091e3a;
-      margin-bottom: 18px;
-    }
+    .sheet { max-width: 820px; margin: 0 auto; background: #ffffff; border-radius: 12px; padding: 28px 32px; box-shadow: 0 12px 32px rgba(15, 23, 42, 0.12); }
+    .doc-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding-bottom: 16px; border-bottom: 3px solid #091e3a; margin-bottom: 18px; }
     .brand { display: flex; align-items: center; gap: 12px; }
-    .brand-mark {
-      width: 48px;
-      height: 48px;
-      border-radius: 10px;
-      background: #091e3a;
-      color: #38bdf8;
-      font-weight: 800;
-      font-size: 18px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      letter-spacing: 0.04em;
-    }
+    .brand-mark { width: 48px; height: 48px; border-radius: 10px; background: #091e3a; color: #38bdf8; font-weight: 800; font-size: 18px; display: flex; align-items: center; justify-content: center; letter-spacing: 0.04em; }
     .brand-kicker { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: #0369a1; }
     .brand-title { margin: 2px 0 0; font-size: 16px; font-weight: 800; color: #091e3a; }
     .brand-sub { font-size: 11.5px; color: #475569; margin-top: 2px; }
@@ -786,6 +980,8 @@ export function buildOtDocumentoTerceroHtml(ot, equiposList = [], issuerName = '
       </div>
     </section>
 
+    ${adjuntosHtml}
+
     <footer class="doc-footer">
       <span>Sistema de Gestión de Mantenimiento AGUACOL — mantenimiento.aguacol.cl</span>
       <span>Documento de respaldo ${escapeHtml(m.codigo)}</span>
@@ -796,11 +992,15 @@ export function buildOtDocumentoTerceroHtml(ot, equiposList = [], issuerName = '
 }
 
 /**
- * Abre la vista imprimible en una ventana nueva.
+ * Abre la vista imprimible en una ventana nueva (incluyendo imágenes y listado de adjuntos).
  */
-export function openOtDocumentoTercero(ot, equiposList = [], issuerName = '') {
+export async function openOtDocumentoTercero(ot, equiposList = [], issuerName = '', adjuntosOverride = null) {
   if (!ot) return false
-  const html = buildOtDocumentoTerceroHtml(ot, equiposList, issuerName)
+  let adjuntos = Array.isArray(adjuntosOverride) ? adjuntosOverride : null
+  if (adjuntos === null && ot.id) {
+    adjuntos = await fetchAdjuntosDeOt(ot.id, true)
+  }
+  const html = buildOtDocumentoTerceroHtml(ot, equiposList, issuerName, adjuntos || [])
   const codigo = formatCodigoOt(ot)
 
   try {

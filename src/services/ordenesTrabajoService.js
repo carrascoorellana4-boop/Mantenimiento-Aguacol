@@ -1508,3 +1508,174 @@ export const registrarVbOtTercero = async (
   broadcastOtSyncEvent('UPDATE', enriched)
   return enriched
 }
+
+export const MAX_OT_ADJUNTO_BYTES = 10 * 1024 * 1024 // 10 MB por archivo
+
+export const formatBytesLegible = (bytes) => {
+  const n = Number(bytes) || 0
+  if (n < 1024) return `${n} B`
+  if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`
+  return `${(n / (1024 * 1024)).toFixed(2)} MB`
+}
+
+const readFileAsDataUrl = (file) =>
+  new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => resolve(String(reader.result || ''))
+    reader.onerror = () => reject(new Error(`No se pudo leer el archivo "${file.name}".`))
+    reader.readAsDataURL(file)
+  })
+
+const compressImageDataUrl = (dataUrl, mimeType = 'image/jpeg', maxDim = 1600, quality = 0.84) =>
+  new Promise((resolve) => {
+    if (typeof Image === 'undefined' || typeof document === 'undefined') {
+      resolve({ dataUrl, mimeType })
+      return
+    }
+    const img = new Image()
+    img.onload = () => {
+      try {
+        const w = img.naturalWidth || img.width || 0
+        const h = img.naturalHeight || img.height || 0
+        if (!w || !h) {
+          resolve({ dataUrl, mimeType })
+          return
+        }
+        const scale = Math.min(1, maxDim / Math.max(w, h))
+        const targetW = Math.max(1, Math.round(w * scale))
+        const targetH = Math.max(1, Math.round(h * scale))
+        const canvas = document.createElement('canvas')
+        canvas.width = targetW
+        canvas.height = targetH
+        const ctx = canvas.getContext('2d')
+        if (!ctx) {
+          resolve({ dataUrl, mimeType })
+          return
+        }
+        ctx.fillStyle = '#ffffff'
+        ctx.fillRect(0, 0, targetW, targetH)
+        ctx.drawImage(img, 0, 0, targetW, targetH)
+        // Normalizar a JPEG para compatibilidad total con jsPDF (incluso si el origen era WEBP)
+        const outMime = mimeType === 'image/png' && dataUrl.length < 700000 ? 'image/png' : 'image/jpeg'
+        const outUrl =
+          outMime === 'image/png'
+            ? canvas.toDataURL('image/png')
+            : canvas.toDataURL('image/jpeg', quality)
+        resolve({ dataUrl: outUrl, mimeType: outMime })
+      } catch {
+        resolve({ dataUrl, mimeType })
+      }
+    }
+    img.onerror = () => resolve({ dataUrl, mimeType })
+    img.src = dataUrl
+  })
+
+/**
+ * Valida y prepara un File del navegador para guardarse en public.orden_trabajo_adjunto
+ * y anexarse posteriormente al documento PDF de la OT.
+ */
+export const prepareArchivoAdjuntoFile = async (file) => {
+  if (!file) throw new Error('Archivo inválido.')
+  if (file.size > MAX_OT_ADJUNTO_BYTES) {
+    throw new Error(
+      `El archivo "${file.name}" supera el límite permitido de ${formatBytesLegible(MAX_OT_ADJUNTO_BYTES)}.`
+    )
+  }
+
+  let tipoMime = (file.type || '').toLowerCase()
+  const lowerName = String(file.name || '').toLowerCase()
+  if (!tipoMime) {
+    if (lowerName.endsWith('.pdf')) tipoMime = 'application/pdf'
+    else if (lowerName.endsWith('.png')) tipoMime = 'image/png'
+    else if (lowerName.endsWith('.jpg') || lowerName.endsWith('.jpeg')) tipoMime = 'image/jpeg'
+    else if (lowerName.endsWith('.webp')) tipoMime = 'image/webp'
+    else tipoMime = 'application/octet-stream'
+  }
+
+  let dataUrl = await readFileAsDataUrl(file)
+  let finalBytes = file.size || 0
+
+  if (tipoMime.startsWith('image/')) {
+    const compressed = await compressImageDataUrl(dataUrl, tipoMime)
+    dataUrl = compressed.dataUrl
+    tipoMime = compressed.mimeType
+    const b64Part = dataUrl.includes(',') ? dataUrl.split(',')[1] : dataUrl
+    finalBytes = Math.round((b64Part.length * 3) / 4)
+  }
+
+  return {
+    nombre_archivo: file.name || 'archivo',
+    tipo_mime: tipoMime,
+    tamano_bytes: finalBytes,
+    contenido_base64: dataUrl
+  }
+}
+
+/**
+ * 10. Consultar archivos adjuntos de una Orden de Trabajo (public.orden_trabajo_adjunto)
+ */
+export const fetchAdjuntosDeOt = async (otId, includeContent = true) => {
+  if (!otId) return []
+  try {
+    const cols = includeContent
+      ? 'id,ot_id,nombre_archivo,tipo_mime,tamano_bytes,contenido_base64,subido_por,created_at'
+      : 'id,ot_id,nombre_archivo,tipo_mime,tamano_bytes,subido_por,created_at'
+
+    const { data, error } = await supabase
+      .from('orden_trabajo_adjunto')
+      .select(cols)
+      .eq('ot_id', otId)
+      .order('created_at', { ascending: true })
+
+    if (error) {
+      console.warn('Error al consultar adjuntos de OT:', error)
+      return []
+    }
+    return data || []
+  } catch (err) {
+    console.warn('Excepción al consultar adjuntos de OT:', err)
+    return []
+  }
+}
+
+/**
+ * 11. Guardar uno o varios archivos adjuntos preparados en public.orden_trabajo_adjunto
+ */
+export const uploadAdjuntosDeOt = async (otId, preparedFiles = [], subidoPor = '') => {
+  if (!otId || !Array.isArray(preparedFiles) || preparedFiles.length === 0) return []
+
+  const rows = preparedFiles.map((f) => ({
+    ot_id: otId,
+    nombre_archivo: f.nombre_archivo || 'archivo',
+    tipo_mime: f.tipo_mime || 'application/octet-stream',
+    tamano_bytes: Math.max(0, Math.round(Number(f.tamano_bytes) || 0)),
+    contenido_base64: f.contenido_base64,
+    subido_por: subidoPor || null
+  }))
+
+  const { data, error } = await supabase
+    .from('orden_trabajo_adjunto')
+    .insert(rows)
+    .select('id,ot_id,nombre_archivo,tipo_mime,tamano_bytes,contenido_base64,subido_por,created_at')
+
+  if (error) {
+    throw new Error(error.message || 'No fue posible guardar los archivos adjuntos de la OT.')
+  }
+  return data || []
+}
+
+/**
+ * 12. Eliminar un archivo adjunto de una Orden de Trabajo
+ */
+export const deleteAdjuntoDeOt = async (adjuntoId) => {
+  if (!adjuntoId) throw new Error('ID de adjunto requerido.')
+  const { error } = await supabase
+    .from('orden_trabajo_adjunto')
+    .delete()
+    .eq('id', adjuntoId)
+
+  if (error) {
+    throw new Error(error.message || 'No fue posible eliminar el archivo adjunto.')
+  }
+  return true
+}

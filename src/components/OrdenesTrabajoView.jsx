@@ -4,7 +4,7 @@ import { useState, useEffect, useMemo, useRef } from 'react'
 import { TECNICOS_BASE } from '../config/tecnicos'
 import { parseTecnicos, formatTecnicos } from '../lib/tecnicos'
 import { getUserAllowedArea, isOtInAllowedArea, isAreaMatching, getUserRole, getUserDisplayInfo, canEmitirVbTercero } from '../lib/authRoles'
-import { openOtDocumentoTercero, exportOtTerceroPdf } from '../lib/otDocumentoTercero'
+import { openOtDocumentoTercero, exportOtTerceroPdf, isAdjuntoPdf, isAdjuntoImagen } from '../lib/otDocumentoTercero'
 import {
   ESTADOS_OT,
   ORIGENES_OT,
@@ -23,7 +23,12 @@ import {
   fetchRepuestosDeOt,
   consumirRepuestoEnOt,
   eliminarOrdenTrabajo,
-  registrarVbOtTercero
+  registrarVbOtTercero,
+  prepareArchivoAdjuntoFile,
+  fetchAdjuntosDeOt,
+  uploadAdjuntosDeOt,
+  deleteAdjuntoDeOt,
+  formatBytesLegible
 } from '../services/ordenesTrabajoService'
 
 const formatFechaHoraCL = (val) => {
@@ -179,6 +184,10 @@ export default function OrdenesTrabajoView({
   const [fichaVbObs, setFichaVbObs] = useState('')
   const [vbSubmitting, setVbSubmitting] = useState(false)
   const [pdfExportingId, setPdfExportingId] = useState(null)
+  const [fichaAdjuntosList, setFichaAdjuntosList] = useState([])
+  const [loadingAdjuntos, setLoadingAdjuntos] = useState(false)
+  const [fichaAdjuntoUploading, setFichaAdjuntoUploading] = useState(false)
+  const [deletingAdjuntoId, setDeletingAdjuntoId] = useState(null)
   const [fichaValidationError, setFichaValidationError] = useState('')
   const [fichaSaving, setFichaSaving] = useState(false)
   const [fichaPendingFinalizarMode, setFichaPendingFinalizarMode] = useState(false)
@@ -260,8 +269,14 @@ export default function OrdenesTrabajoView({
           }
         })
         .finally(() => setLoadingRepuestos(false))
+
+      setLoadingAdjuntos(true)
+      fetchAdjuntosDeOt(selectedOt.id, true)
+        .then((adjs) => setFichaAdjuntosList(adjs || []))
+        .finally(() => setLoadingAdjuntos(false))
     } else {
       setFichaHistorial([])
+      setFichaAdjuntosList([])
     }
   }, [selectedOt?.id, selectedOt?.estado, selectedOt?.updated_at])
 
@@ -304,6 +319,8 @@ export default function OrdenesTrabajoView({
   }
   const [nuevaOtForm, setNuevaOtForm] = useState(INITIAL_NUEVA_OT_FORM)
   const [nuevaOtExtraEquipoId, setNuevaOtExtraEquipoId] = useState('')
+  const [nuevaOtAdjuntos, setNuevaOtAdjuntos] = useState([])
+  const [nuevaOtAdjuntosLoading, setNuevaOtAdjuntosLoading] = useState(false)
   const [nuevaOtError, setNuevaOtError] = useState('')
   const [nuevaOtSubmitting, setNuevaOtSubmitting] = useState(false)
 
@@ -851,15 +868,16 @@ export default function OrdenesTrabajoView({
     }
   }
 
-  // Exportar documento oficial en archivo PDF directo (.pdf)
-  const handleExportPdfOt = async (otObj) => {
+  // Exportar documento oficial en archivo PDF directo (.pdf) incluyendo archivos adjuntos
+  const handleExportPdfOt = async (otObj, adjuntosOverride = null) => {
     if (!otObj || pdfExportingId) return
     setPdfExportingId(otObj.id || 'export')
     try {
       const filename = await exportOtTerceroPdf(
         otObj,
         equiposList,
-        getUserDisplayInfo(session?.user)?.name
+        getUserDisplayInfo(session?.user)?.name,
+        adjuntosOverride
       )
       if (filename) {
         showToast(`PDF descargado: ${filename}`, 'success')
@@ -869,6 +887,86 @@ export default function OrdenesTrabajoView({
     } finally {
       setPdfExportingId(null)
     }
+  }
+
+  // Seleccionar archivos adjuntos al crear una nueva OT de tercero
+  const handleNuevaOtAdjuntosChange = async (e) => {
+    const files = Array.from(e.target.files || [])
+    e.target.value = ''
+    if (files.length === 0) return
+    setNuevaOtError('')
+    setNuevaOtAdjuntosLoading(true)
+    try {
+      const prepared = []
+      for (const f of files) {
+        const item = await prepareArchivoAdjuntoFile(f)
+        prepared.push({
+          ...item,
+          localKey: `${Date.now()}-${Math.random().toString(16).slice(2, 8)}`
+        })
+      }
+      setNuevaOtAdjuntos((prev) => [...prev, ...prepared])
+    } catch (err) {
+      setNuevaOtError(err.message || 'No fue posible procesar los archivos seleccionados.')
+    } finally {
+      setNuevaOtAdjuntosLoading(false)
+    }
+  }
+
+  // Subir nuevos archivos adjuntos desde la Ficha de una OT existente
+  const handleFichaUploadAdjuntos = async (e) => {
+    const files = Array.from(e.target.files || [])
+    e.target.value = ''
+    if (!selectedOt || files.length === 0 || fichaAdjuntoUploading) return
+    setFichaValidationError('')
+    setFichaAdjuntoUploading(true)
+    try {
+      const prepared = []
+      for (const f of files) {
+        prepared.push(await prepareArchivoAdjuntoFile(f))
+      }
+      const uploader = getUserDisplayInfo(session?.user)?.name || session?.user?.email || 'Mantenimiento'
+      const inserted = await uploadAdjuntosDeOt(selectedOt.id, prepared, uploader)
+      setFichaAdjuntosList((prev) => [...prev, ...(inserted || [])])
+      showToast(
+        inserted.length === 1
+          ? `Archivo "${inserted[0].nombre_archivo}" adjuntado a ${formatCodigoOt(selectedOt)}`
+          : `${inserted.length} archivos adjuntados a ${formatCodigoOt(selectedOt)}`,
+        'success'
+      )
+    } catch (err) {
+      setFichaValidationError(err.message || 'No fue posible adjuntar los archivos.')
+    } finally {
+      setFichaAdjuntoUploading(false)
+    }
+  }
+
+  // Eliminar un adjunto desde la Ficha
+  const handleFichaDeleteAdjunto = async (adj) => {
+    if (!adj?.id || deletingAdjuntoId) return
+    const ok = window.confirm(`¿Eliminar el archivo adjunto "${adj.nombre_archivo}"?`)
+    if (!ok) return
+    setDeletingAdjuntoId(adj.id)
+    try {
+      await deleteAdjuntoDeOt(adj.id)
+      setFichaAdjuntosList((prev) => prev.filter((x) => x.id !== adj.id))
+      showToast(`Adjunto "${adj.nombre_archivo}" eliminado.`, 'info')
+    } catch (err) {
+      setFichaValidationError(err.message || 'No fue posible eliminar el adjunto.')
+    } finally {
+      setDeletingAdjuntoId(null)
+    }
+  }
+
+  // Descargar archivo adjunto original
+  const handleDownloadAdjunto = (adj) => {
+    if (!adj?.contenido_base64) return
+    const link = document.createElement('a')
+    link.href = adj.contenido_base64
+    link.download = adj.nombre_archivo || 'adjunto'
+    document.body.appendChild(link)
+    link.click()
+    document.body.removeChild(link)
   }
 
   // Estampar o revocar Timbre VB° de Reparación (exclusivo acarrasco@aguacol.cl)
@@ -1096,6 +1194,19 @@ export default function OrdenesTrabajoView({
         equiposList,
         session
       )
+      let adjuntosSubidos = 0
+      if (nuevaOtAdjuntos.length > 0 && created?.id) {
+        try {
+          const uploaded = await uploadAdjuntosDeOt(created.id, nuevaOtAdjuntos, solicitanteDefault)
+          adjuntosSubidos = uploaded.length
+        } catch (adjErr) {
+          console.warn('Error al subir adjuntos de OT nueva:', adjErr)
+          showToast(
+            `${formatCodigoOt(created)} creada, pero falló la subida de adjuntos: ${adjErr.message}`,
+            'error'
+          )
+        }
+      }
       setOrdenesList((prev) => {
         if (prev.some((x) => x.id === created.id)) return prev
         return [created, ...prev]
@@ -1103,10 +1214,14 @@ export default function OrdenesTrabajoView({
       setIsNuevaOtModalOpen(false)
       setNuevaOtForm(INITIAL_NUEVA_OT_FORM)
       setNuevaOtExtraEquipoId('')
+      setNuevaOtAdjuntos([])
       setMobileActiveTab('Pendiente')
       if (created.es_servicio_tercero) {
         setSelectedOtId(created.id)
-        showToast(`${formatCodigoOt(created)} creada para tercero. Documento de respaldo listo.`, 'success')
+        showToast(
+          `${formatCodigoOt(created)} creada para tercero${adjuntosSubidos > 0 ? ` con ${adjuntosSubidos} adjunto(s)` : ''}. Lista para exportar PDF.`,
+          'success'
+        )
       } else {
         showToast(`${formatCodigoOt(created)} creada en Pendientes`, 'success')
       }
@@ -2070,9 +2185,9 @@ export default function OrdenesTrabajoView({
                                 solucion_definitiva: fichaSolucion,
                                 trabajo_pendiente: fichaTrabajoPendiente,
                                 condicion_linea: fichaCondicionLinea || selectedOt.condicion_linea
-                              })
+                              }, fichaAdjuntosList)
                             }
-                            title="Descargar documento oficial en PDF con N° de OT, información y timbre VB°"
+                            title="Descargar documento oficial en PDF con N° de OT, información, adjuntos y timbre VB°"
                           >
                             <Icon n="download" size="0.95em" />
                             {pdfExportingId === selectedOt.id ? 'Generando PDF...' : 'Exportar PDF'}
@@ -2102,7 +2217,8 @@ export default function OrdenesTrabajoView({
                                 condicion_linea: fichaCondicionLinea || selectedOt.condicion_linea
                               },
                               equiposList,
-                              getUserDisplayInfo(session?.user)?.name
+                              getUserDisplayInfo(session?.user)?.name,
+                              fichaAdjuntosList
                             )
                           }
                           title="Abrir vista imprimible del documento"
@@ -2353,7 +2469,7 @@ export default function OrdenesTrabajoView({
                                         solucion_definitiva: fichaSolucion,
                                         trabajo_pendiente: fichaTrabajoPendiente,
                                         condicion_linea: fichaCondicionLinea || selectedOt.condicion_linea
-                                      })
+                                      }, fichaAdjuntosList)
                                     }
                                   >
                                     <Icon n="download" size="0.95em" />
@@ -2486,6 +2602,88 @@ export default function OrdenesTrabajoView({
                                       value={fichaTerceroAlcance}
                                       onChange={(e) => setFichaTerceroAlcance(e.target.value)}
                                     />
+                                  </div>
+
+                                  {/* ARCHIVOS ADJUNTOS / ANEXOS INTEGRADOS AL EXPORTAR PDF */}
+                                  <div className="form-group full-width">
+                                    <div className="ot-adjuntos-panel">
+                                      <div className="ot-adjuntos-header">
+                                        <div>
+                                          <div className="ot-adjuntos-title">
+                                            <Icon n="doc" size="1em" /> Archivos adjuntos para el PDF ({fichaAdjuntosList.length})
+                                          </div>
+                                          <div className="ot-adjuntos-sub">
+                                            Las imágenes y documentos PDF adjuntos se anexan automáticamente al exportar el PDF de la OT.
+                                          </div>
+                                        </div>
+                                        {isUserAdmin && (
+                                          <label className="ot-adjuntos-upload-btn">
+                                            <Icon n="plus" size="0.95em" />
+                                            <span>{fichaAdjuntoUploading ? 'Subiendo...' : 'Adjuntar archivo(s)'}</span>
+                                            <input
+                                              type="file"
+                                              multiple
+                                              disabled={fichaAdjuntoUploading}
+                                              accept="application/pdf,image/jpeg,image/png,image/webp,.pdf,.jpg,.jpeg,.png,.webp,.doc,.docx,.xls,.xlsx"
+                                              onChange={handleFichaUploadAdjuntos}
+                                              style={{ display: 'none' }}
+                                            />
+                                          </label>
+                                        )}
+                                      </div>
+
+                                      {loadingAdjuntos ? (
+                                        <p className="ot-adjuntos-empty">Cargando archivos adjuntos...</p>
+                                      ) : fichaAdjuntosList.length === 0 ? (
+                                        <p className="ot-adjuntos-empty">
+                                          Sin archivos adjuntos aún. Puede adjuntar cotizaciones PDF, planos o fotografías.
+                                        </p>
+                                      ) : (
+                                        <ul className="ot-adjuntos-list">
+                                          {fichaAdjuntosList.map((adj) => {
+                                            const esPdf = isAdjuntoPdf(adj)
+                                            const esImg = isAdjuntoImagen(adj)
+                                            return (
+                                              <li key={adj.id} className="ot-adjunto-item">
+                                                <span className={`ot-adjunto-kind ${esPdf ? 'kind-pdf' : esImg ? 'kind-img' : 'kind-doc'}`}>
+                                                  {esPdf ? 'PDF' : esImg ? 'IMG' : 'DOC'}
+                                                </span>
+                                                <div className="ot-adjunto-meta">
+                                                  <strong className="ot-adjunto-name" title={adj.nombre_archivo}>
+                                                    {adj.nombre_archivo}
+                                                  </strong>
+                                                  <span className="ot-adjunto-info">
+                                                    {formatBytesLegible(adj.tamano_bytes)}
+                                                    {esPdf ? ' · Se anexa al PDF' : esImg ? ' · Anexo fotográfico en PDF' : ' · Referencia en PDF'}
+                                                  </span>
+                                                </div>
+                                                <div className="ot-adjunto-actions">
+                                                  <button
+                                                    type="button"
+                                                    className="ot-adjunto-btn"
+                                                    onClick={() => handleDownloadAdjunto(adj)}
+                                                    title="Descargar archivo original"
+                                                  >
+                                                    <Icon n="download" size="0.95em" />
+                                                  </button>
+                                                  {isUserAdmin && (
+                                                    <button
+                                                      type="button"
+                                                      className="ot-adjunto-btn ot-adjunto-btn-del"
+                                                      disabled={deletingAdjuntoId === adj.id}
+                                                      onClick={() => handleFichaDeleteAdjunto(adj)}
+                                                      title="Eliminar archivo adjunto"
+                                                    >
+                                                      <Icon n="trash" size="0.9em" />
+                                                    </button>
+                                                  )}
+                                                </div>
+                                              </li>
+                                            )
+                                          })}
+                                        </ul>
+                                      )}
+                                    </div>
                                   </div>
 
                                   {/* TIMBRE DIGITAL VB° DE REPARACIÓN (EXCLUSIVO ÁLVARO CARRASCO) */}
@@ -3598,6 +3796,71 @@ export default function OrdenesTrabajoView({
                                 setNuevaOtForm((prev) => ({ ...prev, tercero_alcance: e.target.value }))
                               }
                             />
+                          </div>
+
+                          {/* Adjuntar archivos al crear OT de servicio a tercero */}
+                          <div className="form-group full-width">
+                            <div className="ot-adjuntos-panel">
+                              <div className="ot-adjuntos-header">
+                                <div>
+                                  <div className="ot-adjuntos-title">
+                                    <Icon n="doc" size="1em" /> Adjuntar archivos para el PDF ({nuevaOtAdjuntos.length})
+                                  </div>
+                                  <div className="ot-adjuntos-sub">
+                                    Cotizaciones PDF, planos o fotografías (máx. 10 MB c/u). Se agregarán automáticamente al exportar el PDF.
+                                  </div>
+                                </div>
+                                <label className="ot-adjuntos-upload-btn">
+                                  <Icon n="plus" size="0.95em" />
+                                  <span>{nuevaOtAdjuntosLoading ? 'Procesando...' : 'Seleccionar archivo(s)'}</span>
+                                  <input
+                                    type="file"
+                                    multiple
+                                    disabled={nuevaOtAdjuntosLoading}
+                                    accept="application/pdf,image/jpeg,image/png,image/webp,.pdf,.jpg,.jpeg,.png,.webp,.doc,.docx,.xls,.xlsx"
+                                    onChange={handleNuevaOtAdjuntosChange}
+                                    style={{ display: 'none' }}
+                                  />
+                                </label>
+                              </div>
+
+                              {nuevaOtAdjuntos.length > 0 && (
+                                <ul className="ot-adjuntos-list">
+                                  {nuevaOtAdjuntos.map((adj) => {
+                                    const esPdf = isAdjuntoPdf(adj)
+                                    const esImg = isAdjuntoImagen(adj)
+                                    return (
+                                      <li key={adj.localKey} className="ot-adjunto-item">
+                                        <span className={`ot-adjunto-kind ${esPdf ? 'kind-pdf' : esImg ? 'kind-img' : 'kind-doc'}`}>
+                                          {esPdf ? 'PDF' : esImg ? 'IMG' : 'DOC'}
+                                        </span>
+                                        <div className="ot-adjunto-meta">
+                                          <strong className="ot-adjunto-name" title={adj.nombre_archivo}>
+                                            {adj.nombre_archivo}
+                                          </strong>
+                                          <span className="ot-adjunto-info">
+                                            {formatBytesLegible(adj.tamano_bytes)}
+                                            {esPdf ? ' · Se anexará al PDF' : esImg ? ' · Anexo fotográfico en PDF' : ' · Referencia en PDF'}
+                                          </span>
+                                        </div>
+                                        <button
+                                          type="button"
+                                          className="ot-adjunto-btn ot-adjunto-btn-del"
+                                          onClick={() =>
+                                            setNuevaOtAdjuntos((prev) =>
+                                              prev.filter((x) => x.localKey !== adj.localKey)
+                                            )
+                                          }
+                                          title="Quitar archivo"
+                                        >
+                                          ×
+                                        </button>
+                                      </li>
+                                    )
+                                  })}
+                                </ul>
+                              )}
+                            </div>
                           </div>
                         </div>
                       </div>
