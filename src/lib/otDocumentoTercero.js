@@ -7,6 +7,11 @@ import {
   fetchAdjuntosDeOt,
   formatBytesLegible,
 } from '../services/ordenesTrabajoService.js'
+import {
+  AGUACOL_LOGO_DATA_URL,
+  AGUACOL_LOGO_WIDTH,
+  AGUACOL_LOGO_HEIGHT,
+} from './aguacolLogoData.js'
 
 function escapeHtml(value) {
   return String(value ?? '')
@@ -209,32 +214,33 @@ export async function generateOtTerceroPdfBytes(ot, equiposList = [], issuerName
   doc.setFillColor(9, 30, 58)
   doc.rect(0, 0, pageWidth, 24, 'F')
 
-  doc.setFillColor(14, 165, 233)
-  doc.roundedRect(margin, 5, 13, 13, 2.5, 2.5, 'F')
-  doc.setTextColor(255, 255, 255)
-  doc.setFont('helvetica', 'bold')
-  doc.setFontSize(11)
-  doc.text('AG', margin + 6.5, 13.3, { align: 'center' })
+  // Logo oficial AGUACOL preservando proporción exacta
+  const logoH = 12.6
+  const logoW = +(logoH * (AGUACOL_LOGO_WIDTH / AGUACOL_LOGO_HEIGHT)).toFixed(2) // ~38 mm
+  doc.setFillColor(255, 255, 255)
+  doc.roundedRect(margin, 4.7, logoW + 2, logoH + 2, 2, 2, 'F')
+  doc.addImage(AGUACOL_LOGO_DATA_URL, 'PNG', margin + 1, 5.7, logoW, logoH, 'aguacol-logo', 'FAST')
 
+  const headerTextX = margin + logoW + 5.5
   doc.setFont('helvetica', 'bold')
-  doc.setFontSize(7.5)
+  doc.setFontSize(7.2)
   doc.setTextColor(125, 211, 252)
-  doc.text('AGUACOL · MANTENIMIENTO INDUSTRIAL', margin + 16.5, 9)
+  doc.text('AGUACOL · MANTENIMIENTO INDUSTRIAL', headerTextX, 8.8)
 
-  doc.setFontSize(11.8)
+  doc.setFontSize(10.2)
   doc.setTextColor(255, 255, 255)
   doc.text(
     m.esTercero ? 'ORDEN DE TRABAJO — SERVICIO A TERCERO' : 'ORDEN DE TRABAJO DE MANTENIMIENTO',
-    margin + 16.5,
-    14.8
+    headerTextX,
+    14.4
   )
 
   doc.setFont('helvetica', 'normal')
-  doc.setFontSize(7.4)
+  doc.setFontSize(7)
   doc.setTextColor(203, 213, 225)
-  doc.text('Documento oficial de solicitud, autorización de envío y validación de servicio', margin + 16.5, 19.6)
+  doc.text('Documento oficial de solicitud, envío y validación de servicio', headerTextX, 19.2)
 
-  const otBoxW = 50
+  const otBoxW = 48
   const otBoxX = pageWidth - margin - otBoxW
   doc.setFillColor(248, 250, 252)
   doc.roundedRect(otBoxX, 3.5, otBoxW, 17, 2, 2, 'F')
@@ -737,8 +743,8 @@ export function buildOtDocumentoTerceroHtml(ot, equiposList = [], issuerName = '
     .btn-close { background: rgba(255,255,255,0.14); color: #fff; }
     .sheet { max-width: 800px; margin: 0 auto; background: #fff; border-radius: 10px; padding: 20px 24px; box-shadow: 0 10px 28px rgba(15, 23, 42, 0.12); }
     .doc-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 10px; border-bottom: 2.5px solid #091e3a; margin-bottom: 12px; }
-    .brand { display: flex; align-items: center; gap: 10px; }
-    .brand-mark { width: 40px; height: 40px; border-radius: 8px; background: #091e3a; color: #38bdf8; font-weight: 800; font-size: 16px; display: flex; align-items: center; justify-content: center; }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-logo-img { height: 42px; width: auto; display: block; border-radius: 6px; background: #fff; padding: 2px; border: 1px solid #cbd5e1; }
     .brand-kicker { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: #0369a1; }
     .brand-title { margin: 1px 0 0; font-size: 15px; font-weight: 800; color: #091e3a; }
     .ot-box { text-align: right; background: #f8fafc; border: 1.5px solid #cbd5e1; border-radius: 8px; padding: 7px 12px; min-width: 170px; }
@@ -786,7 +792,7 @@ export function buildOtDocumentoTerceroHtml(ot, equiposList = [], issuerName = '
   <main class="sheet">
     <header class="doc-header">
       <div class="brand">
-        <div class="brand-mark">AG</div>
+        <img src="${AGUACOL_LOGO_DATA_URL}" alt="AGUACOL" class="brand-logo-img" />
         <div>
           <div class="brand-kicker">AGUACOL · Mantenimiento Industrial</div>
           <h1 class="brand-title">${escapeHtml(tituloDoc)}</h1>
