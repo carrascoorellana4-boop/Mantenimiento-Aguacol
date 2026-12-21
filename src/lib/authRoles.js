@@ -100,13 +100,12 @@ export function getUserRole(user) {
     return 'admin'
   }
 
-  // 2. Rol explícito en metadatos
+  // 2. Rol explícito en metadatos (roles especializados y operativos; 'viewer' se evalúa tras inferir cuentas dedicadas como afarias)
   const metaRole = user.user_metadata?.role || user.app_metadata?.role
   if (
     metaRole &&
     (metaRole in ROLES_OPERADOR ||
       metaRole in ROLES_ESPECIALES ||
-      metaRole === 'viewer' ||
       metaRole === 'operador' ||
       metaRole === 'tecnico')
   ) {

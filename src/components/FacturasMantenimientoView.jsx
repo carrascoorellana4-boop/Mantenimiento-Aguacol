@@ -79,6 +79,51 @@ export default function FacturasMantenimientoView({ session, onNavigate }) {
   const [formItems, setFormItems] = useState([createEmptyItem()])
   const [saving, setSaving] = useState(false)
 
+  // Alta rápida de proveedor en el maestro sin salir del formulario de factura
+  const [showQuickProv, setShowQuickProv] = useState(false)
+  const [quickProv, setQuickProv] = useState({ rut_identificador: '', razon_social: '', contacto: '', telefono: '', email: '' })
+  const [savingQuickProv, setSavingQuickProv] = useState(false)
+
+  const handleCreateQuickProv = async () => {
+    if (!canOperate) return
+    setError('')
+    const rut = quickProv.rut_identificador.trim().toUpperCase()
+    const razon = quickProv.razon_social.trim()
+    if (!rut || !razon) {
+      setError('Para agregar un proveedor al maestro debes ingresar al menos RUT y Razón social.')
+      return
+    }
+    setSavingQuickProv(true)
+    try {
+      const { data: created, error: pErr } = await supabase
+        .from('proveedor')
+        .insert({
+          rut_identificador: rut,
+          razon_social: razon,
+          contacto: quickProv.contacto.trim() || null,
+          telefono: quickProv.telefono.trim() || null,
+          email: quickProv.email.trim() || null,
+          estado: 'Activo',
+        })
+        .select('id, razon_social, rut_identificador, estado')
+        .single()
+      if (pErr) throw pErr
+      setProveedores((prev) => [...prev, created].sort((a, b) => a.razon_social.localeCompare(b.razon_social)))
+      setForm((prev) => ({
+        ...prev,
+        proveedor_id: created.id,
+        rut_proveedor: created.rut_identificador,
+      }))
+      setQuickProv({ rut_identificador: '', razon_social: '', contacto: '', telefono: '', email: '' })
+      setShowQuickProv(false)
+      setAviso(`Proveedor "${created.razon_social}" agregado al maestro de proveedores y seleccionado en la factura.`)
+    } catch (err) {
+      setError(err.message || 'No se pudo agregar el proveedor al maestro.')
+    } finally {
+      setSavingQuickProv(false)
+    }
+  }
+
   const cargar = useCallback(async () => {
     setLoading(true)
     setError('')
@@ -515,7 +560,19 @@ export default function FacturasMantenimientoView({ session, onNavigate }) {
 
           <div className="cp-grid-4">
             <label className="cp-field">
-              <span>Proveedor *</span>
+              <span style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.4rem' }}>
+                <span>Proveedor *</span>
+                {canOperate && (
+                  <button
+                    type="button"
+                    className="cp-button cp-secondary cp-small"
+                    style={{ padding: '0.18rem 0.5rem', fontSize: '0.74rem' }}
+                    onClick={() => setShowQuickProv((v) => !v)}
+                  >
+                    {showQuickProv ? 'Cancelar' : '+ Nuevo proveedor'}
+                  </button>
+                )}
+              </span>
               <select
                 value={form.proveedor_id}
                 onChange={(e) => {
@@ -566,6 +623,66 @@ export default function FacturasMantenimientoView({ session, onNavigate }) {
               </select>
             </label>
           </div>
+
+          {showQuickProv && canOperate && (
+            <div className="cp-item-box" style={{ borderColor: '#38bdf8' }}>
+              <strong>Alta rápida en Maestro de Proveedores</strong>
+              <div className="cp-grid-3">
+                <label className="cp-field">
+                  <span>RUT *</span>
+                  <input
+                    value={quickProv.rut_identificador}
+                    onChange={(e) => setQuickProv({ ...quickProv, rut_identificador: e.target.value })}
+                    placeholder="76.123.456-7"
+                  />
+                </label>
+                <label className="cp-field">
+                  <span>Razón social *</span>
+                  <input
+                    value={quickProv.razon_social}
+                    onChange={(e) => setQuickProv({ ...quickProv, razon_social: e.target.value })}
+                    placeholder="Nombre legal del proveedor"
+                  />
+                </label>
+                <label className="cp-field">
+                  <span>Contacto (opc.)</span>
+                  <input
+                    value={quickProv.contacto}
+                    onChange={(e) => setQuickProv({ ...quickProv, contacto: e.target.value })}
+                    placeholder="Ejecutivo comercial"
+                  />
+                </label>
+              </div>
+              <div className="cp-grid-3">
+                <label className="cp-field">
+                  <span>Teléfono (opc.)</span>
+                  <input
+                    value={quickProv.telefono}
+                    onChange={(e) => setQuickProv({ ...quickProv, telefono: e.target.value })}
+                    placeholder="+56 9 ..."
+                  />
+                </label>
+                <label className="cp-field">
+                  <span>Correo (opc.)</span>
+                  <input
+                    value={quickProv.email}
+                    onChange={(e) => setQuickProv({ ...quickProv, email: e.target.value })}
+                    placeholder="ventas@proveedor.cl"
+                  />
+                </label>
+                <div className="cp-actions" style={{ alignItems: 'flex-end' }}>
+                  <button
+                    type="button"
+                    className="cp-button cp-primary cp-small"
+                    disabled={savingQuickProv}
+                    onClick={handleCreateQuickProv}
+                  >
+                    {savingQuickProv ? 'Guardando…' : 'Guardar en maestro y seleccionar'}
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
 
           <div className="cp-grid-4">
             <label className="cp-field">

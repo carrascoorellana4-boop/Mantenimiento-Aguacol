@@ -84,7 +84,9 @@ BEGIN
   v_email := LOWER(COALESCE(v_claims ->> 'email', ''));
   RETURN v_app_role = 'practicante_compras'
       OR v_user_role = 'practicante_compras'
-      OR v_email = 'afarias@aguacol.cl';
+      OR v_email = 'afarias@aguacol.cl'
+      OR v_email LIKE 'afarias@%'
+      OR LOWER(COALESCE(v_claims -> 'user_metadata' ->> 'username', '')) = 'afarias';
 END;
 $$;
 

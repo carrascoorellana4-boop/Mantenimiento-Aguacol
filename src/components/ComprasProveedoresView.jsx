@@ -736,8 +736,19 @@ export default function ComprasProveedoresView({ session, isAdmin: isAdminProp, 
           <main className="cp-main">
             {!selectedProv ? (
               <div className="cp-panel">
-                <h2>Sin proveedor seleccionado</h2>
-                <p className="cp-muted">Registra un proveedor o selecciona uno del listado izquierdo para consultar su hoja de vida comercial.</p>
+                <h2>Maestro de proveedores</h2>
+                <p className="cp-muted">
+                  {proveedores.length === 0
+                    ? 'Aún no hay proveedores registrados en el maestro. Crea el primero para comenzar a asociar repuestos, cotizaciones, órdenes de compra y facturas.'
+                    : 'Selecciona un proveedor del listado izquierdo o registra uno nuevo.'}
+                </p>
+                {canOperate && (
+                  <div className="cp-actions" style={{ marginTop: '0.9rem' }}>
+                    <button type="button" className="cp-button cp-primary" onClick={openNewProv}>
+                      + Agregar proveedor al maestro
+                    </button>
+                  </div>
+                )}
               </div>
             ) : (
               <>
