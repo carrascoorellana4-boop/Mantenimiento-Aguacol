@@ -1210,6 +1210,19 @@ export const JERARQUIA_APROBADA = [
 
       // 3.2 SERVICIOS Y SUMINISTROS DE PRODUCCIÓN
       {
+        id: '794da4c7-b4a5-4df2-be81-d209b2f90b0f',
+        codigo: 'AGL-JJV-PROD-COMP-01',
+        nombre: 'Compresor Producción TSC-30A',
+        area: 'Producción / JJV',
+        grupo: 'Galpón de Producción',
+        tipo: 'padre',
+        estado: 'operativo',
+        criticidad: 'Alta',
+        ubicacion: 'Galpón Producción',
+        descripcion: 'Compresor de aire de Producción modelo TSC-30A — Ubicación: Galpón Producción.',
+        hijos: []
+      },
+      {
         id: 'act-estanques-acumuladores-liquido',
         codigo: 'AGL-JJV-DESM-TK',
         nombre: 'Estanques acumuladores de producto líquido',
