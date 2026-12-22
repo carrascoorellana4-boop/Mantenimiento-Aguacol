@@ -1250,6 +1250,19 @@ export const JERARQUIA_APROBADA = [
 
       // 3.3 GALPÓN DE CLORO
       {
+        id: 'cabbafe6-f5b9-4c18-9356-a23dcdf84597',
+        codigo: 'AGL-JJV-CLORO-COMP-01',
+        nombre: 'Compresor Cloro',
+        area: 'Producción / JJV',
+        grupo: 'Galpón de Cloro',
+        tipo: 'padre',
+        estado: 'operativo',
+        criticidad: 'Alta',
+        ubicacion: 'Galpón de Cloro',
+        descripcion: 'Compresor de aire del Galpón de Cloro (Producción / JJV).',
+        hijos: []
+      },
+      {
         id: 'act-horno-cloro',
         codigo: 'Horno de cloro',
         nombre: 'Horno de cloro',
