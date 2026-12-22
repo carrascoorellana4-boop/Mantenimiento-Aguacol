@@ -1362,6 +1362,19 @@ export const JERARQUIA_APROBADA = [
         ubicacion: 'Área de Servicios y Cocina',
         descripcion: 'Ubicación física de Cocina en Producción / JJV (ubicación técnica, no un equipo)',
         hijos: []
+      },
+      {
+        id: '0f41247a-26c3-4673-9f91-425da4896cfa',
+        codigo: 'AGL-JJV-COC-TRP-01',
+        nombre: 'Transpaleta Cocina Producción',
+        area: 'Producción / JJV',
+        grupo: 'Cocina',
+        tipo: 'padre',
+        estado: 'operativo',
+        criticidad: 'Baja',
+        ubicacion: 'Cocina',
+        descripcion: 'Transpaleta asignada al sector Cocina de Producción / JJV.',
+        hijos: []
       }
     ]
   },
