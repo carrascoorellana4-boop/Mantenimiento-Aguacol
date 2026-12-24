@@ -684,7 +684,10 @@ export default function OrdenesTrabajoView({
         source === 'ficha' ? fichaUtilizoRepuestos : (ot.utilizo_repuestos ? 'si' : 'no')
       )
 
-      if (source === 'ficha' && (fichaTiempoHoras || fichaTiempoMinutos)) {
+      if (ot.es_servicio_tercero) {
+        setFinalizarTiempoHoras('')
+        setFinalizarTiempoMinutos('')
+      } else if (source === 'ficha' && (fichaTiempoHoras || fichaTiempoMinutos)) {
         setFinalizarTiempoHoras(fichaTiempoHoras)
         setFinalizarTiempoMinutos(fichaTiempoMinutos)
       } else if (ot.tiempo_detencion_minutos > 0) {
@@ -737,13 +740,14 @@ export default function OrdenesTrabajoView({
     e.preventDefault()
     if (!finalizarModalOt || finalizarSubmitting) return
 
+    const esTerceroFinalizar = Boolean(finalizarModalOt.es_servicio_tercero)
     const trimmedTecnico = (finalizarTecnico || '').trim()
-    if (parseTecnicos(trimmedTecnico).length === 0) {
+    if (!esTerceroFinalizar && parseTecnicos(trimmedTecnico).length === 0) {
       setFinalizarError('Debe indicar el mecánico asignado antes de finalizar.')
       return
     }
 
-    if (!finalizarCondicionLinea) {
+    if (!esTerceroFinalizar && !finalizarCondicionLinea) {
       setFinalizarError('Debe seleccionar obligatoriamente la condición de la línea (Línea detenida o Línea produciendo).')
       return
     }
@@ -755,7 +759,7 @@ export default function OrdenesTrabajoView({
     }
 
     let totalMinutosDetencion = null
-    if (finalizarCondicionLinea === 'Línea detenida') {
+    if (!esTerceroFinalizar && finalizarCondicionLinea === 'Línea detenida') {
       const h = parseInt(finalizarTiempoHoras, 10) || 0
       const m = parseInt(finalizarTiempoMinutos, 10) || 0
       totalMinutosDetencion = Math.max(0, h * 60 + m)
@@ -770,17 +774,21 @@ export default function OrdenesTrabajoView({
     await executeStatusChangeWithOptimisticUi(targetOt, 'Finalizada', {
       solucion_definitiva: trimmedSolucion,
       trabajo_pendiente: (finalizarTrabajoPendiente || '').trim() || null,
-      tecnico: trimmedTecnico,
-      condicion_linea: finalizarCondicionLinea,
-      tiempo_detencion_minutos: totalMinutosDetencion,
+      tecnico: trimmedTecnico || (esTerceroFinalizar ? (targetOt.tercero_nombre || 'Servicio a Tercero') : ''),
+      condicion_linea: esTerceroFinalizar ? null : finalizarCondicionLinea,
+      tiempo_detencion_minutos: esTerceroFinalizar ? null : totalMinutosDetencion,
       utilizo_repuestos: finalizarUtilizoRepuestos === 'si',
       fecha_hora_fin_trabajo: nowIso,
-      comentario: `OT finalizada. Condición: ${finalizarCondicionLinea}${totalMinutosDetencion > 0 ? ` (${formatMinutosLegible(totalMinutosDetencion)} detenida)` : ''}. Solución: ${trimmedSolucion}`
+      comentario: esTerceroFinalizar
+        ? `OT de Servicio a Tercero finalizada (no suma tiempo). Solución: ${trimmedSolucion}`
+        : `OT finalizada. Condición: ${finalizarCondicionLinea}${totalMinutosDetencion > 0 ? ` (${formatMinutosLegible(totalMinutosDetencion)} detenida)` : ''}. Solución: ${trimmedSolucion}`
     })
 
-    const durText = totalMinutosDetencion > 0
-      ? `Tiempo línea detenida: ${formatMinutosLegible(totalMinutosDetencion)}`
-      : `Duración registrada: ${formatDuracionTrabajo(targetOt.fecha_hora_inicio_trabajo || targetOt.fecha_inicio, nowIso)}`
+    const durText = esTerceroFinalizar
+      ? 'Servicio a Tercero (no suma tiempo)'
+      : totalMinutosDetencion > 0
+        ? `Tiempo línea detenida: ${formatMinutosLegible(totalMinutosDetencion)}`
+        : `Duración registrada: ${formatDuracionTrabajo(targetOt.fecha_hora_inicio_trabajo || targetOt.fecha_inicio, nowIso)}`
     showToast(`OT ${formatCodigoOt(targetOt)} finalizada. ${durText}`, 'success')
 
     setFinalizarSubmitting(false)
@@ -1099,7 +1107,7 @@ export default function OrdenesTrabajoView({
           setFichaValidationError('Debe asignar un mecánico o empresa tercero antes de finalizar el trabajo.')
           return
         }
-        if (!fichaCondicionLinea) {
+        if (!fichaEsServicioTercero && !fichaCondicionLinea) {
           setFichaValidationError('Debe seleccionar obligatoriamente la condición de la línea (Línea detenida o Línea produciendo).')
           return
         }
@@ -1108,7 +1116,7 @@ export default function OrdenesTrabajoView({
           return
         }
         let totalFichaMinutos = null
-        if (fichaCondicionLinea === 'Línea detenida') {
+        if (!fichaEsServicioTercero && fichaCondicionLinea === 'Línea detenida') {
           const h = parseInt(fichaTiempoHoras, 10) || 0
           const m = parseInt(fichaTiempoMinutos, 10) || 0
           totalFichaMinutos = Math.max(0, h * 60 + m)
@@ -1136,22 +1144,26 @@ export default function OrdenesTrabajoView({
           solucion_definitiva: fichaSolucion.trim(),
           trabajo_pendiente: (fichaTrabajoPendiente || '').trim() || null,
           tecnico: trimmedTec,
-          condicion_linea: fichaCondicionLinea,
-          tiempo_detencion_minutos: totalFichaMinutos,
+          condicion_linea: fichaEsServicioTercero ? null : fichaCondicionLinea,
+          tiempo_detencion_minutos: fichaEsServicioTercero ? null : totalFichaMinutos,
           utilizo_repuestos: fichaUtilizoRepuestos === 'si',
           fecha_hora_fin_trabajo: nowFinIso,
-          comentario: `Finalizada desde Ficha. Condición: ${fichaCondicionLinea}${totalFichaMinutos > 0 ? ` (${formatMinutosLegible(totalFichaMinutos)} detenida)` : ''}. Solución: ${fichaSolucion.trim()}`
+          comentario: fichaEsServicioTercero
+            ? `Finalizada desde Ficha (Servicio a Tercero — no suma tiempo). Solución: ${fichaSolucion.trim()}`
+            : `Finalizada desde Ficha. Condición: ${fichaCondicionLinea}${totalFichaMinutos > 0 ? ` (${formatMinutosLegible(totalFichaMinutos)} detenida)` : ''}. Solución: ${fichaSolucion.trim()}`
         })
         if (ok) {
           setFichaPendingFinalizarMode(false)
-          const dur = totalFichaMinutos > 0
-            ? `Tiempo línea detenida: ${formatMinutosLegible(totalFichaMinutos)}`
-            : `Duración total: ${formatDuracionTrabajo(selectedOt.fecha_hora_inicio_trabajo || selectedOt.fecha_inicio, nowFinIso)}`
+          const dur = fichaEsServicioTercero
+            ? 'Servicio a Tercero (no suma tiempo)'
+            : totalFichaMinutos > 0
+              ? `Tiempo línea detenida: ${formatMinutosLegible(totalFichaMinutos)}`
+              : `Duración total: ${formatDuracionTrabajo(selectedOt.fecha_hora_inicio_trabajo || selectedOt.fecha_inicio, nowFinIso)}`
           showToast(`OT ${formatCodigoOt(selectedOt)} finalizada. ${dur}`, 'success')
         }
       } else {
         let totalFichaMinutos = null
-        if (fichaCondicionLinea === 'Línea detenida') {
+        if (!fichaEsServicioTercero && fichaCondicionLinea === 'Línea detenida') {
           const h = parseInt(fichaTiempoHoras, 10) || 0
           const m = parseInt(fichaTiempoMinutos, 10) || 0
           totalFichaMinutos = Math.max(0, h * 60 + m)
@@ -1477,25 +1489,27 @@ export default function OrdenesTrabajoView({
               </div>
             )}
 
-            {/* Tiempo detenido / Duración de trabajo */}
-            {ot.tiempo_detencion_minutos > 0 ? (
-              <div>
-                <span className="ot-card-duracion-badge ot-badge-detencion">
-                  <Icon n="stop" size="1em" /> Detenida: {formatMinutosLegible(ot.tiempo_detencion_minutos)}
-                </span>
-              </div>
-            ) : (
-              ot.estado === 'Finalizada' &&
-              (ot.fecha_hora_inicio_trabajo || ot.fecha_inicio) &&
-              (ot.fecha_hora_fin_trabajo || ot.fecha_finalizacion) && (
+            {/* Tiempo detenido / Duración de trabajo (las OT de servicio a terceros no suman tiempo) */}
+            {!ot.es_servicio_tercero && (
+              ot.tiempo_detencion_minutos > 0 ? (
                 <div>
-                  <span className="ot-card-duracion-badge">
-                    <Icon n="timer" size="1em" /> {formatDuracionTrabajo(
-                      ot.fecha_hora_inicio_trabajo || ot.fecha_inicio,
-                      ot.fecha_hora_fin_trabajo || ot.fecha_finalizacion
-                    )}
+                  <span className="ot-card-duracion-badge ot-badge-detencion">
+                    <Icon n="stop" size="1em" /> Detenida: {formatMinutosLegible(ot.tiempo_detencion_minutos)}
                   </span>
                 </div>
+              ) : (
+                ot.estado === 'Finalizada' &&
+                (ot.fecha_hora_inicio_trabajo || ot.fecha_inicio) &&
+                (ot.fecha_hora_fin_trabajo || ot.fecha_finalizacion) && (
+                  <div>
+                    <span className="ot-card-duracion-badge">
+                      <Icon n="timer" size="1em" /> {formatDuracionTrabajo(
+                        ot.fecha_hora_inicio_trabajo || ot.fecha_inicio,
+                        ot.fecha_hora_fin_trabajo || ot.fecha_finalizacion
+                      )}
+                    </span>
+                  </div>
+                )
               )
             )}
 
@@ -2084,20 +2098,22 @@ export default function OrdenesTrabajoView({
                             Solicitante: <strong>{selectedOt.solicitante_nombre} ({selectedOt.solicitante_area || selectedOt.area || 'Planta'})</strong>
                           </span>
                         )}
-                        {selectedOt.tiempo_detencion_minutos > 0 ? (
-                          <span className="ot-card-duracion-badge ot-badge-detencion">
-                            <Icon n="stop" size="1em" /> Línea detenida: {formatMinutosLegible(selectedOt.tiempo_detencion_minutos)}
-                          </span>
-                        ) : (
-                          selectedOt.estado === 'Finalizada' &&
-                          (selectedOt.fecha_hora_inicio_trabajo || selectedOt.fecha_inicio) &&
-                          (selectedOt.fecha_hora_fin_trabajo || selectedOt.fecha_finalizacion) && (
-                            <span className="ot-card-duracion-badge">
-                              <Icon n="timer" size="1em" /> Duración: {formatDuracionTrabajo(
-                                selectedOt.fecha_hora_inicio_trabajo || selectedOt.fecha_inicio,
-                                selectedOt.fecha_hora_fin_trabajo || selectedOt.fecha_finalizacion
-                              )}
+                        {!selectedOt.es_servicio_tercero && (
+                          selectedOt.tiempo_detencion_minutos > 0 ? (
+                            <span className="ot-card-duracion-badge ot-badge-detencion">
+                              <Icon n="stop" size="1em" /> Línea detenida: {formatMinutosLegible(selectedOt.tiempo_detencion_minutos)}
                             </span>
+                          ) : (
+                            selectedOt.estado === 'Finalizada' &&
+                            (selectedOt.fecha_hora_inicio_trabajo || selectedOt.fecha_inicio) &&
+                            (selectedOt.fecha_hora_fin_trabajo || selectedOt.fecha_finalizacion) && (
+                              <span className="ot-card-duracion-badge">
+                                <Icon n="timer" size="1em" /> Duración: {formatDuracionTrabajo(
+                                  selectedOt.fecha_hora_inicio_trabajo || selectedOt.fecha_inicio,
+                                  selectedOt.fecha_hora_fin_trabajo || selectedOt.fecha_finalizacion
+                                )}
+                              </span>
+                            )
                           )
                         )}
                       </div>
@@ -2358,17 +2374,21 @@ export default function OrdenesTrabajoView({
                       </div>
                       <div className="ot-ficha-date-item">
                         <span className="ot-date-lbl">
-                          {selectedOt.tiempo_detencion_minutos > 0
-                            ? 'Tiempo línea detenida'
-                            : 'Duración calculada'}
+                          {selectedOt.es_servicio_tercero
+                            ? 'Cómputo de tiempo'
+                            : selectedOt.tiempo_detencion_minutos > 0
+                              ? 'Tiempo línea detenida'
+                              : 'Duración calculada'}
                         </span>
                         <strong className="ot-date-val">
-                          {selectedOt.tiempo_detencion_minutos > 0
-                            ? <><Icon n="stop" size="1em" /> {formatMinutosLegible(selectedOt.tiempo_detencion_minutos)}</>
-                            : formatDuracionTrabajo(
-                              selectedOt.fecha_hora_inicio_trabajo || selectedOt.fecha_inicio,
-                              selectedOt.fecha_hora_fin_trabajo || selectedOt.fecha_finalizacion
-                            )}
+                          {selectedOt.es_servicio_tercero
+                            ? 'No aplica (Servicio a Tercero)'
+                            : selectedOt.tiempo_detencion_minutos > 0
+                              ? <><Icon n="stop" size="1em" /> {formatMinutosLegible(selectedOt.tiempo_detencion_minutos)}</>
+                              : formatDuracionTrabajo(
+                                selectedOt.fecha_hora_inicio_trabajo || selectedOt.fecha_inicio,
+                                selectedOt.fecha_hora_fin_trabajo || selectedOt.fecha_finalizacion
+                              )}
                         </strong>
                       </div>
                     </div>
@@ -3065,7 +3085,7 @@ export default function OrdenesTrabajoView({
                             </label>
                           </div>
 
-                          {fichaCondicionLinea === 'Línea detenida' && (
+                          {!fichaEsServicioTercero && fichaCondicionLinea === 'Línea detenida' && (
                             <div className="ot-tiempo-detencion-box">
                               <div className="ot-tiempo-detencion-header">
                                 <span className="ot-tiempo-detencion-icon"><Icon n="timer" size="1em" /></span>
@@ -3477,7 +3497,14 @@ export default function OrdenesTrabajoView({
                         </div>
                       )}
 
-                      {/* Condición de la línea (obligatorio) */}
+                      {/* Condición de la línea (no aplica a OT de Servicio a Tercero) */}
+                      {finalizarModalOt.es_servicio_tercero ? (
+                        <div className="form-group">
+                          <div style={{ padding: '0.65rem 0.9rem', borderRadius: '10px', background: 'rgba(14,165,233,0.12)', border: '1px solid rgba(56,189,248,0.32)', color: '#bae6fd', fontSize: '0.84rem' }}>
+                            <strong>Servicio a Tercero:</strong> Esta OT no suma tiempo de detención ni duración en indicadores KPI.
+                          </div>
+                        </div>
+                      ) : (
                       <div className="form-group">
                         <label className="form-label">
                           Condición de la línea <span className="required-mark">*</span>
@@ -3565,6 +3592,7 @@ export default function OrdenesTrabajoView({
                           </div>
                         )}
                       </div>
+                      )}
 
                       {/* Repuestos utilizados */}
                       <div className="form-group">
@@ -4385,7 +4413,7 @@ export default function OrdenesTrabajoView({
                       </label>
                     </div>
 
-                    {nuevaOtForm.condicion_linea === 'Línea detenida' && (
+                    {!nuevaOtForm.es_servicio_tercero && nuevaOtForm.condicion_linea === 'Línea detenida' && (
                       <div className="ot-tiempo-detencion-box">
                         <div className="ot-tiempo-detencion-header">
                           <span className="ot-tiempo-detencion-icon"><Icon n="timer" size="1em" /></span>

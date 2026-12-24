@@ -163,6 +163,7 @@ export async function fetchOtsJjvCandidatas({ unidades = [], mapeoEquipos = [], 
       trabajo,
       tecnico,
       estado,
+      es_servicio_tercero,
       condicion_linea,
       tiempo_detencion_minutos,
       fecha_reporte,
@@ -201,6 +202,7 @@ export async function fetchOtsJjvCandidatas({ unidades = [], mapeoEquipos = [], 
 
   return (data || [])
     .map((ot) => {
+      if (ot.es_servicio_tercero) return null // Las OT de Servicio a Tercero no suman tiempo
       const unidadCodigo = resolverUnidadPorEquipo(ot.equipo, ot.equipo_id)
       if (!unidadCodigo) return null // Aislamiento estricto: ignora Plásticos y otros activos no JJV/Cloro
 

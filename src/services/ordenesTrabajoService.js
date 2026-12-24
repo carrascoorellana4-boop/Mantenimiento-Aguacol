@@ -661,11 +661,12 @@ export const createOrdenTrabajo = async (payload, equiposList = [], session = nu
     trabajo_pendiente: (payload.trabajo_pendiente || '').trim() || null,
     solicitante_nombre: (payload.solicitante_nombre || '').trim() || null,
     solicitante_area: (payload.solicitante_area || '').trim() || null,
-    condicion_linea: payload.condicion_linea || null,
-    tiempo_detencion_minutos:
-      payload.tiempo_detencion_minutos !== undefined &&
-      payload.tiempo_detencion_minutos !== null &&
-      payload.tiempo_detencion_minutos !== ''
+    condicion_linea: esServicioTercero ? null : (payload.condicion_linea || null),
+    tiempo_detencion_minutos: esServicioTercero
+      ? null
+      : payload.tiempo_detencion_minutos !== undefined &&
+          payload.tiempo_detencion_minutos !== null &&
+          payload.tiempo_detencion_minutos !== ''
         ? Math.max(0, parseInt(payload.tiempo_detencion_minutos, 10) || 0)
         : null,
     utilizo_repuestos: payload.utilizo_repuestos !== undefined ? Boolean(payload.utilizo_repuestos) : false,
@@ -1103,7 +1104,12 @@ export const updateOrdenTrabajoDetails = async (
   if (updates.fecha_hora_inicio_trabajo !== undefined) cleanUpdates.fecha_hora_inicio_trabajo = updates.fecha_hora_inicio_trabajo
   if (updates.fecha_hora_fin_trabajo !== undefined) cleanUpdates.fecha_hora_fin_trabajo = updates.fecha_hora_fin_trabajo
   if (updates.equipo_solicitado !== undefined) cleanUpdates.equipo_solicitado = updates.equipo_solicitado || null
-  if (updates.es_servicio_tercero !== undefined) cleanUpdates.es_servicio_tercero = Boolean(updates.es_servicio_tercero)
+  if (updates.es_servicio_tercero !== undefined) {
+    cleanUpdates.es_servicio_tercero = Boolean(updates.es_servicio_tercero)
+    if (cleanUpdates.es_servicio_tercero) {
+      cleanUpdates.tiempo_detencion_minutos = null
+    }
+  }
   if (updates.proveedor_id !== undefined) cleanUpdates.proveedor_id = updates.proveedor_id || null
   if (updates.tercero_nombre !== undefined) cleanUpdates.tercero_nombre = String(updates.tercero_nombre || '').trim() || null
   if (updates.tercero_rut !== undefined) cleanUpdates.tercero_rut = String(updates.tercero_rut || '').trim() || null

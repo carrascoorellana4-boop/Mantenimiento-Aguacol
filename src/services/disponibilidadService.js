@@ -702,6 +702,7 @@ export async function fetchOtsConTiempoDetencion(equiposList = []) {
         trabajo,
         tecnico,
         estado,
+        es_servicio_tercero,
         condicion_linea,
         tiempo_detencion_minutos,
         fecha_reporte,
@@ -734,7 +735,9 @@ export async function fetchOtsConTiempoDetencion(equiposList = []) {
     return (data || [])
       .filter((ot) => {
         // REGLA ESTRICTA: Solo órdenes cerradas (Finalizadas) donde la condición de la línea indique que se perdió tiempo ("Línea detenida").
+        // Las OT de Servicio a Tercero NUNCA suman tiempo de detención ni horas al KPI.
         // Si la línea se mantuvo produciendo, o es un área de servicios/refrigeración, NUNCA se imputa tiempo perdido a KPI de producción.
+        if (ot.es_servicio_tercero) return false
         const esCerrada = String(ot.estado || '').toLowerCase().trim() === 'finalizada'
         const condicion = String(ot.condicion_linea || '').trim().toLowerCase()
         const esLineaDetenida = condicion === 'línea detenida' || condicion === 'linea detenida'
