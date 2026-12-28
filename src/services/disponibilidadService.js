@@ -604,12 +604,17 @@ export function consolidarKpisDisponibilidad(registros = [], equiposList = []) {
       if (
         codNorm.includes('REF-SALA') ||
         codNorm.includes('EMB') ||
+        codNorm.includes('M45-TST') ||
+        codNorm.includes('INY-PEND') ||
         codNorm.startsWith('AGL-JJV') ||
         codNorm.startsWith('JJV-') ||
         nomNorm.includes('sala de refrigeracion') ||
         nomNorm.includes('bomba de refrigeracion') ||
         nomNorm.includes('embolsadora') ||
         nomNorm.includes('embandejadora') ||
+        nomNorm.includes('tester m4-m5') ||
+        nomNorm.includes('por identificar') ||
+        nomNorm.includes('sin identificar') ||
         nomNorm.includes('cloro') ||
         nomNorm.includes('jjv') ||
         areaNorm.includes('servicio') ||
