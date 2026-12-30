@@ -1005,7 +1005,7 @@ function App({ onOpenPortalSelector = null, portalMode = 'web', initialSession =
         fetchArbolActivosFromSupabase()
       }
     }
-  }, [activeView, session])
+  }, [activeView, session?.user?.id])
 
   // Cargar metadatos globales y órdenes de trabajo al cambiar o autenticar sesión
   useEffect(() => {
@@ -1018,7 +1018,8 @@ function App({ onOpenPortalSelector = null, portalMode = 'web', initialSession =
       fetchArbolActivosFromSupabase()
       fetchPendientesValidacion()
     }
-  }, [session, fetchOrdenesTrabajoList])
+  // Por id de usuario: Supabase entrega un objeto de sesión nuevo al renovar el token o al volver a la pestaña, y eso recargaba todo
+  }, [session?.user?.id, fetchOrdenesTrabajoList])
 
   // Cargar datos de la ficha al cambiar el activo seleccionado
   useEffect(() => {
@@ -3036,7 +3037,7 @@ function App({ onOpenPortalSelector = null, portalMode = 'web', initialSession =
       setActivoFichaMetrics(null)
       setActivoHistorialFallas([])
     }
-  }, [session, targetEquipoId])
+  }, [session?.user?.id, targetEquipoId])
 
   // Sincronizar historial de mantenimiento real de bitacora_mantenimiento cuando cambia el activo seleccionado
   useEffect(() => {
@@ -3057,7 +3058,7 @@ function App({ onOpenPortalSelector = null, portalMode = 'web', initialSession =
       lastLoadedMantenimientoEquipoId.current = targetEquipoId
       fetchHistorialMantenimiento(targetEquipoId)
     }
-  }, [session, targetEquipoId])
+  }, [session?.user?.id, targetEquipoId])
 
   // Sincronizar si el usuario abre la pestaña 'historial' y no se había consultado
   useEffect(() => {

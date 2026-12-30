@@ -44,9 +44,8 @@ body { background: var(--bg-color); color: var(--text-primary); }
 .app-layout::after {
   content: ''; position: fixed; z-index: -1; width: 46vw; height: 46vw; right: 6vw; top: 24vh; border-radius: 50%;
   background: radial-gradient(circle, rgba(34, 211, 238, .2), transparent 68%); filter: blur(48px);
-  animation: g-drift 30s ease-in-out infinite alternate; pointer-events: none;
+  pointer-events: none; /* sin animación: moverlo obligaba a recalcular el desenfoque de la barra y los paneles en cada cuadro */
 }
-@keyframes g-drift { to { transform: translate3d(-20vw, 12vh, 0) scale(1.2); } }
 
 /* Barra lateral */
 .sidebar {

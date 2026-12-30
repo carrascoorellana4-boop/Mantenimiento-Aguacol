@@ -1267,10 +1267,20 @@ export const subscribeToOrdenesTrabajoRealtime = ({
   // Este despliegue no tiene el servicio Realtime de Supabase: se consulta cada 15 s (solo con la pestaña visible) y el
   // callback hace una sincronización silenciosa. Sin WebSocket no hay errores de conexión en consola.
   onStatusChange('SUBSCRIBED')
-  const sondeo = setInterval(() => {
-    if (typeof document === 'undefined' || document.visibilityState === 'visible') {
-      handleChangeCallback({ source: 'polling', eventType: 'POLL' })
-    }
+  // Primero pregunta solo "cuántas hay y cuál fue la última modificación" (unos bytes); la lista completa (~240 KB) se vuelve a bajar solo si eso cambió.
+  let marca = null
+  const sondeo = setInterval(async () => {
+    if (typeof document !== 'undefined' && document.visibilityState !== 'visible') return
+    const { data, count, error } = await supabase
+      .from('orden_trabajo')
+      .select('updated_at', { count: 'exact' })
+      .order('updated_at', { ascending: false })
+      .limit(1)
+    if (error) return
+    const nueva = `${count}|${data?.[0]?.updated_at}`
+    if (nueva === marca) return
+    marca = nueva
+    handleChangeCallback({ source: 'polling', eventType: 'POLL' })
   }, 15000)
 
   // Canal de sincronización instantánea entre sesiones/pestañas del navegador
