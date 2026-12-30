@@ -922,7 +922,7 @@ function App({ onOpenPortalSelector = null, portalMode = 'web', initialSession =
     try {
       const eqCatalog = equiposOverride || equiposListRef.current
       const { data, storageMode } = await fetchOrdenesTrabajo(eqCatalog)
-      setOrdenesTrabajoList(data || [])
+      if (storageMode !== 'error') setOrdenesTrabajoList(data || []) // una falla pasajera no vacía la lista
       setOtStorageMode(storageMode || 'supabase')
       hasLoadedInitialOtRef.current = true
     } catch (err) {
@@ -971,38 +971,47 @@ function App({ onOpenPortalSelector = null, portalMode = 'web', initialSession =
     }
   }, [fetchOrdenesTrabajoList])
 
+  // Los efectos de vista y de sesión piden lo mismo en la misma pasada: se ejecuta una sola vez. Lo pedido después (p. ej. tras guardar) vuelve a consultar.
+  const tandaRef = useRef(new Set())
+  const unaPorTanda = (clave, cargar) => {
+    if (tandaRef.current.has(clave)) return
+    tandaRef.current.add(clave)
+    queueMicrotask(() => tandaRef.current.delete(clave))
+    cargar()
+  }
+
   // Disparar consultas al cambiar de vista (sin recrearse cuando cambia equiposList u ordenesTrabajoList)
   useEffect(() => {
     const isSilent = hasLoadedInitialOtRef.current
     if (activeView === 'home' || activeView === 'ordenes-trabajo') {
       if (equiposListRef.current.length === 0) {
-        fetchEquipos()
+        unaPorTanda('equipos', fetchEquipos)
       }
-      fetchOrdenesTrabajoList({ silent: isSilent })
+      unaPorTanda('ot', () => fetchOrdenesTrabajoList({ silent: isSilent }))
     } else if (activeView === 'dashboard') {
-      fetchBitacora()
+      unaPorTanda('bitacora', fetchBitacora)
       if (equiposListRef.current.length === 0) {
-        fetchEquipos()
+        unaPorTanda('equipos', fetchEquipos)
       }
-      fetchOrdenesTrabajoList({ silent: true })
+      unaPorTanda('ot', () => fetchOrdenesTrabajoList({ silent: true }))
     }
   }, [activeView, fetchOrdenesTrabajoList])
 
   // Disparar consultas adicionales según la vista activa
   useEffect(() => {
     if (activeView === 'dashboard') {
-      fetchBitacora()
-      fetchEquipos()
+      unaPorTanda('bitacora', fetchBitacora)
+      unaPorTanda('equipos', fetchEquipos)
     } else if (activeView === 'dashboard-inventario') {
       fetchDashboard()
     } else if (activeView === 'repuestos' || activeView === 'retiro') {
       fetchInventario()
     } else if (activeView === 'bitacora' || activeView === 'arbol-activos') {
       if (session) {
-        fetchBitacora()
-        fetchPendientesValidacion()
-        fetchResolucionEquipos()
-        fetchArbolActivosFromSupabase()
+        unaPorTanda('bitacora', fetchBitacora)
+        unaPorTanda('pendientes', fetchPendientesValidacion)
+        unaPorTanda('resolucion', fetchResolucionEquipos)
+        unaPorTanda('arbol', fetchArbolActivosFromSupabase)
       }
     }
   }, [activeView, session?.user?.id])
@@ -1011,12 +1020,12 @@ function App({ onOpenPortalSelector = null, portalMode = 'web', initialSession =
   useEffect(() => {
     if (session) {
       if (equiposListRef.current.length === 0) {
-        fetchEquipos()
+        unaPorTanda('equipos', fetchEquipos)
       }
-      fetchOrdenesTrabajoList({ silent: false })
-      fetchResolucionEquipos()
-      fetchArbolActivosFromSupabase()
-      fetchPendientesValidacion()
+      unaPorTanda('ot', () => fetchOrdenesTrabajoList({ silent: false }))
+      unaPorTanda('resolucion', fetchResolucionEquipos)
+      unaPorTanda('arbol', fetchArbolActivosFromSupabase)
+      unaPorTanda('pendientes', fetchPendientesValidacion)
     }
   // Por id de usuario: Supabase entrega un objeto de sesión nuevo al renovar el token o al volver a la pestaña, y eso recargaba todo
   }, [session?.user?.id, fetchOrdenesTrabajoList])
@@ -1062,11 +1071,7 @@ function App({ onOpenPortalSelector = null, portalMode = 'web', initialSession =
       } else {
         setLoginEmail('')
         setLoginPassword('')
-        hasLoadedInitialOtRef.current = false
-        if (equiposListRef.current.length === 0) {
-          fetchEquipos()
-        }
-        fetchOrdenesTrabajoList({ silent: false })
+        hasLoadedInitialOtRef.current = false // las cargas las hacen los efectos al cambiar la sesión
         const targetRole = getUserRole({ email: correo })
         if (isOperatorRole(targetRole)) {
           setActiveView('mantenimiento-preventivo')

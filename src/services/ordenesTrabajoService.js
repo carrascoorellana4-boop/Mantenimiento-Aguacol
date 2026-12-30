@@ -553,6 +553,9 @@ const isFallbackEligibleError = (err) => {
 /**
  * 1. Consultar todas las Órdenes de Trabajo desde la fuente de verdad (public.orden_trabajo)
  */
+// Si la última carga de la lista falló, el sondeo reintenta aunque no haya cambios.
+let ultimaCargaFallo = false
+
 export const fetchOrdenesTrabajo = async (equiposList = []) => {
   try {
     const { data, error } = await supabase
@@ -586,12 +589,14 @@ export const fetchOrdenesTrabajo = async (equiposList = []) => {
     }
 
     const enriched = (data || []).map((item) => enrichOrdenTrabajo(item, equiposList))
+    ultimaCargaFallo = false
     return {
       data: enriched,
       storageMode: 'supabase_live',
       error: null
     }
   } catch (err) {
+    ultimaCargaFallo = true
     return {
       data: [],
       storageMode: 'error',
@@ -1278,7 +1283,7 @@ export const subscribeToOrdenesTrabajoRealtime = ({
       .limit(1)
     if (error) return
     const nueva = `${count}|${data?.[0]?.updated_at}`
-    if (nueva === marca) return
+    if (nueva === marca && !ultimaCargaFallo) return
     marca = nueva
     handleChangeCallback({ source: 'polling', eventType: 'POLL' })
   }, 15000)
