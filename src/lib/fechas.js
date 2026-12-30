@@ -9,9 +9,9 @@ const formatear = (formato, val, vacio) => {
   return isNaN(d.getTime()) ? String(val) : formato.format(d)
 }
 
-// Un texto que empieza con aaaa-mm-dd se toma tal cual: convertirlo a Date en Chile mostraba el día anterior.
+// Una fecha sin hora (aaaa-mm-dd) se toma tal cual: convertirla a Date en Chile mostraba el día anterior.
 export function formatFecha(val, vacio = '—') {
-  const m = typeof val === 'string' && /^(\d{4})-(\d{2})-(\d{2})/.exec(val.trim())
+  const m = typeof val === 'string' && /^(\d{4})-(\d{2})-(\d{2})$/.exec(val.trim())
   return m ? `${m[3]}-${m[2]}-${m[1]}` : formatear(FECHA, val, vacio)
 }
 

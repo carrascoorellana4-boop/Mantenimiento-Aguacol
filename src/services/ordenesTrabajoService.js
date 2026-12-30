@@ -575,7 +575,7 @@ export const fetchOrdenesTrabajo = async (equiposList = []) => {
 
     if (error) {
       // Si la tabla aún no fue creada en Supabase SQL Editor (PGRST205), usar persistencia sincronizada local y avisar
-      if (isFallbackEligibleError(error)) {
+      if (error.code === 'PGRST205') { // solo si la tabla no existe; un corte de red no debe cambiar la lista por datos locales
         const localData = getOrSeedLocalOrdenes(equiposList).map((item) =>
           enrichOrdenTrabajo(item, equiposList)
         )
@@ -1499,9 +1499,7 @@ export const eliminarOrdenTrabajo = async (otId) => {
     if (!rpcError && rpcData && rpcData.ok) {
       // Eliminar de localStorage si existe
       try {
-        const localList = getOrSeedLocalOrdenes()
-        const filtered = localList.filter((item) => item.id !== otId)
-        saveLocalOrdenes(filtered)
+        if (localStorage.getItem(LOCAL_OT_STORAGE_KEY)) saveLocalOrdenes(getOrSeedLocalOrdenes().filter((item) => item.id !== otId))
       } catch {}
 
       broadcastOtSyncEvent('DELETE', { id: otId })
@@ -1532,9 +1530,7 @@ export const eliminarOrdenTrabajo = async (otId) => {
 
   // Limpiar respaldo local
   try {
-    const localList = getOrSeedLocalOrdenes()
-    const filtered = localList.filter((item) => item.id !== otId)
-    saveLocalOrdenes(filtered)
+    if (localStorage.getItem(LOCAL_OT_STORAGE_KEY)) saveLocalOrdenes(getOrSeedLocalOrdenes().filter((item) => item.id !== otId))
   } catch {}
 
   broadcastOtSyncEvent('DELETE', { id: otId })
