@@ -14,6 +14,21 @@ La app estuvo lenta (diciembre 2026). Antes de cambiar o crear algo que cargue d
 9. **Buscar antes de crear.** Fechas, texto, permisos y consultas: reutilizar `src/lib` y `src/services`. No agregar otro formateador de fecha ni copiar bloques entre pantallas. No sumar más código a `App.jsx`: crear el componente aparte.
 10. **Antes de `git push`:** `npm run build` debe terminar bien (incluye `scripts/revisar-rendimiento.mjs`). Push a `main` publica en producción.
 
+## Mapa del código con Graphify (usar antes de programar)
+Muestra qué funciona con qué, sin leer todo el proyecto. No usa IA ni tiene costo para el código.
+
+- Instalar una vez: `pip install graphifyy`
+- Generar o actualizar (tras cada cambio): `graphify update .`
+- Preguntar si algo ya existe: `graphify query "formatear fecha"` · quién usa algo: `graphify explain "formatDateCL"` · cómo se conectan dos partes: `graphify path "App()" "fetchOrdenesTrabajo"`
+- Informe: `graphify-out/GRAPH_REPORT.md` (no se sube al repositorio).
+
+**Áreas por mejorar (medidas el 30-12-2026), de mayor a menor efecto:**
+1. `App.jsx`: 7.100 líneas y 92 estados; cada tecla vuelve a dibujar todo. Sacar pantallas a componentes propios, de a una.
+2. `OrdenesTrabajoView.jsx`: 4.600 líneas y 77 estados. Igual.
+3. La bitácora se descarga completa (700 KB y creciendo): paginar o filtrar por fecha.
+4. Fotos guardadas en base64 dentro de la base de datos: moverlas a archivos.
+5. Cinco formateadores de fecha distintos: dejar uno en `src/lib`.
+
 ## Repositorio Remoto Oficial
 - **GitHub:** `https://github.com/carrascoorellana4-boop/Mantenimiento-Aguacol.git`
 - **Rama principal:** `main`

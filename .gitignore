@@ -32,3 +32,6 @@ scratch/*
 # Respaldos de base de datos (no subir)
 backup/
 backup_sistema_mantenimiento.zip
+
+# Mapa local del codigo (graphify update .)
+graphify-out/
