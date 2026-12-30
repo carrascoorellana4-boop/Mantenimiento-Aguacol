@@ -1,5 +1,19 @@
 # Memoria y Reglas del Proyecto Sistema_Mantenimiento (AGUACOL)
 
+## Rendimiento: reglas obligatorias (leer antes de programar)
+La app estuvo lenta (diciembre 2026). Antes de cambiar o crear algo que cargue datos o anime la pantalla:
+
+1. **No descargar listas cada X segundos.** Para detectar cambios se pregunta solo cantidad y último `updated_at` (ver `subscribeToOrdenesTrabajoRealtime`). No agregar otro `setInterval` que consulte datos.
+2. **Pedir solo las columnas que se muestran.** Nunca `select('*')` en listas; `foto_url` y adjuntos son imágenes en base64 (4 MB en 108 OT) y se piden solo al abrir un registro.
+3. **Acotar las tablas que crecen** (bitácora, historial, facturas) con `.limit()`, filtro de fecha o paginación.
+4. **Los efectos dependen de `session?.user?.id`, no de `session`.** Supabase entrega un objeto nuevo al renovar el token y se recarga todo.
+5. **Una carga, una vez.** Si dos efectos piden lo mismo al abrir, usar `unaPorTanda` (en `App.jsx`). Tras guardar, volver a consultar normalmente.
+6. **Si una carga falla, no vaciar la lista** que ya se mostraba.
+7. **Sin animaciones infinitas en fondos** ni en elementos bajo `backdrop-filter`: obligan a recalcular el desenfoque en cada cuadro.
+8. **Librerías pesadas** (xlsx, jspdf, html2canvas) se cargan con `import()` al usarlas; vistas nuevas con `lazyView`.
+9. **Buscar antes de crear.** Fechas, texto, permisos y consultas: reutilizar `src/lib` y `src/services`. No agregar otro formateador de fecha ni copiar bloques entre pantallas. No sumar más código a `App.jsx`: crear el componente aparte.
+10. **Antes de `git push`:** `npm run build` debe terminar bien (incluye `scripts/revisar-rendimiento.mjs`). Push a `main` publica en producción.
+
 ## Repositorio Remoto Oficial
 - **GitHub:** `https://github.com/carrascoorellana4-boop/Mantenimiento-Aguacol.git`
 - **Rama principal:** `main`

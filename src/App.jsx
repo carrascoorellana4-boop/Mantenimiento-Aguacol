@@ -1030,13 +1030,6 @@ function App({ onOpenPortalSelector = null, portalMode = 'web', initialSession =
   // Por id de usuario: Supabase entrega un objeto de sesión nuevo al renovar el token o al volver a la pestaña, y eso recargaba todo
   }, [session?.user?.id, fetchOrdenesTrabajoList])
 
-  // Cargar datos de la ficha al cambiar el activo seleccionado
-  useEffect(() => {
-    if (session && selectedActivoId) {
-      // Se busca en el árbol calculado posteriormente
-    }
-  }, [session, selectedActivoId])
-
   // 4. Manejo de Inicio de Sesión
   const handleLoginSubmit = async (e) => {
     e.preventDefault()

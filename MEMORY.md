@@ -27,6 +27,8 @@ Conexión directa habilitada para que el asistente aplique migraciones, esquemas
    $$\text{Disponibilidad} = \frac{\text{Horas disponibles}}{\text{Horas disponibles} + \text{Horas en mantenci\acute{o}n}} \times 100$$
    Incluye importador inteligente de Excel (`.xlsx`), cálculo fila a fila y dashboard interactivo por máquina y fecha.
 
+**Antes de programar:** leer "Rendimiento: reglas obligatorias" en `GEMINI.md`.
+
 ## Reglas Obligatorias en cada Tarea / Cambio
 1. **Sincronización automática con GitHub:** Cada vez que se realice y verifique cualquier cambio, mejora, corrección o funcionalidad nueva en el proyecto, se debe:
    - Hacer `git add` de los archivos modificados.
