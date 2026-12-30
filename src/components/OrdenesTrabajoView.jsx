@@ -33,22 +33,9 @@ import {
   deleteAdjuntoDeOt,
   formatBytesLegible
 } from '../services/ordenesTrabajoService'
+import { formatFechaHora } from '../lib/fechas'
+import TiempoDetencion from './TiempoDetencion'
 
-const formatFechaHoraCL = (val) => {
-  if (!val) return '—'
-  try {
-    const d = new Date(val)
-    if (isNaN(d.getTime())) return String(val)
-    const day = String(d.getDate()).padStart(2, '0')
-    const month = String(d.getMonth() + 1).padStart(2, '0')
-    const year = d.getFullYear()
-    const hours = String(d.getHours()).padStart(2, '0')
-    const mins = String(d.getMinutes()).padStart(2, '0')
-    return `${day}/${month}/${year} ${hours}:${mins}`
-  } catch {
-    return String(val)
-  }
-}
 
 const ESTADO_META = {
   'Pendiente': {
@@ -1458,7 +1445,7 @@ export default function OrdenesTrabajoView({
           <span className="ot-card-tecnico-name">
             {ot.tecnico ? formatTecnicos(ot.tecnico) : ot.es_servicio_tercero ? `Tercero: ${ot.tercero_nombre || 'Externo'}` : formatTecnicos(ot.tecnico)}
           </span>
-          <span className="ot-card-date">{formatFechaHoraCL(ot.fecha_reporte)}</span>
+          <span className="ot-card-date">{formatFechaHora(ot.fecha_reporte)}</span>
           {ot.condicion_linea === 'Línea detenida' && (
             <span className="ot-condicion-badge detenida"><Icon n="stop" size="1em" /> Detenida</span>
           )}
@@ -2347,7 +2334,7 @@ export default function OrdenesTrabajoView({
                       <div className="ot-ficha-date-item">
                         <span className="ot-date-lbl">Fecha de reporte</span>
                         <strong className="ot-date-val">
-                          {formatFechaHoraCL(selectedOt.fecha_reporte)}
+                          {formatFechaHora(selectedOt.fecha_reporte)}
                         </strong>
                       </div>
                       <div className="ot-ficha-date-item">
@@ -2357,7 +2344,7 @@ export default function OrdenesTrabajoView({
                           data-testid="ficha-fecha-inicio"
                         >
                           {selectedOt.fecha_inicio
-                            ? formatFechaHoraCL(selectedOt.fecha_inicio)
+                            ? formatFechaHora(selectedOt.fecha_inicio)
                             : 'Sin iniciar'}
                         </strong>
                       </div>
@@ -2368,7 +2355,7 @@ export default function OrdenesTrabajoView({
                           data-testid="ficha-fecha-finalizacion"
                         >
                           {selectedOt.fecha_finalizacion
-                            ? formatFechaHoraCL(selectedOt.fecha_finalizacion)
+                            ? formatFechaHora(selectedOt.fecha_finalizacion)
                             : 'En atención'}
                         </strong>
                       </div>
@@ -2852,7 +2839,7 @@ export default function OrdenesTrabajoView({
                                               {selectedOt.tercero_envio_usuario_email ? ` (${selectedOt.tercero_envio_usuario_email})` : ''}
                                             </div>
                                             <div>
-                                              <strong>Fecha timbre:</strong> {formatFechaHoraCL(selectedOt.tercero_envio_fecha)}
+                                              <strong>Fecha timbre:</strong> {formatFechaHora(selectedOt.tercero_envio_fecha)}
                                             </div>
                                             {selectedOt.tercero_envio_codigo && (
                                               <div>
@@ -2934,7 +2921,7 @@ export default function OrdenesTrabajoView({
                                               {selectedOt.tercero_vb_usuario_email ? ` (${selectedOt.tercero_vb_usuario_email})` : ''}
                                             </div>
                                             <div>
-                                              <strong>Fecha timbre:</strong> {formatFechaHoraCL(selectedOt.tercero_vb_fecha)}
+                                              <strong>Fecha timbre:</strong> {formatFechaHora(selectedOt.tercero_vb_fecha)}
                                             </div>
                                             {selectedOt.tercero_vb_codigo && (
                                               <div>
@@ -3086,50 +3073,7 @@ export default function OrdenesTrabajoView({
                           </div>
 
                           {!fichaEsServicioTercero && fichaCondicionLinea === 'Línea detenida' && (
-                            <div className="ot-tiempo-detencion-box">
-                              <div className="ot-tiempo-detencion-header">
-                                <span className="ot-tiempo-detencion-icon"><Icon n="timer" size="1em" /></span>
-                                <div>
-                                  <label className="form-label" style={{ marginBottom: 0 }}>
-                                    Tiempo que estuvo detenida la línea <span className="required-mark">*</span>
-                                  </label>
-                                  <span className="ot-tiempo-detencion-sub">
-                                    Indique las horas y minutos reales que la línea estuvo parada
-                                  </span>
-                                </div>
-                              </div>
-                              <div className="ot-tiempo-inputs-row">
-                                <div className="ot-tiempo-input-group">
-                                  <input
-                                    type="number"
-                                    min="0"
-                                    max="999"
-                                    className="form-input ot-tiempo-input"
-                                    placeholder="0"
-                                    value={fichaTiempoHoras}
-                                    onChange={(e) => setFichaTiempoHoras(e.target.value)}
-                                  />
-                                  <span className="ot-tiempo-unit">hrs</span>
-                                </div>
-                                <div className="ot-tiempo-input-group">
-                                  <input
-                                    type="number"
-                                    min="0"
-                                    max="59"
-                                    className="form-input ot-tiempo-input"
-                                    placeholder="0"
-                                    value={fichaTiempoMinutos}
-                                    onChange={(e) => setFichaTiempoMinutos(e.target.value)}
-                                  />
-                                  <span className="ot-tiempo-unit">min</span>
-                                </div>
-                                {(Number(fichaTiempoHoras) > 0 || Number(fichaTiempoMinutos) > 0) && (
-                                  <span className="ot-tiempo-total-badge">
-                                    Total: {formatMinutosLegible((Number(fichaTiempoHoras) || 0) * 60 + (Number(fichaTiempoMinutos) || 0))} perdidos
-                                  </span>
-                                )}
-                              </div>
-                            </div>
+                            <TiempoDetencion horas={fichaTiempoHoras} minutos={fichaTiempoMinutos} onHoras={setFichaTiempoHoras} onMinutos={setFichaTiempoMinutos} formatMinutos={formatMinutosLegible} />
                           )}
                         </div>
 
@@ -3401,7 +3345,7 @@ export default function OrdenesTrabajoView({
                             <div key={h.id} className="ot-audit-item">
                               <div className="ot-audit-item-top">
                                 <span className="ot-audit-date">
-                                  {formatFechaHoraCL(h.fecha_hora)}
+                                  {formatFechaHora(h.fecha_hora)}
                                 </span>
                                 <span className="ot-audit-user">
                                   {h.usuario_nombre || 'Usuario'}
@@ -3546,50 +3490,7 @@ export default function OrdenesTrabajoView({
                         </div>
 
                         {finalizarCondicionLinea === 'Línea detenida' && (
-                          <div className="ot-tiempo-detencion-box">
-                            <div className="ot-tiempo-detencion-header">
-                              <span className="ot-tiempo-detencion-icon"><Icon n="timer" size="1em" /></span>
-                              <div>
-                                <label className="form-label" style={{ marginBottom: 0 }}>
-                                  Tiempo que estuvo detenida la línea <span className="required-mark">*</span>
-                                </label>
-                                <span className="ot-tiempo-detencion-sub">
-                                  Indique las horas y minutos reales que la línea estuvo parada
-                                </span>
-                              </div>
-                            </div>
-                            <div className="ot-tiempo-inputs-row">
-                              <div className="ot-tiempo-input-group">
-                                <input
-                                  type="number"
-                                  min="0"
-                                  max="999"
-                                  className="form-input ot-tiempo-input"
-                                  placeholder="0"
-                                  value={finalizarTiempoHoras}
-                                  onChange={(e) => setFinalizarTiempoHoras(e.target.value)}
-                                />
-                                <span className="ot-tiempo-unit">hrs</span>
-                              </div>
-                              <div className="ot-tiempo-input-group">
-                                <input
-                                  type="number"
-                                  min="0"
-                                  max="59"
-                                  className="form-input ot-tiempo-input"
-                                  placeholder="0"
-                                  value={finalizarTiempoMinutos}
-                                  onChange={(e) => setFinalizarTiempoMinutos(e.target.value)}
-                                />
-                                <span className="ot-tiempo-unit">min</span>
-                              </div>
-                              {(Number(finalizarTiempoHoras) > 0 || Number(finalizarTiempoMinutos) > 0) && (
-                                <span className="ot-tiempo-total-badge">
-                                  Total: {formatMinutosLegible((Number(finalizarTiempoHoras) || 0) * 60 + (Number(finalizarTiempoMinutos) || 0))} perdidos
-                                </span>
-                              )}
-                            </div>
-                          </div>
+                          <TiempoDetencion horas={finalizarTiempoHoras} minutos={finalizarTiempoMinutos} onHoras={setFinalizarTiempoHoras} onMinutos={setFinalizarTiempoMinutos} formatMinutos={formatMinutosLegible} />
                         )}
                       </div>
                       )}

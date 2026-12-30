@@ -22,6 +22,7 @@ import {
   parseExcelPlanificacionJjv,
   descargarPlantillaPlanificacionJjv,
 } from '../services/disponibilidadJjvService'
+import Avisos from './Avisos'
 
 const formatHoras = (val) => {
   const n = Number(val)
@@ -549,25 +550,7 @@ export default function DisponibilidadJjvView({
       </header>
 
       {/* MENSAJES DE ESTADO */}
-      {errorMsg && (
-        <div className="notice-banner notice-banner-error" role="alert">
-          <Icon n="warn" />
-          <span>{errorMsg}</span>
-          <button type="button" className="notice-banner-close" onClick={() => setErrorMsg('')}>
-            <Icon n="x" />
-          </button>
-        </div>
-      )}
-
-      {successMsg && (
-        <div className="notice-banner notice-banner-success" role="status">
-          <Icon n="check" />
-          <span>{successMsg}</span>
-          <button type="button" className="notice-banner-close" onClick={() => setSuccessMsg('')}>
-            <Icon n="x" />
-          </button>
-        </div>
-      )}
+      <Avisos error={errorMsg} exito={successMsg} onCerrarError={() => setErrorMsg('')} onCerrarExito={() => setSuccessMsg('')} />
 
       {/* ADVERTENCIAS DE REVISIÓN (Detenciones > Programadas o sin planificación) */}
       {kpis.advertencias.length > 0 && (

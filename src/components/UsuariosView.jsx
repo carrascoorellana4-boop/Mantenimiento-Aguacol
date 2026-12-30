@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { ShieldCheck, Eye, UserPlus, KeyRound, Trash2, Loader2, X, Tablet, CheckCircle2, Briefcase } from 'lucide-react'
 import Icon from './Icon'
+import { formatFechaHora } from '../lib/fechas'
 
 const DOMINIO = '@aguacol.cl'
 
@@ -88,7 +89,7 @@ export const ROLES = {
   },
 }
 
-const fmt = (iso) => (iso ? new Date(iso).toLocaleString('es-CL', { dateStyle: 'medium', timeStyle: 'short' }) : 'Nunca')
+const fmt = (iso) => formatFechaHora(iso, 'Nunca')
 
 export const USUARIOS_SEGMENTADOS = [
   {

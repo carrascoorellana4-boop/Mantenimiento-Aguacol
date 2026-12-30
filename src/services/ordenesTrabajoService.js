@@ -1499,7 +1499,7 @@ export const eliminarOrdenTrabajo = async (otId) => {
     if (!rpcError && rpcData && rpcData.ok) {
       // Eliminar de localStorage si existe
       try {
-        const localList = loadLocalOrdenes()
+        const localList = getOrSeedLocalOrdenes()
         const filtered = localList.filter((item) => item.id !== otId)
         saveLocalOrdenes(filtered)
       } catch {}
@@ -1532,7 +1532,7 @@ export const eliminarOrdenTrabajo = async (otId) => {
 
   // Limpiar respaldo local
   try {
-    const localList = loadLocalOrdenes()
+    const localList = getOrSeedLocalOrdenes()
     const filtered = localList.filter((item) => item.id !== otId)
     saveLocalOrdenes(filtered)
   } catch {}

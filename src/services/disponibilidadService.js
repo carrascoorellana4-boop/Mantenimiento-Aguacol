@@ -410,7 +410,7 @@ export async function parseExcelProduccionFile(file, equiposList = []) {
       turnos_produccion: turnosProd,
       horas_disponibles: horasDisponibles,
       turnos_mantencion: turnosMant,
-      horas_mantencion: horasMant,
+      horas_mantencion: horasMantencion,
       horas_efectivas_mantenimiento: horasEfectivas,
       cambios_molde: cambiosMolde,
       horas_cambio_molde: horasMolde,

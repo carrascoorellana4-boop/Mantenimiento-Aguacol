@@ -40,6 +40,7 @@ import {
   getUserDisplayInfo,
   canManageComprasOperativo
 } from './lib/authRoles'
+import { formatFecha, formatFechaHora } from './lib/fechas'
 
 const INITIAL_FORM_STATE = {
   codigo: '',
@@ -81,40 +82,7 @@ const formatCLP = (val) => {
   }).format(num)
 }
 
-// Formateador de fecha y hora local (DD/MM/YYYY HH:mm)
-const formatDateTime = (val) => {
-  if (!val) return '-'
-  try {
-    const d = new Date(val)
-    if (isNaN(d.getTime())) return String(val)
-    return new Intl.DateTimeFormat('es-CL', {
-      day: '2-digit',
-      month: '2-digit',
-      year: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-      hour12: false
-    }).format(d)
-  } catch {
-    return String(val)
-  }
-}
 
-// Formateador de fecha corta (DD/MM/YYYY)
-const formatDateOnly = (val) => {
-  if (!val) return '-'
-  try {
-    const d = val instanceof Date ? val : new Date(val)
-    if (isNaN(d.getTime())) return String(val)
-    return new Intl.DateTimeFormat('es-CL', {
-      day: '2-digit',
-      month: '2-digit',
-      year: 'numeric'
-    }).format(d)
-  } catch {
-    return String(val)
-  }
-}
 
 // Serial de Excel (válido desde 1900-03-01) a partes de fecha; evita cargar xlsx solo para esto.
 const parseSerialExcel = (n) => {
@@ -4402,9 +4370,9 @@ function App({ onOpenPortalSelector = null, portalMode = 'web', initialSession =
                                 <div className="ficha-metric-card">
                                   <span className="ficha-metric-val" style={{ color: '#60a5fa', fontSize: '1.05rem' }}>
                                     {activoFichaMetrics?.fecha_ultima_falla
-                                      ? new Date(activoFichaMetrics.fecha_ultima_falla).toLocaleDateString('es-CL')
+                                      ? formatFecha(activoFichaMetrics.fecha_ultima_falla)
                                       : activoHistorialFallas.length > 0 && (activoHistorialFallas[0].fecha || activoHistorialFallas[0].fecha_hora)
-                                      ? new Date(activoHistorialFallas[0].fecha || activoHistorialFallas[0].fecha_hora).toLocaleDateString('es-CL')
+                                      ? formatFecha(activoHistorialFallas[0].fecha || activoHistorialFallas[0].fecha_hora)
                                       : '—'}
                                   </span>
                                   <span className="ficha-metric-lbl">Fecha Última Falla</span>
@@ -4448,7 +4416,7 @@ function App({ onOpenPortalSelector = null, portalMode = 'web', initialSession =
                                       {activoHistorialFallas.map((item, idx) => {
                                         const rawFecha = item.fecha || item.fecha_hora || item.created_at
                                         const displayFecha = rawFecha
-                                          ? new Date(rawFecha).toLocaleDateString('es-CL')
+                                          ? formatFecha(rawFecha)
                                           : '—'
                                         const tecnicoVal = item.tecnico || item.nombre_tecnico || '—'
                                         const tipoFallaVal = item.tipo_falla || item.tipo_intervencion || 'Falla'
@@ -5858,7 +5826,7 @@ function App({ onOpenPortalSelector = null, portalMode = 'web', initialSession =
                                     </td>
                                   )}
                                   <td className="font-mono" style={{ whiteSpace: 'nowrap' }}>
-                                    {formatDateTime(item.fecha_hora)}
+                                    {formatFechaHora(item.fecha_hora, '-')}
                                   </td>
                                   <td>
                                     <strong>{item.tecnico}</strong>
@@ -6631,12 +6599,12 @@ function App({ onOpenPortalSelector = null, portalMode = 'web', initialSession =
 
                                       {/* 4. Primer registro */}
                                       <td className="font-mono" style={{ whiteSpace: 'nowrap', fontSize: '0.8rem' }}>
-                                        {formatDateOnly(item.primerRegistro)}
+                                        {formatFecha(item.primerRegistro, '-')}
                                       </td>
 
                                       {/* 5. Último registro */}
                                       <td className="font-mono" style={{ whiteSpace: 'nowrap', fontSize: '0.8rem' }}>
-                                        {formatDateOnly(item.ultimoRegistro)}
+                                        {formatFecha(item.ultimoRegistro, '-')}
                                       </td>
 
                                       {/* Acción / Configuración interactiva */}
@@ -6860,7 +6828,7 @@ function App({ onOpenPortalSelector = null, portalMode = 'web', initialSession =
                                         )}
                                       </td>
                                       <td className="font-mono" style={{ whiteSpace: 'nowrap' }}>
-                                        {row.parsedDate ? formatDateTime(row.parsedDate) : String(row.rawFecha)}
+                                        {row.parsedDate ? formatFechaHora(row.parsedDate, '-') : String(row.rawFecha)}
                                       </td>
                                       <td>{row.tecnico || <span style={{ color: '#ef4444' }}>Vacío</span>}</td>
                                       <td>

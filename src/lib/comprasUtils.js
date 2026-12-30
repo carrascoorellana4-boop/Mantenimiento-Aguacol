@@ -1,3 +1,4 @@
+export { formatFecha as formatDateCL } from './fechas.js'
 /**
  * Utilidades y catálogos compartidos del Módulo de Gestión de Materiales y Compras — AGUACOL.
  * Regla obligatoria: valorización exclusivamente a precio real de compra (cero costo promedio)
@@ -139,13 +140,6 @@ export function sumByCurrency(items, getAmount, getCurrency = (x) => x.moneda ||
     .sort(([a], [b]) => a.localeCompare(b))
 }
 
-export function formatDateCL(iso) {
-  if (!iso) return '—'
-  const s = String(iso).slice(0, 10)
-  const parts = s.split('-')
-  if (parts.length === 3) return `${parts[2]}-${parts[1]}-${parts[0]}`
-  return s
-}
 
 export function todayISO() {
   const d = new Date()

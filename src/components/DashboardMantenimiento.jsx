@@ -5,20 +5,9 @@ import { useState, useMemo, useEffect } from 'react'
 import { parseTecnicos } from '../lib/tecnicos'
 import { calculateOtDashboardMetrics } from '../services/ordenesTrabajoService'
 import { fetchRegistrosDisponibilidad, consolidarKpisDisponibilidad } from '../services/disponibilidadService'
+import { formatEntero, formatPorcentaje } from '../lib/numeros'
 
-// Formateo de números enteros (sin decimales, con separador de miles '.')
-const formatEntero = (val) => {
-  if (val === null || val === undefined || val === '' || isNaN(Number(val))) return '0'
-  const rounded = Math.round(Number(val))
-  return rounded.toLocaleString('es-CL')
-}
 
-// Formateo de porcentajes con exactamente 1 decimal después de la coma (ej: 98,4%)
-const formatPorcentaje = (val) => {
-  if (val === null || val === undefined || val === '' || isNaN(Number(val))) return '0,0%'
-  const num = Number(val)
-  return num.toLocaleString('es-CL', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + '%'
-}
 
 const getDispBadgeInfo = (pct) => {
   if (pct >= 90) {

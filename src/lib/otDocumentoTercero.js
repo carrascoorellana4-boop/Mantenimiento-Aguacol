@@ -12,6 +12,7 @@ import {
   AGUACOL_LOGO_WIDTH,
   AGUACOL_LOGO_HEIGHT,
 } from './aguacolLogoData.js'
+import { formatFecha, formatFechaHora } from './fechas.js'
 
 function escapeHtml(value) {
   return String(value ?? '')
@@ -22,27 +23,6 @@ function escapeHtml(value) {
     .replace(/'/g, '&#39;')
 }
 
-function formatFechaCL(val, withTime = true) {
-  if (!val) return '—'
-  try {
-    if (typeof val === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(val.trim())) {
-      const [y, m, d] = val.trim().split('-')
-      return `${d}/${m}/${y}`
-    }
-    const d = new Date(val)
-    if (isNaN(d.getTime())) return String(val)
-    const fmt = new Intl.DateTimeFormat('es-CL', {
-      timeZone: 'America/Santiago',
-      day: '2-digit',
-      month: '2-digit',
-      year: 'numeric',
-      ...(withTime ? { hour: '2-digit', minute: '2-digit', hour12: false } : {}),
-    })
-    return fmt.format(d)
-  } catch {
-    return String(val)
-  }
-}
 
 export function isAdjuntoPdf(adj) {
   if (!adj) return false
@@ -91,8 +71,8 @@ function resolveDocModel(ot, equiposList = [], issuerName = '', adjuntos = []) {
   const codigo = formatCodigoOt(ot)
   const equiposAsignados = getOtEquiposList(ot, equiposList)
   const fallbackEq = resolveOtEquipoDisplay(ot, equiposList)
-  const fechaEmision = formatFechaCL(ot?.fecha_reporte || new Date().toISOString(), true)
-  const fechaEmisionCorta = formatFechaCL(ot?.fecha_reporte || new Date().toISOString(), false)
+  const fechaEmision = formatFechaHora(ot?.fecha_reporte || new Date().toISOString(), true)
+  const fechaEmisionCorta = formatFechaHora(ot?.fecha_reporte || new Date().toISOString(), false)
   const solicitante =
     ot?.solicitante_nombre || issuerName || 'Jefatura de Mantenimiento AGUACOL'
   const terceroNombre = ot?.tercero_nombre || 'Proveedor por confirmar'
@@ -128,7 +108,7 @@ function resolveDocModel(ot, equiposList = [], issuerName = '', adjuntos = []) {
 
   // Timbre 1: Validación de Envío a Reparación
   const envioAprobado = Boolean(ot?.tercero_envio_aprobado)
-  const envioFecha = ot?.tercero_envio_fecha ? formatFechaCL(ot.tercero_envio_fecha, true) : ''
+  const envioFecha = ot?.tercero_envio_fecha ? formatFechaHora(ot.tercero_envio_fecha) : ''
   const envioFirmante = ot?.tercero_envio_usuario_nombre || 'Álvaro Carrasco'
   const envioEmail = ot?.tercero_envio_usuario_email || 'acarrasco@aguacol.cl'
   const envioCodigo = ot?.tercero_envio_codigo || ''
@@ -136,7 +116,7 @@ function resolveDocModel(ot, equiposList = [], issuerName = '', adjuntos = []) {
 
   // Timbre 2: V°B° Recepción / Reparación Conforme
   const vbAprobado = Boolean(ot?.tercero_vb_aprobado)
-  const vbFecha = ot?.tercero_vb_fecha ? formatFechaCL(ot.tercero_vb_fecha, true) : ''
+  const vbFecha = ot?.tercero_vb_fecha ? formatFechaHora(ot.tercero_vb_fecha) : ''
   const vbFirmante = ot?.tercero_vb_usuario_nombre || 'Álvaro Carrasco'
   const vbEmail = ot?.tercero_vb_usuario_email || 'acarrasco@aguacol.cl'
   const vbCodigo = ot?.tercero_vb_codigo || ''

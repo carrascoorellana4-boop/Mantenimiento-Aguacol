@@ -14,6 +14,7 @@ for (const ruta of readdirSync(raiz, { recursive: true }).map((r) => r.replaceAl
     if (/::(before|after)[^{}]*\{[^}]*animation:[^;}]*infinite/.test(texto)) fallas.push(`${ruta}: animación infinita en un fondo (::before/::after)`)
     continue
   }
+  if (ruta !== 'lib/fechas.js' && /new Intl\.DateTimeFormat/.test(texto)) fallas.push(`${ruta}: formateador de fecha repetido; use src/lib/fechas.js`)
   const intervalos = texto.match(/\bsetInterval\(/g)?.length || 0
   if (intervalos > (INTERVALOS[ruta] || 0)) fallas.push(`${ruta}: setInterval nuevo (consultar datos repetidamente)`)
   if (/\[[^\][]*(?<![.\w])session\s*(,[^\][]*)?\]\)/.test(texto) && /supabase\.from|fetch[A-Z]\w*\(\)/.test(texto) && ruta === 'App.jsx') fallas.push(`${ruta}: efecto que depende de "session" completa; use session?.user?.id`)

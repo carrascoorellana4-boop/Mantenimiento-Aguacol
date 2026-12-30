@@ -27,7 +27,8 @@ Muestra qué funciona con qué, sin leer todo el proyecto. No usa IA ni tiene co
 2. `OrdenesTrabajoView.jsx`: 4.600 líneas y 77 estados. Igual.
 3. La bitácora se descarga completa (700 KB y creciendo): paginar o filtrar por fecha.
 4. Fotos guardadas en base64 dentro de la base de datos: moverlas a archivos.
-5. Cinco formateadores de fecha distintos: dejar uno en `src/lib`.
+
+**Piezas compartidas (usarlas, no copiarlas):** fechas `src/lib/fechas.js` · cifras `src/lib/numeros.js` · avisos de error/éxito `components/Avisos.jsx` · tiempo detenido `components/TiempoDetencion.jsx`.
 
 ## Repositorio Remoto Oficial
 - **GitHub:** `https://github.com/carrascoorellana4-boop/Mantenimiento-Aguacol.git`

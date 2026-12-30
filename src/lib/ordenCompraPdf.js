@@ -1,6 +1,7 @@
 import { jsPDF } from 'jspdf'
 import { AGUACOL_LOGO_DATA_URL } from './aguacolLogoData'
 import { formatMoney, formatDateCL } from './comprasUtils'
+import { formatFechaHora } from './fechas.js'
 
 /**
  * Genera el PDF corporativo de la Orden de Compra de Mantenimiento V1 — AGUACOL.
@@ -244,7 +245,7 @@ export function descargarOrdenCompraPdf({
   doc.setFontSize(7.2)
   doc.setTextColor(100, 116, 139)
   doc.text(
-    `ERP Mantenimiento AGUACOL · Documento ${oc.codigo || 'BORRADOR'} · Generado el ${new Date().toLocaleString('es-CL')}`,
+    `ERP Mantenimiento AGUACOL · Documento ${oc.codigo || 'BORRADOR'} · Generado el ${formatFechaHora(new Date())}`,
     pageW / 2,
     pageH - 7,
     { align: 'center' }

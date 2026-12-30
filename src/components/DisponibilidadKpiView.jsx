@@ -1,16 +1,4 @@
-// Formateo de números enteros (sin decimales, con separador de miles '.')
-const formatEntero = (val) => {
-  if (val === null || val === undefined || val === '' || isNaN(Number(val))) return '0';
-  const rounded = Math.round(Number(val));
-  return rounded.toLocaleString('es-CL');
-};
 
-// Formateo de porcentajes con exactamente 1 decimal después de la coma (ej: 99,3%)
-const formatPorcentaje = (val) => {
-  if (val === null || val === undefined || val === '' || isNaN(Number(val))) return '0,0%';
-  const num = Number(val);
-  return `${num.toLocaleString('es-CL', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`;
-};
 
 import Select from './Select'
 import { useState, useEffect, useMemo, useRef } from 'react'
@@ -30,6 +18,8 @@ import {
   omitirTiempoDetencionOt,
   revertirValidacionOt,
 } from '../services/disponibilidadService'
+import { formatEntero, formatPorcentaje } from '../lib/numeros'
+import Avisos from './Avisos'
 
 export default function DisponibilidadKpiView({ session = null, _session, isAdmin = false, equiposList = [], onBack, onBackToSelector }) {
   const currentSession = session || _session
@@ -472,25 +462,7 @@ export default function DisponibilidadKpiView({ session = null, _session, isAdmi
       </header>
 
       {/* MENSAJES DE ESTADO */}
-      {errorMsg && (
-        <div className="notice-banner notice-banner-error" role="alert">
-          <Icon n="warn" />
-          <span>{errorMsg}</span>
-          <button type="button" className="notice-banner-close" onClick={() => setErrorMsg('')}>
-            <Icon n="x" />
-          </button>
-        </div>
-      )}
-
-      {successMsg && (
-        <div className="notice-banner notice-banner-success" role="status">
-          <Icon n="check" />
-          <span>{successMsg}</span>
-          <button type="button" className="notice-banner-close" onClick={() => setSuccessMsg('')}>
-            <Icon n="x" />
-          </button>
-        </div>
-      )}
+      <Avisos error={errorMsg} exito={successMsg} onCerrarError={() => setErrorMsg('')} onCerrarExito={() => setSuccessMsg('')} />
 
       {/* NOTIFICACIÓN ADMINISTRADOR: TIEMPOS DE OT PENDIENTES */}
       {isAdmin && otsPendientesCount > 0 && activeTab !== 'tiempos-ot' && (

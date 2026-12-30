@@ -15,24 +15,9 @@ import {
   formatHorasTurno,
   crearOtPorHallazgoPreventivo,
 } from '../services/preventivoService'
+import { formatFechaHora } from '../lib/fechas'
+import Avisos from './Avisos'
 
-const formatFechaHora = (val) => {
-  if (!val) return '—'
-  try {
-    const d = new Date(val)
-    if (isNaN(d.getTime())) return String(val)
-    return new Intl.DateTimeFormat('es-CL', {
-      day: '2-digit',
-      month: '2-digit',
-      year: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-      hour12: false,
-    }).format(d)
-  } catch {
-    return String(val)
-  }
-}
 
 export default function MantenimientoPreventivoView({
   session,
@@ -459,25 +444,7 @@ export default function MantenimientoPreventivoView({
       </header>
 
       {/* MENSAJES DE ESTADO */}
-      {errorMsg && (
-        <div className="notice-banner notice-banner-error" role="alert">
-          <Icon n="warn" />
-          <span>{errorMsg}</span>
-          <button type="button" className="notice-banner-close" onClick={() => setErrorMsg('')}>
-            <Icon n="x" />
-          </button>
-        </div>
-      )}
-
-      {successMsg && (
-        <div className="notice-banner notice-banner-success" role="status">
-          <Icon n="check" />
-          <span>{successMsg}</span>
-          <button type="button" className="notice-banner-close" onClick={() => setSuccessMsg('')}>
-            <Icon n="x" />
-          </button>
-        </div>
-      )}
+      <Avisos error={errorMsg} exito={successMsg} onCerrarError={() => setErrorMsg('')} onCerrarExito={() => setSuccessMsg('')} />
 
       {/* =========================================================================
           VISTA 1: SELECTOR DE MÁQUINAS (PLAN CONSOLIDADO COMPLETO)
